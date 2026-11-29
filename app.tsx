@@ -15,6 +15,7 @@ import { RouterProvider, Switch, Route, useLocation } from "./contexts/router.ts
 import { Welcome } from "./components/welcome.tsx";
 import { NotFound } from "./components/not-found.tsx";
 import { Connection } from "./components/connection.tsx";
+import { Sidebar } from "./components/sidebar.tsx";
 import { useApp } from "./hooks/use-app.ts";
 import { getConfig } from "./lib/config.ts";
 import type { JSX } from "react";
@@ -113,7 +114,6 @@ const Board = (): JSX.Element => {
     return (
         <Editor
             key={`board:${id}`}
-            readonly={!id}
             data={handleDataLoad}
             onChange={handleDataChange}
             components={componentsOverrides}
@@ -155,20 +155,25 @@ const App = (): JSX.Element => {
     }
 
     return (
-        <div className="fixed top-0 left-0 h-full w-full text-gray-800">
+        <div className="fixed top-0 left-0 h-full w-full text-gray-800 flex p-0">
             {session.status === "connected" && (
-                <Switch>
-                    <Route test="" render={() => (
-                        <Fragment>
-                            {shouldDisplayWelcome && (
-                                <Welcome />
-                            )}
-                        </Fragment>
-                    )} />
-                    <Route test="*" render={() => (
-                        <Board key={currentLocation} />
-                    )} />
-                </Switch>
+                <div className="w-full h-full overflow-hidden rounded-3xl bg-white">
+                    {getConfig("ui.sidebar.enabled") && (
+                        <Sidebar />
+                    )}
+                    <Switch>
+                        <Route test="" render={() => (
+                            <Fragment>
+                                {shouldDisplayWelcome && (
+                                    <Welcome />
+                                )}
+                            </Fragment>
+                        )} />
+                        <Route test="*" render={() => (
+                            <Board key={currentLocation} />
+                        )} />
+                    </Switch>
+                </div>
             )}
             {session.status !== "connected" && (
                 <Connection />
