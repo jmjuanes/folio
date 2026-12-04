@@ -4,6 +4,7 @@
         "allowJs": true,
         "allowImportingTsExtensions": true,
         "esModuleInterop": true,
+        "skipLibCheck": true,
         "jsx": "react-jsx",
         "noEmit": true,
         "paths": {
@@ -16,6 +17,9 @@
         "node_modules",
         "**/*.jsx",
         "**/*.js",
+        "www",
+        "apps",
+        "ai",
         "workers"
     ]
 }
