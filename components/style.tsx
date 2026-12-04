@@ -95,12 +95,12 @@ const SECTIONS = {
 // };
 
 const arrowheadValues = [
-    {value: ARROWHEADS.NONE, icon: ArrowheadNoneIcon()},
-    {value: ARROWHEADS.ARROW, icon: ArrowheadArrowIcon()},
-    {value: ARROWHEADS.TRIANGLE, icon: ArrowheadTriangleIcon()},
-    {value: ARROWHEADS.SQUARE, icon: ArrowheadSquareIcon()},
-    {value: ARROWHEADS.CIRCLE, icon: ArrowheadCircleIcon()},
-    // {value: ARROWHEADS.SEGMENT, icon: ArrowheadSegmentIcon()},
+    {value: ARROWHEADS.NONE, icon: <ArrowheadNoneIcon />},
+    {value: ARROWHEADS.ARROW, icon: <ArrowheadArrowIcon />},
+    {value: ARROWHEADS.TRIANGLE, icon: <ArrowheadTriangleIcon />},
+    {value: ARROWHEADS.SQUARE, icon: <ArrowheadSquareIcon />},
+    {value: ARROWHEADS.CIRCLE, icon: <ArrowheadCircleIcon />},
+    // {value: ARROWHEADS.SEGMENT, icon: <ArrowheadSegmentIcon />},
 ];
 
 // Style sections
@@ -126,10 +126,10 @@ const styleSections = {
                 title: "Fill style",
                 type: FORM_OPTIONS.LABELED_SELECT,
                 values: [
-                    {value: FILL_STYLES.NONE, icon: BanIcon()},
-                    {value: FILL_STYLES.HATCH, icon: CircleHatchFillIcon(), label: "Hatch"},
-                    {value: FILL_STYLES.TRANSPARENT, icon: CircleSemiFillIcon(), label: "Semi"},
-                    {value: FILL_STYLES.SOLID, icon: CircleSolidFillIcon(), label: "Solid"},
+                    {value: FILL_STYLES.NONE, icon: <BanIcon />},
+                    {value: FILL_STYLES.HATCH, icon: <CircleHatchFillIcon />, label: "Hatch"},
+                    {value: FILL_STYLES.TRANSPARENT, icon: <CircleSemiFillIcon />, label: "Semi"},
+                    {value: FILL_STYLES.SOLID, icon: <CircleSolidFillIcon />, label: "Solid"},
                 ],
             },
             [FIELDS.FILL_COLOR]: {
@@ -151,10 +151,10 @@ const styleSections = {
                     return value !== STROKES.NONE || typeof data[FIELDS.FILL_STYLE] !== "undefined";
                 },
                 values: [
-                    {value: STROKES.NONE, icon: BanIcon()},
-                    {value: STROKES.DOTTED, icon: CircleDottedIcon(), label: "Dots"},
-                    {value: STROKES.DASHED, icon: CircleDashedIcon(), label: "Dash"},
-                    {value: STROKES.SOLID, icon: CircleSolidIcon(), label: "Solid"},
+                    {value: STROKES.NONE, icon: <BanIcon />},
+                    {value: STROKES.DOTTED, icon: <CircleDottedIcon />, label: "Dots"},
+                    {value: STROKES.DASHED, icon: <CircleDashedIcon />, label: "Dash"},
+                    {value: STROKES.SOLID, icon: <CircleSolidIcon />, label: "Solid"},
                 ],
             },
             strokeColor: {
@@ -205,10 +205,10 @@ const styleSections = {
                 title: "Text align",
                 type: FORM_OPTIONS.SELECT,
                 values: [
-                    {value: TEXT_ALIGNS.LEFT, icon: TextLeftIcon()},
-                    {value: TEXT_ALIGNS.CENTER, icon: TextCenterIcon()},
-                    {value: TEXT_ALIGNS.RIGHT, icon: TextRightIcon()},
-                    {value: TEXT_ALIGNS.JUSTIFY, icon: TextJustifyIcon()},
+                    {value: TEXT_ALIGNS.LEFT, icon: <TextLeftIcon />},
+                    {value: TEXT_ALIGNS.CENTER, icon: <TextCenterIcon />},
+                    {value: TEXT_ALIGNS.RIGHT, icon: <TextRightIcon />},
+                    {value: TEXT_ALIGNS.JUSTIFY, icon: <TextJustifyIcon />},
                 ],
                 test: (data: any) => typeof data[FIELDS.TEXT_ALIGN] !== "undefined",
             },
@@ -216,9 +216,9 @@ const styleSections = {
                 title: "Text vertical align",
                 type: FORM_OPTIONS.SELECT,
                 values: [
-                    {value: TEXT_VERTICAL_ALIGNS.TOP, icon: AlignTopIcon()},
-                    {value: TEXT_VERTICAL_ALIGNS.MIDDLE, icon: AlignMiddleIcon()},
-                    {value: TEXT_VERTICAL_ALIGNS.BOTTOM, icon: AlignBottomIcon()},
+                    {value: TEXT_VERTICAL_ALIGNS.TOP, icon: <AlignTopIcon />},
+                    {value: TEXT_VERTICAL_ALIGNS.MIDDLE, icon: <AlignMiddleIcon />},
+                    {value: TEXT_VERTICAL_ALIGNS.BOTTOM, icon: <AlignBottomIcon />},
                 ],
                 test: (data: any) => typeof data[FIELDS.TEXT_VERTICAL_ALIGN] !== "undefined",
             },
@@ -235,10 +235,10 @@ const displaySections = {
                 title: "Shape",
                 type: FORM_OPTIONS.SELECT,
                 values: [
-                    {value: SHAPES.RECTANGLE, icon: SquareIcon()},
-                    {value: SHAPES.ELLIPSE, icon: CircleIcon()},
-                    {value: SHAPES.DIAMOND, icon: DiamondIcon()},
-                    {value: SHAPES.TRIANGLE, icon: TriangleIcon()},
+                    {value: SHAPES.RECTANGLE, icon: <SquareIcon />},
+                    {value: SHAPES.ELLIPSE, icon: <CircleIcon />},
+                    {value: SHAPES.DIAMOND, icon: <DiamondIcon />},
+                    {value: SHAPES.TRIANGLE, icon: <TriangleIcon />},
                 ],
             },
         },
@@ -250,8 +250,8 @@ const displaySections = {
                 title: "Arrow shape",
                 type: FORM_OPTIONS.SELECT,
                 values: [
-                    {value: ARROW_SHAPES.LINE, icon: ArrowIcon()},
-                    {value: ARROW_SHAPES.CONNECTOR, icon: ArrowConnectorIcon()},
+                    {value: ARROW_SHAPES.LINE, icon: <ArrowIcon />},
+                    {value: ARROW_SHAPES.CONNECTOR, icon: <ArrowConnectorIcon />},
                 ],
             },
             [FIELDS.START_ARROWHEAD]: {
@@ -286,10 +286,10 @@ const displaySections = {
                 title: "Layers",
                 className: "grid grid-cols-4 gap-1 w-full",
                 values: [
-                    {value: ACTIONS.SEND_TO_BACK, icon: SendBackIcon()},
-                    {value: ACTIONS.SEND_BACKWARD, icon: SendBackwardIcon()},
-                    {value: ACTIONS.BRING_FORWARD, icon: BringForwardIcon()},
-                    {value: ACTIONS.BRING_TO_FRONT, icon: BringFrontIcon()},
+                    {value: ACTIONS.SEND_TO_BACK, icon: <SendBackIcon />},
+                    {value: ACTIONS.SEND_BACKWARD, icon: <SendBackwardIcon />},
+                    {value: ACTIONS.BRING_FORWARD, icon: <BringForwardIcon />},
+                    {value: ACTIONS.BRING_TO_FRONT, icon: <BringFrontIcon />},
                 ],
             },
             actions: {
@@ -310,10 +310,10 @@ const displaySections = {
                     return field === ACTIONS.UNLOCK_SELECTION;
                 },
                 values: [
-                    {value: ACTIONS.LOCK_SELECTION, icon: UnlockIcon()},
-                    {value: ACTIONS.UNLOCK_SELECTION, icon: LockIcon()},
-                    {value: ACTIONS.DUPLICATE_SELECTION, icon: CopyIcon()},
-                    {value: ACTIONS.DELETE_SELECTION, icon: TrashIcon()},
+                    {value: ACTIONS.LOCK_SELECTION, icon: <UnlockIcon />},
+                    {value: ACTIONS.UNLOCK_SELECTION, icon: <LockIcon />},
+                    {value: ACTIONS.DUPLICATE_SELECTION, icon: <CopyIcon />},
+                    {value: ACTIONS.DELETE_SELECTION, icon: <TrashIcon />},
                 ],
             },
         },

@@ -3,7 +3,7 @@ import { useContext, createContext } from "react";
 import { createPortal } from "react-dom";
 import classNames from "classnames";
 import { CheckIcon, renderIcon } from "mochicons/react";
-import type { JSX, HTMLAttributes, PointerEvent, JSXElementConstructor } from "react";
+import type { JSX, HTMLAttributes, AnchorHTMLAttributes, PointerEvent, JSXElementConstructor } from "react";
 import type { CSSProperties } from "react";
 
 export type DropdownProps = React.HTMLAttributes<HTMLDivElement> & {
@@ -98,7 +98,7 @@ Dropdown.Label = ({ className, ...props }: DropdownLabelProps): JSX.Element => (
     />
 );
 
-export type DropdownItemProps = HTMLAttributes<HTMLLinkElement> & {
+export type DropdownItemProps = AnchorHTMLAttributes<HTMLElement> & {
     as?: string | JSXElementConstructor<any>,
     className?: string,
     disabled?: boolean,

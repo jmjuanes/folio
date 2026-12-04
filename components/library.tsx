@@ -8,7 +8,7 @@ import { Panel } from "./ui/panel.tsx";
 import { useLibrary } from "../contexts/library.tsx";
 import { useActions } from "../contexts/actions.tsx";
 import { useEditor } from "../contexts/editor.tsx";
-import { formatDate } from "../utils/dates.ts";
+import { formatDate } from "../lib/utils/dates.ts";
 import type { JSX, PropsWithChildren } from "react";
 import type { LibraryCollection, LibraryComponent } from "../lib/library.ts";
 
