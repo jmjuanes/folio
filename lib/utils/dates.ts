@@ -48,9 +48,9 @@ export const groupByDate = (items: any[] = [], getField: GroupedFieldFn): Groupe
 };
 
 // @description format a date to a human-readable string with hour and minutes
-// @param {String} dateStr - The date string to format.
+// @param {String|Number} dateStr - The date string (or timestamp) to format.
 // @returns {String} The formatted date string with time.
-export const formatDate = (dateStr: string): string => {
+export const formatDate = (dateStr: string | number): string => {
     return new Date(dateStr).toLocaleString("en-US", {
         month: "short",
         day: "numeric",

@@ -19,7 +19,7 @@
         "build:dist": "cross-env NODE_ENV=production webpack build",
         "build:docker": "docker build -f ./Dockerfile -t folio .",
         "build:docs": "node scripts/site.js -c resources/sites/documentation.json -o .cache/documentation && node scripts/copy-assets.js -o .cache/documentation",
-        "build:lite": "yarn workspace folio-lite build",
+        "build:lite": "cross-env NODE_ENV=production FOLIO_PROFILE=lite webpack build",
         "build:landing": "node scripts/site.js -c resources/sites/landing.json -o .cache/landing && node scripts/copy-assets.js -o .cache/landing",
         "build:website": "yarn build:docs && yarn build:landing",
         "build:workers": "yarn build:shared && yarn build:auth && yarn build:storage",
@@ -40,7 +40,7 @@
         "start:auth": "cross-env NODE_ENV=development DEBUG='folio:*' node --conditions=development folio.js start:auth --port 3001",
         "start:storage": "cross-env NODE_ENV=development DEBUG='folio:*' node folio.js --conditions=development start:storage --port 3002",
         "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
-        "typecheck": "echo 'ok'"
+        "typecheck": "tsc --noEmit"
     },
     "imports": {
         "#folio-shared": {

@@ -2,7 +2,7 @@ import { jest, expect, describe, it } from "@jest/globals";
 
 jest.unstable_mockModule("../utils/blob.js", () => ({
     blobToDataUrl: jest.fn((b: string) => {
-        return jest.fn().mockResolvedValue("BLOB_" + b);
+        return jest.fn<() => Promise<string>>().mockResolvedValue("BLOB_" + b);
     }),
 }));
 
@@ -16,7 +16,7 @@ globalThis.fetch = jest.fn(() => {
             return Promise.resolve("FILE_BLOB");
         }),
     });
-}) as jest.Mock;
+}) as unknown as typeof fetch;
 
 const { getFontsCss } = await import("../fonts.ts");
 
