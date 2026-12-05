@@ -1,9 +1,17 @@
+// kind of document: each one is opened with a different module
+export type DocumentType = "board" | "presentation";
+
+export type Metadata = {
+    type?: DocumentType;
+    name?: string;
+    created_at?: number;
+    updated_at?: number;
+};
+
 export type Entry = {
     id?: string;
     value?: any;
-    metadata?: any & {
-        updated_at?: number;
-    };
+    metadata?: Metadata;
 };
 
 export type Field = {
