@@ -3,7 +3,7 @@
 Folio is a minimal digital whiteboard built with React and TypeScript. The same codebase produces two installations, selected at build time with a **profile**:
 
 - **Folio Lite** (`profiles/lite.ts`): public version hosted at folio.josemi.xyz. Documents live in the IndexedDB of the browser.
-- **Folio Studio** (`profiles/server.ts`): self-hosted with Docker, with a small Node.js backend that stores multiple documents.
+- **Folio Studio** (`profiles/studio.ts`): self-hosted with Docker, with a small Node.js backend that stores multiple documents.
 
 ## Rules
 
@@ -26,7 +26,9 @@ Folio is a minimal digital whiteboard built with React and TypeScript. The same 
 ## Commands
 
 ```bash
-yarn dev:app          # dev server (webpack) with the development profile, http://localhost:8080
+yarn dev              # dev server (webpack) with the development profile, http://localhost:8080
+yarn dev:lite         # dev server with the lite profile
+yarn dev:studio       # dev server with the studio profile (storage API stubbed in scripts/__stubs/)
 yarn build:lite       # production build of Folio Lite into www/
 yarn test             # jest tests (files in __tests__ folders)
 yarn typecheck        # tsc --noEmit

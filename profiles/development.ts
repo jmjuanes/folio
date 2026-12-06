@@ -1,6 +1,6 @@
 import type { Profile } from "../lib/types/profile.ts";
 
-// profile used by the development server (yarn dev:app)
+// profile used by the development server (yarn dev)
 export default {
     name: "Folio Development",
     client: {
