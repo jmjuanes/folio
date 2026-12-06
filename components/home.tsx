@@ -3,7 +3,6 @@ import { DrawingIcon, FolderIcon, ClockIcon, FileIcon } from "mochicons/react";
 import { Button } from "./ui/button.tsx";
 import { useStorage } from "../contexts/storage.tsx";
 import { useApp } from "../hooks/use-app.ts";
-import { getConfig } from "../lib/config.ts";
 import type { JSX } from "react";
 
 type RecentDocumentProps = {
@@ -62,7 +61,7 @@ export const Welcome = (): JSX.Element => {
                     <div className="font-medium">Load from file</div>
                 </Button>
             </div>
-            {getConfig("ui.welcome.showRecents") && recentDocuments.length > 0 && (
+            {recentDocuments.length > 0 && (
                 <div className="mt-8">
                     <div className="mb-3 flex items-center gap-1 leading-none opacity-60 text-sm">
                         <div className="flex items-center">

@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { loadFromJson, saveAsJson } from "../lib/json.js";
 import { useStorage } from "../contexts/storage.tsx";
 import { useNavigate } from "../contexts/router.tsx";
+import { getModuleUrl } from "../lib/modules.ts";
 
 export type App = {
     createDocument: () => void;
@@ -14,12 +15,17 @@ export const useApp = (): App => {
     const storage = useStorage();
     const navigate = useNavigate();
 
+    // open the given document in the board module
+    const openDocument = useCallback((id: string) => {
+        navigate(getModuleUrl("board", id) || "#" + id);
+    }, [navigate]);
+
     // create a new document with the provided data
     const createNewDocument = useCallback((data: any) => {
         return storage.createDocument(data).then(newDocumentId => {
-            navigate(newDocumentId);
+            openDocument(newDocumentId);
         });
-    }, [storage]);
+    }, [storage, openDocument]);
 
     return useMemo(() => ({
         createDocument: () => {
@@ -39,12 +45,12 @@ export const useApp = (): App => {
         openLastEditedDocument: () => {
             // 1. check if storage documents are not empty
             if (storage.documents.length > 0 && storage.documents[0]?.id) {
-                return navigate(storage.documents[0].id);
+                return openDocument(storage.documents[0].id);
             }
             // 2. if not, create a new document and open it
             createNewDocument({});
         },
-    }), [storage]);
+    }), [storage, createNewDocument, openDocument]);
     // list of available actions
     // const actions = useMemo(() => {
     //     return {

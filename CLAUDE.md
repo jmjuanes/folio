@@ -40,18 +40,30 @@ The profile is selected with the `FOLIO_PROFILE` env variable (default: `develop
 
 The application is split into **modules**. Each module is a separate page with its own HTML file and webpack entry:
 
-| Module | Folder | Status |
+| Module | File | Status |
 |--------|--------|--------|
-| `board` | `modules/board/` | available |
-| `files` | `modules/files/` | planned |
-| `configuration` | `modules/configuration/` | planned |
-| `landing` | `modules/landing/` | planned (pure static HTML, for SEO) |
+| `board` | `components/modules/board.tsx` | available |
+| `files` | `components/modules/files.tsx` | planned |
+| `configuration` | `components/modules/configuration.tsx` | planned |
+| `landing` | `components/modules/landing.tsx` | placeholder (design pending) |
 | `presentations`, `draw`, `library`, `designer` | — | future |
 
-- Each module has an entry `modules/<type>/index.tsx` that calls `bootstrap()` from `modules/bootstrap.tsx`, which mounts the shared providers (toaster, session, storage, hash router).
-- The profile decides which modules are built and the URL of each one (`modules: [{ type, path, options }]`). `webpack.config.js` reads the profile and generates one entry + one HTML file per module: `path: "/"` → `index.html`, `path: "/board"` → `board.html`. Modules not listed in the profile are not built.
-- Inside a module, the state lives in the URL hash (for example `board#<documentId>`), using the router in `contexts/router.tsx`.
-- Navigation between modules uses plain links. Use `getModuleUrl(type, hash)` from `lib/modules.ts`: it returns `null` if the module is not enabled in the profile, so the UI can hide the link. Module options are read with `getModuleOptions(type)`.
+- The app has a **single webpack entry** (`app.tsx`). It mounts the shared providers (toaster, router, session + storage) and renders the module of the current url.
+- Each module is a single file `components/modules/<type>.tsx`. Modules are declared in `components/modules/index.ts`: each one is loaded with `lazy()` in its own chunk, and declares if it needs the storage (`storage: true`). Modules that need the storage share the same session, so navigating between them does not connect the client again.
+- Each module decides its own presentation: wrap its content with `<Layout>` (`components/layout.tsx`, page with the navbar) or `<MobileGuardian>` (`components/mobile-guardian.tsx`, displays a warning in small screens), as the landing and the board do.
+- The profile decides which modules are enabled and the URL of each one (`modules: [{ type, path, options }]`). `webpack.config.js` generates one HTML file per module (`path: "/"` → `index.html`, `path: "/board"` → `board.html`), all loading the same app, so every module can be opened directly.
+- Routing (`contexts/router.tsx`) is based on the url of the browser: it uses the pathname to select the module and the hash for the state inside the module (for example `board#<documentId>`). `useLocation()` returns the hash, `usePathname()` the pathname and `useNavigate()` navigates to a url relative to the current one (`"#abc"`, `"./board#abc"`).
+- Navigation between modules uses the `<Link to>` component of `contexts/router.tsx`: it renders a plain `<a>` and navigates without reloading the page (a plain `<a>` also works, but reloads the page). Links that only change the hash (`#id`) can be plain `<a>`. Use `getModuleUrl(type, hash)` from `lib/modules.ts` to build the urls: it returns `null` if the module is not enabled in the profile, so the UI can hide the link. Module options are read with `getModuleOptions(type)`.
+
+### Prerendering
+
+The HTML file of each module is **prerendered at build time**, so it includes the real content of the page (important for the SEO of the landing), and React only hydrates it in the browser (`app.tsx` uses `hydrateRoot` when the root element is not empty).
+
+- `webpack.config.js` exports two builds: `prerender` bundles `prerender.tsx` for Node in one single file (`.cache/prerender/prerender.cjs`), and `app` (the browser build) uses it to render each module into the `#root` element of `template.html`.
+- Modules that need the storage are prerendered in their loading state (the session is connected in the browser).
+- When prerendering, `RouterProvider` receives the `location` to render instead of reading the url of the browser.
+- Code imported by the app **must not touch `window`, `document`, `localStorage`... at load time or during the render** of the prerendered tree: use them inside `useEffect` or event handlers. Other case, the build fails or React reports hydration errors.
+- The HTML files are not minified: the minifier would remove the comments that React needs to hydrate.
 
 ### Profiles
 

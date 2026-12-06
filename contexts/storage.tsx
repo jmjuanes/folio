@@ -75,6 +75,11 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
         setReady(false);
         setUserDocuments([]);
         setUserPreferences({});
+        // note: storage is not ready until the client is connected. Other case, the modules
+        // would think that there are no documents and could overwrite existing ones
+        if (!client) {
+            return;
+        }
         fetchInitialUserData().then(([newUserDocuments, newUserPreferences]) => {
             if (!cancelled) {
                 setUserDocuments(newUserDocuments);

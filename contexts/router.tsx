@@ -1,131 +1,111 @@
-import { useContext, createContext, useMemo, useSyncExternalStore, Children, isValidElement } from "react";
-import type { JSX, PropsWithChildren, ReactNode } from "react";
+import { useContext, createContext, useCallback, useMemo, useSyncExternalStore } from "react";
+import type { AnchorHTMLAttributes, JSX, MouseEvent, PropsWithChildren } from "react";
 
-export type RouterMode = "hash" | "memory";
+// listeners to notify when the url changes
+// note: pushState does not trigger any event, so we have to notify them manually
+const listeners = new Set<() => void>();
 
-type History = {
-    get: () => string;
-    push: (to: string) => void;
-    subscribe: (listener: () => void) => () => void;
+// get the current url of the browser: pathname + hash (for example "/board#abc")
+const getCurrentUrl = (): string => {
+    return window.location.pathname + window.location.hash;
 };
 
-// @description history based on the hash fragment of the url
-const createHashHistory = (): History => {
-    return {
-        get: () => (window.location.hash || "#").replace("#", ""),
-        push: to => {
-            window.location.hash = to || "";
-        },
-        subscribe: listener => {
-            window.addEventListener("hashchange", listener);
-            return () => {
-                window.removeEventListener("hashchange", listener);
-            };
-        },
+// subscribe to the changes of the url
+const subscribe = (listener: () => void): (() => void) => {
+    listeners.add(listener);
+    window.addEventListener("popstate", listener);
+    window.addEventListener("hashchange", listener);
+    return () => {
+        listeners.delete(listener);
+        window.removeEventListener("popstate", listener);
+        window.removeEventListener("hashchange", listener);
     };
 };
 
-// @description history that lives in memory (useful for tests, SSR, embedded apps...)
-const createMemoryHistory = (initialLocation = ""): History => {
-    const listeners = new Set<() => void>();
-    let location = initialLocation;
-    return {
-        get: () => location,
-        push: to => {
-            location = to || "";
-            listeners.forEach(listener => listener());
-        },
-        subscribe: listener => {
-            listeners.add(listener);
-            return () => {
-                listeners.delete(listener);
-            };
-        },
-    };
+// navigate to the given url, relative to the current one ("#abc", "./board#abc")
+const navigate = (to: string): void => {
+    const url = new URL(to, window.location.href);
+    if (url.href !== window.location.href) {
+        window.history.pushState(null, "", url.href);
+        listeners.forEach(listener => listener());
+    }
 };
 
 // router context value
 type RouterContextValue = {
-    location: string;
+    pathname: string;
+    hash: string;
     navigate: (to: string) => void;
 };
 
 // internal router context
 export const RouterContext = createContext<RouterContextValue>({} as RouterContextValue);
 
-// @description hook to access to the current location
+// @description hook to access to the current hash, without the '#' character
 export const useLocation = (): string => {
-    return useContext(RouterContext).location;
+    return useContext(RouterContext).hash;
 };
 
-// @description hook to get the function to navigate to a new path
-export const useNavigate = () => {
+// @description hook to access to the current pathname
+export const usePathname = (): string => {
+    return useContext(RouterContext).pathname;
+};
+
+// @description hook to get the function to navigate to a new url
+// examples: navigate("#abc") changes only the hash, navigate("./board#abc") changes the page
+export const useNavigate = (): ((to: string) => void) => {
     return useContext(RouterContext).navigate;
 };
 
 export type RouterProviderProps = PropsWithChildren<{
-    router?: RouterMode;
-    initialLocation?: string; // only used in memory mode
+    // url to render when the browser is not available (used to prerender each page at build time)
+    location?: string;
 }>;
 
-// main router provider
+// @description router provider, based on the url of the browser
 export const RouterProvider = (props: RouterProviderProps): JSX.Element => {
-    const history = useMemo(() => {
-        if (props.router === "memory") {
-            return createMemoryHistory(props.initialLocation || "");
-        }
-        // default -> hash routing
-        return createHashHistory();
-    }, [props.router, props.initialLocation]);
-    const currentLocation = useSyncExternalStore(history.subscribe, history.get);
+    // note: react uses the server snapshot when prerendering and hydrating the app
+    const getServerSnapshot = useCallback(() => {
+        return props.location || getCurrentUrl();
+    }, [props.location]);
+    const currentUrl = useSyncExternalStore(subscribe, getCurrentUrl, getServerSnapshot);
+    const [pathname, hash = ""] = currentUrl.split("#");
+
+    const value = useMemo(() => {
+        return { pathname: pathname, hash: hash, navigate: navigate };
+    }, [pathname, hash]);
 
     return (
-        <RouterContext.Provider value={{ location: currentLocation, navigate: history.push }}>
+        <RouterContext.Provider value={value}>
             {props.children}
         </RouterContext.Provider>
     );
 };
 
-export type RouteProps = {
-    test: RegExp | string;
-    render: () => JSX.Element;
+export type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
+    // url to navigate, relative to the current one ("./board#abc")
+    to: string;
 };
 
-export const Route = (props: RouteProps): JSX.Element | null => {
-    const currentLocation = useLocation();
+// @description link to a page of the app, opened without reloading the page
+export const Link = (props: LinkProps): JSX.Element => {
+    const navigate = useNavigate();
+    const { to, ...anchorProps } = props;
 
-    // check if the current hash matches the provided regex
-    if (props.test instanceof RegExp) {
-        if (props.test.test(currentLocation)) {
-            return props.render();
+    const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+        props.onClick?.(event);
+        // let the browser handle the links opened in a new tab or window
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
         }
-    }
-
-    // other case, return nothing
-    return null;
-};
-
-export const Switch = (props: PropsWithChildren): JSX.Element | null => {
-    const currentLocation = useLocation();
-    let matchFound = false;
-    let element: ReactNode;
-
-    Children.forEach(props.children, child => {
-        if (!matchFound && isValidElement(child)) {
-            // Save this element --> If no route matches, we will render the last child automatically
-            element = child;
-            const childProps = child.props as RouteProps;
-            if (typeof childProps.test === "string") {
-                matchFound = childProps.test === "*" || childProps.test === currentLocation;
-            }
-            else if (childProps?.test instanceof RegExp) {
-                matchFound = childProps.test.test(currentLocation);
-            }
+        if (props.target && props.target !== "_self") {
+            return;
         }
-    });
-    // validate that we have found a valid react node
-    if (element && isValidElement<RouteProps>(element) ) {
-        return element.props.render();
-    }
-    return null;
+        event.preventDefault();
+        navigate(to);
+    };
+
+    return (
+        <a {...anchorProps} href={to} onClick={handleClick} />
+    );
 };

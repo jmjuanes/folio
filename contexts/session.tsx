@@ -31,14 +31,15 @@ export const useSession = (): Session => {
 
 // try to restore a previous session without asking anything to the user
 // a client can implement resume() to decide it (for example, checking a cookie session).
-// Clients that do not need any input connect automatically
+// Clients that do not need any input are connected automatically
 const resumeSession = async (client: Client): Promise<boolean> => {
     if (typeof client.resume === "function") {
         return client.resume();
     }
-    // if no fields are required for configuring the client, continue
+    // if no fields are required for configuring the client, connect it directly
     if (Object.keys(client.fields).length === 0) {
-        return Promise.resolve(true);
+        await client.connect();
+        return true;
     }
     // other case, resume can not be performed
     return Promise.resolve(false);
@@ -53,11 +54,19 @@ export const SessionProvider = (props: PropsWithChildren): JSX.Element => {
     // silent reconnection after loading
     useEffect(() => {
         let cancelled = false;
-        resumeSession(client).then(resumed => {
-            if (!cancelled) {
-                setStatus(resumed ? "connected" : "disconnected");
-            }
-        });
+        resumeSession(client)
+            .then(resumed => {
+                if (!cancelled) {
+                    setStatus(resumed ? "connected" : "disconnected");
+                }
+            })
+            .catch(error => {
+                // the client could not be connected (for example, the server is not reachable)
+                if (!cancelled) {
+                    setError(error);
+                    setStatus("disconnected");
+                }
+            });
         return () => {
             cancelled = true;
         };
@@ -98,7 +107,7 @@ export const SessionProvider = (props: PropsWithChildren): JSX.Element => {
     // while we are looking for a previous session, display the loading splash
     if (status === "restoring") {
         return (
-            <Loading className="w-full h-full" />
+            <Loading className="fixed top-0 left-0 w-full h-full" />
         );
     }
 
