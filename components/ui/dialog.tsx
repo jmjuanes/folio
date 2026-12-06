@@ -1,4 +1,5 @@
-import React, { HtmlHTMLAttributes } from "react";
+import React from "react";
+import type { HtmlHTMLAttributes } from "react";
 import classNames from "classnames";
 import { CloseIcon } from "mochicons/react";
 

@@ -2,7 +2,7 @@ import { ACTIONS } from "../constants.ts";
 import { useEditor } from "../contexts/editor.tsx";
 import { useActions } from "../contexts/actions.tsx";
 import { Island } from "./ui/island.tsx";
-import { JSX } from "react";
+import type { JSX } from "react";
 
 // history component
 export const History = (): JSX.Element => {

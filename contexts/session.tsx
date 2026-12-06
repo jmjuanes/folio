@@ -1,15 +1,15 @@
-import { createContext, useContext, useEffect, useCallback, useMemo, useState } from "react";
+import { createContext, useContext, useCallback, useMemo, useState } from "react";
 import profile from "@profile";
-import { Loading } from "../components/loading.jsx";
 import { createClientFromProfile } from "../lib/clients/index.ts";
 import type { JSX, PropsWithChildren } from "react";
 import type { Client } from "../lib/types/client.ts";
 
-// restoring: looking for a previous session when the app starts
+// idle: no module has requested the session yet
+// restoring: looking for a previous session
 // disconnected: waiting for the user to provide the credentials
 // connecting: credentials sent, waiting for the client
 // connected: the client is ready to be used
-export type SessionStatus = "restoring" | "disconnected" | "connecting" | "connected";
+export type SessionStatus = "idle" | "restoring" | "disconnected" | "connecting" | "connected";
 
 export type Session = {
     status: SessionStatus;
@@ -18,6 +18,8 @@ export type Session = {
     fields: Record<string, any>;
     // client instance, only available when the session is connected
     client: Client | null;
+    // try to restore the session without asking anything to the user
+    resume: () => Promise<void>;
     connect: (credentials?: any) => Promise<void>;
     disconnect: () => Promise<void>;
 };
@@ -48,28 +50,23 @@ const resumeSession = async (client: Client): Promise<boolean> => {
 // @description session provider
 export const SessionProvider = (props: PropsWithChildren): JSX.Element => {
     const client = useMemo(() => createClientFromProfile(profile), []);
-    const [status, setStatus] = useState<SessionStatus>("restoring");
+    const [status, setStatus] = useState<SessionStatus>("idle");
     const [error, setError] = useState<Error | null>(null);
 
-    // silent reconnection after loading
-    useEffect(() => {
-        let cancelled = false;
-        resumeSession(client)
-            .then(resumed => {
-                if (!cancelled) {
-                    setStatus(resumed ? "connected" : "disconnected");
-                }
-            })
-            .catch(error => {
-                // the client could not be connected (for example, the server is not reachable)
-                if (!cancelled) {
-                    setError(error);
-                    setStatus("disconnected");
-                }
-            });
-        return () => {
-            cancelled = true;
-        };
+    // note: the session is not restored when the app is loaded, but the first time that
+    // a module needs it, so pages like the landing do not connect the client
+    const resume = useCallback(async () => {
+        setStatus("restoring");
+        setError(null);
+        try {
+            const resumed = await resumeSession(client);
+            setStatus(resumed ? "connected" : "disconnected");
+        }
+        catch (error: any) {
+            // the client could not be connected (for example, the server is not reachable)
+            setError(error);
+            setStatus("disconnected");
+        }
     }, [client]);
 
     const connect = useCallback(async (credentials: any = {}) => {
@@ -100,16 +97,10 @@ export const SessionProvider = (props: PropsWithChildren): JSX.Element => {
         error: error,
         fields: client.fields || {},
         client: status === "connected" ? client : null,
+        resume: resume,
         connect: connect,
         disconnect: disconnect,
-    }), [status, error, client, connect, disconnect]);
-
-    // while we are looking for a previous session, display the loading splash
-    if (status === "restoring") {
-        return (
-            <Loading className="fixed top-0 left-0 w-full h-full" />
-        );
-    }
+    }), [status, error, client, resume, connect, disconnect]);
 
     return (
         <SessionContext.Provider value={session}>

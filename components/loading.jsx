@@ -20,3 +20,8 @@ export const Loading = props => (
         </div>
     </Centered>
 );
+
+// loading state displayed in the full screen
+export const FullscreenLoading = () => (
+    <Loading className="fixed top-0 left-0 w-full h-full" />
+);

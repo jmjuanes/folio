@@ -8,6 +8,7 @@ import { Preferences, PreferencesContent } from "../preferences.tsx";
 import { Title } from "../title.tsx";
 import { NotFound } from "../not-found.tsx";
 import { MobileGuardian } from "../mobile-guardian.tsx";
+import { ConnectionGuardian } from "../connection.tsx";
 // import { Library } from "../library.tsx";
 import { useStorage } from "../../contexts/storage.tsx";
 import { useLocation } from "../../contexts/router.tsx";
@@ -125,9 +126,9 @@ export const Board = (props: BoardProps): JSX.Element => {
     );
 };
 
-// @description board module
+// @description open the document of the board
 // the document to open is provided in the hash of the url (board#<id>)
-export const BoardModule = (): JSX.Element => {
+const BoardDocument = (): JSX.Element => {
     const options = getModuleOptions<BoardOptions>("board");
     const location = useLocation();
     const storage = useStorage();
@@ -136,6 +137,10 @@ export const BoardModule = (): JSX.Element => {
     const exists = storage.documents.some(entry => entry.id === id);
 
     useEffect(() => {
+        // note: documents are not available until the storage is ready
+        if (!storage.ready) {
+            return;
+        }
         // case 1: fixed document that does not exist yet, so we have to create it
         if (options.documentId && !exists) {
             storage.createDocument({}, { type: "board" }, options.documentId);
@@ -144,18 +149,30 @@ export const BoardModule = (): JSX.Element => {
         else if (!id) {
             app.openLastEditedDocument();
         }
-    }, [id, exists]);
+    }, [storage.ready, id, exists]);
 
-    // note: the editor uses the full screen, and it is not optimized for small screens
-    // while the document is created or we are redirected to the last edited document, display the loading
+    // wait until the documents of the storage are loaded, and the document is created
+    // or we are redirected to the last edited document
+    if (!storage.ready || !id || (options.documentId && !exists)) {
+        return (
+            <Loading className="w-full h-full" />
+        );
+    }
+
+    return (
+        <Board key={id} id={id} />
+    );
+};
+
+// @description board module
+// note: the editor uses the full screen, and it is not optimized for small screens
+export const BoardModule = (): JSX.Element => {
     return (
         <div className="fixed top-0 left-0 h-full w-full text-gray-800">
             <MobileGuardian>
-                {(!id || (options.documentId && !exists)) ? (
-                    <Loading className="w-full h-full" />
-                ) : (
-                    <Board key={id} id={id} />
-                )}
+                <ConnectionGuardian>
+                    <BoardDocument />
+                </ConnectionGuardian>
             </MobileGuardian>
         </div>
     );

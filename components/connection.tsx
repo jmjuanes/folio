@@ -1,12 +1,12 @@
-import { Fragment, useState, useCallback, useMemo } from "react";
+import { Fragment, useState, useCallback, useEffect, useMemo } from "react";
 import { ExclamationCircleIcon } from "mochicons/react";
 import { Centered } from "./ui/centered.tsx";
-import { Overlay, OverlayVariant } from "./ui/overlay.tsx";
 import { Button, ButtonVariant } from "./ui/button.tsx";
 import { Form } from "./form/index.jsx";
+import { FullscreenLoading } from "./loading.jsx";
 import { FORM_OPTIONS } from "../constants.ts";
 import { useSession } from "../contexts/session.tsx";
-import type { JSX } from "react";
+import type { JSX, PropsWithChildren } from "react";
 
 export const ConnectionContent = (): JSX.Element => {
     const session = useSession();
@@ -68,13 +68,45 @@ export const ConnectionContent = (): JSX.Element => {
     );
 };
 
+// @description connection screen, displayed in the full screen instead of the content
 export const Connection = (): JSX.Element => {
     return (
+        <Centered className="fixed top-0 left-0 h-full w-full">
+            <ConnectionContent />
+        </Centered>
+    );
+};
+
+// @description connect the client of the profile before rendering the content
+// usage: wrap the content of the modules that need to read or save documents
+// note: the session is shared by all modules, so it is only connected the first time
+export const ConnectionGuardian = (props: PropsWithChildren): JSX.Element => {
+    const session = useSession();
+
+    // first module that needs the session: try to restore it
+    useEffect(() => {
+        if (session.status === "idle") {
+            session.resume();
+        }
+    }, [session.status]);
+
+    // wait until we know if the session can be restored
+    if (session.status === "idle" || session.status === "restoring") {
+        return (
+            <FullscreenLoading />
+        );
+    }
+
+    // the client requests some credentials to connect, or it could not be connected
+    if (session.status !== "connected") {
+        return (
+            <Connection />
+        );
+    }
+
+    return (
         <Fragment>
-            <Overlay variant={OverlayVariant.TRANSPARENT} className="z-50 glass" />
-            <Centered className="fixed h-full z-50">
-                <ConnectionContent />
-            </Centered>
+            {props.children}
         </Fragment>
     );
 };
