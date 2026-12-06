@@ -5,7 +5,7 @@ import "@testing-library/jest-dom";
 
 jest.unstable_mockModule("mochicons", () => ({
     CheckIcon: () => null,
-    renderIcon: icon => icon.toUpperCase(),
+    renderIcon: (icon: string) => icon.toUpperCase(),
 }));
 
 import { Dropdown } from "../dropdown.tsx";

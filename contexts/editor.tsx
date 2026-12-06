@@ -36,17 +36,33 @@ export const EditorProvider = (props: EditorProviderProps): React.JSX.Element =>
     const [dataToDispatch, setDataToDispatch] = React.useState(null);
     const currentPageId = React.useRef<string | null>(null); // track the current page id
 
+    const pendingData = React.useRef<any>(null); // data not saved yet
+    const handleChange = React.useRef(props.onChange); // always the latest onChange listener
+    handleChange.current = props.onChange;
+
     // debounce saving data into the store
     useDebounce(() => {
         if (dataToDispatch && typeof props.onChange === "function") {
+            pendingData.current = null;
             props.onChange(dataToDispatch);
         }
     }, 250, [editor, dataToDispatch]);
 
+    // save the pending data when the editor is unmounted (for example, when navigating
+    // to another document or module before the debounce is finished)
+    React.useEffect(() => {
+        return () => {
+            if (pendingData.current && typeof handleChange.current === "function") {
+                handleChange.current(pendingData.current);
+            }
+        };
+    }, []);
+
     // dispatch a change event
     const dispatchDataChange = React.useCallback(() => {
         editor.updatedAt = Date.now(); // save the last update time
-        setDataToDispatch(editor.toJSON());
+        pendingData.current = editor.toJSON();
+        setDataToDispatch(pendingData.current);
     }, [editor, setDataToDispatch]);
 
     // dispatch an update event

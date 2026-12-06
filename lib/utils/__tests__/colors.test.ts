@@ -13,7 +13,7 @@ describe("isValidHExColor", () => {
         const nonValidHexColors = ["transparent", "aaaa", null];
 
         nonValidHexColors.forEach(value => {
-            expect(isValidHexColor(value)).toBeFalsy();
+            expect(isValidHexColor(value as string)).toBeFalsy();
         });
     });
 });

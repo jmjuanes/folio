@@ -1,0 +1,85 @@
+# Folio
+
+Folio is a minimal digital whiteboard built with React and TypeScript. The same codebase produces two installations, selected at build time with a **profile**:
+
+- **Folio Lite** (`profiles/lite.ts`): public version hosted at folio.josemi.xyz. Documents live in the IndexedDB of the browser.
+- **Folio Studio** (`profiles/studio.ts`): self-hosted with Docker, with a small Node.js backend that stores multiple documents.
+
+## Rules
+
+- **Never commit** (or push, or open PRs) unless explicitly asked. All changes are reviewed manually before committing.
+- **Code, comments and documentation are always written in English.**
+- **Keep the existing code style.** Prefer small and simple functions over abstractions. Read nearby code before writing new code.
+- Ignore the legacy folders `apps/`, `workers/` and `ai/`: they are old code and are excluded from the build and the typecheck. Do not import from them.
+- Do not touch `Dockerfile`, `docker/` or the server side unless asked: Studio deployment will be reworked separately.
+
+## Code style
+
+- 4 spaces, double quotes, semicolons, trailing commas in multiline literals.
+- Arrow functions with `export const`; React components return `JSX.Element` and receive a `props` object (`props.foo`, no destructuring in the signature).
+- Imports always include the file extension (`./foo.tsx`, `../lib/bar.ts`). Use `import type` for types.
+- Lowercase `//` comments explaining the intent; `// @description ...` before hooks and components.
+- New code in TypeScript (`.ts` / `.tsx`). Some old files are still `.js` / `.jsx`.
+- Styling uses [lowcss](https://github.com/jmjuanes/lowcss) utility classes (`className="flex items-center gap-2"`), no CSS files.
+- Icons come from `mochicons/react`.
+
+## Commands
+
+```bash
+yarn dev              # dev server (webpack) with the development profile, http://localhost:8080
+yarn dev:lite         # dev server with the lite profile
+yarn dev:studio       # dev server with the studio profile (storage API stubbed in scripts/__stubs/)
+yarn build:lite       # production build of Folio Lite into www/
+yarn test             # jest tests (files in __tests__ folders)
+yarn typecheck        # tsc --noEmit
+```
+
+The profile is selected with the `FOLIO_PROFILE` env variable (default: `development`). It is exposed to the code through the `@profile` alias (webpack alias + tsconfig `paths`).
+
+## Architecture
+
+### Modules
+
+The application is split into **modules**. Each module is a separate page with its own HTML file and webpack entry:
+
+| Module | File | Status |
+|--------|--------|--------|
+| `board` | `components/modules/board.tsx` | available |
+| `files` | `components/modules/files.tsx` | planned |
+| `configuration` | `components/modules/configuration.tsx` | planned |
+| `landing` | `components/modules/landing.tsx` | placeholder (design pending) |
+| `presentations`, `draw`, `library`, `designer` | — | future |
+
+- The app has a **single webpack entry** (`app.tsx`). It mounts the shared providers (toaster, router, session, storage) and renders the module of the current url.
+- Each module is a single file `components/modules/<type>.tsx`. Modules are declared in `components/modules/index.ts`: each one is loaded with `lazy()` in its own chunk.
+- Each module declares what it needs by wrapping its content: `<Layout>` (`components/layout.tsx`, page with the navbar), `<MobileGuardian>` (`components/mobile-guardian.tsx`, displays a warning in small screens) or `<ConnectionGuardian>` (`components/connection.tsx`, connects the client before rendering the content, or displays the connection form). See the landing and the board. Note: the guardian only waits for the session: modules that read documents must also wait until `storage.ready` is true.
+- The session and storage providers are mounted once in `app.tsx` for all modules, but the session starts `idle`: the client is only connected the first time that a `<ConnectionGuardian>` is rendered. So pages without it (the landing) never connect the client, and navigating between modules does not connect it again.
+- The profile decides which modules are enabled and the URL of each one (`modules: [{ type, path, options }]`). `webpack.config.js` generates one HTML file per module (`path: "/"` → `index.html`, `path: "/board"` → `board.html`), all loading the same app, so every module can be opened directly.
+- Routing (`contexts/router.tsx`) is based on the url of the browser: it uses the pathname to select the module and the hash for the state inside the module (for example `board#<documentId>`). `useLocation()` returns the hash, `usePathname()` the pathname and `useNavigate()` navigates to a url relative to the current one (`"#abc"`, `"./board#abc"`).
+- Navigation between modules uses the `<Link to>` component of `contexts/router.tsx`: it renders a plain `<a>` and navigates without reloading the page (a plain `<a>` also works, but reloads the page). Links that only change the hash (`#id`) can be plain `<a>`. Use `getModuleUrl(type, hash)` from `lib/modules.ts` to build the urls: it returns `null` if the module is not enabled in the profile, so the UI can hide the link. Module options are read with `getModuleOptions(type)`.
+
+### Prerendering
+
+The HTML file of each module is **prerendered at build time**, so it includes the real content of the page (important for the SEO of the landing), and React only hydrates it in the browser (`app.tsx` uses `hydrateRoot` when the root element is not empty).
+
+- `webpack.config.js` exports two builds: `prerender` bundles `prerender.tsx` for Node in one single file (`.cache/prerender/prerender.cjs`), and `app` (the browser build) uses it to render each module into the `#root` element of `template.html`.
+- Modules wrapped with `<ConnectionGuardian>` are prerendered in their loading state (the session is connected in the browser).
+- When prerendering, `RouterProvider` receives the `location` to render instead of reading the url of the browser.
+- Code imported by the app **must not touch `window`, `document`, `localStorage`... at load time or during the render** of the prerendered tree: use them inside `useEffect` or event handlers. Other case, the build fails or React reports hydration errors.
+- The HTML files are not minified: the minifier would remove the comments that React needs to hydrate.
+
+### Profiles
+
+`profiles/*.ts` export a `Profile` (see `lib/types/profile.ts`):
+
+- `client`: storage client used to list / read / save documents (`local` → IndexedDB, `http` → Folio server). Clients live in `lib/clients/` and implement the `Client` interface of `lib/types/client.ts`.
+- `modules`: list of enabled modules, with their path and options.
+
+Profiles are also imported by `webpack.config.js` with the native TypeScript support of Node (strip-only mode): they (and everything they import) must not use `enum` or other non-erasable syntax, and must not import code that touches `window` at load time.
+
+### Other folders
+
+- `components/`, `contexts/`, `hooks/`, `lib/`: core of the editor (canvas, elements, tools, actions...) and shared UI. `components/editor.tsx` exports the `Editor` component used by the board module.
+- `contexts/session.tsx`: creates the client from the profile and manages the connection. `contexts/storage.tsx`: documents and preferences of the connected client.
+- `components/ui/`: generic UI components (button, dropdown, dialog...).
+- `scripts/`: build helpers, and the dev server stubs (`scripts/__stubs/`).

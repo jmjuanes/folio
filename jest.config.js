@@ -8,4 +8,7 @@ export default {
         "^.+\\.(j|t)sx?$": "babel-jest",
     },
     extensionsToTreatAsEsm: [".jsx", ".tsx", ".ts"],
+    moduleNameMapper: {
+        "^@profile$": "<rootDir>/profiles/development.ts",
+    },
 };

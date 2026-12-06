@@ -1,30 +1,24 @@
 import type { Profile } from "../lib/types/profile.ts";
 
-// the development server answers /api with the rules of scripts/__stubs/storage.js
+// profile used by the development server (yarn dev)
 export default {
     name: "Folio Development",
-    config: {
-        "routing.mode": "memory",
-        "routing.restoreLastEditedDocument": true,
-        "ui.welcome.enabled": true,
-        "ui.welcome.features": [
-            {
-                title: "Feature 1",
-                description: "Feature 1 description",
-                icon: "drawing",
-            },
-            {
-                title: "Feature 2",
-                description: "Feature 2 description",
-                icon: "drawing",
-            },
-        ],
-    },
     client: {
-        type: "memory",
+        type: "local",
         options: {
-            dbName: "folio",
+            // use a different database than lite, so both versions do not share documents
+            dbName: "folio-development",
             storeName: "folio-store",
         },
     },
+    modules: [
+        {
+            type: "landing",
+            path: "/",
+        },
+        {
+            type: "board",
+            path: "/board",
+        },
+    ],
 } as Profile;

@@ -2,7 +2,9 @@ import * as idb from "idb-keyval";
 import type { UseStore } from "idb-keyval";
 import type { ClientFactory, Entry } from "../types/client.ts";
 
-// export const METADATA_PREFIX = "metadata:";
+// the value and the metadata of each document are saved in different keys,
+// so we can list all documents without reading the full content of each one
+export const METADATA_PREFIX = "metadata:";
 
 export type LocalOptions = {
     dbName: string;
@@ -10,10 +12,10 @@ export type LocalOptions = {
     initialize?: (store: UseStore) => Promise<void>;
 };
 
-// get the metadata document of the given document
-// const metadataKey = (id: string): string => {
-//     return METADATA_PREFIX + id;
-// };
+// get the key where the metadata of the given document is saved
+export const getMetadataKey = (id: string): string => {
+    return METADATA_PREFIX + id;
+};
 
 export const createLocalClient: ClientFactory = (options: LocalOptions) => {
     let store: UseStore;
@@ -36,39 +38,35 @@ export const createLocalClient: ClientFactory = (options: LocalOptions) => {
         list: async () => {
             // 1. get all keys and filter the keys to get only the metadata ones
             const keys = (await idb.keys(store)).filter(key => {
-                // return typeof key === "string" && key.startsWith(METADATA_PREFIX);
-                return typeof key === "string" && !!key;
+                return typeof key === "string" && key.startsWith(METADATA_PREFIX);
             }) as string[];
             // 2. get the metadata of all documents
-            return Promise.all(keys.map(async (key): Promise<Entry> => {
-                // const metadata = await idb.get(key, store);
+            const metadata = await idb.getMany(keys, store);
+            return keys.map((key, index): Entry => {
                 return {
-                    id: key, // key.replace(METADATA_PREFIX, ""),
-                    metadata: {}, // metadata || {},
+                    id: key.replace(METADATA_PREFIX, ""),
+                    metadata: metadata[index] || {},
                 };
-            }));
+            });
         },
         get: async (id: string) => {
-            // const [value, metadata] = await Promise.all([
-            //     idb.get(id, store),
-            //     idb.get(metadataKey(id), store),
-            // ]);
-            const value = await idb.get(id, store);
-            return { id: id, value: value, metadata: {} };
+            const [value, metadata] = await idb.getMany([id, getMetadataKey(id)], store);
+            return { id: id, value: value, metadata: metadata || {} };
         },
         create: async (id: string, data: Entry) => {
-            await idb.set(id, data?.value || {}, store);
-            // await idb.set(metadataKey(id), data?.metadata || {}, store);
+            await idb.setMany([
+                [id, data?.value || {}],
+                [getMetadataKey(id), data?.metadata || {}],
+            ], store);
         },
         update: async (id: string, data: Entry) => {
             await idb.update(id, prevValue => ({ ...prevValue, ...data?.value }), store);
-            // if (data?.metadata) {
-            //     await idb.update(metadataKey(id), prevMetadata => ({ ...prevMetadata, ...data.metadata }), store);
-            // }
+            if (data?.metadata) {
+                await idb.update(getMetadataKey(id), prevMetadata => ({ ...prevMetadata, ...data.metadata }), store);
+            }
         },
         delete: async (id: string) => {
-            await idb.del(id, store);
-            // await idb.del(metadataKey(id), store);
+            await idb.delMany([id, getMetadataKey(id)], store);
         },
     };
 };

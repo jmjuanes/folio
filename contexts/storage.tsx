@@ -15,7 +15,8 @@ export type Storage = {
     documents: Entry[];
     preferences: any;
     // create or import documents
-    createDocument: (value?: any, metadata?: any) => Promise<string>;
+    // id is optional: a new one is generated if it is not provided
+    createDocument: (value?: any, metadata?: any, id?: string) => Promise<string>;
     getDocument: (id: string) => Promise<any>;
     updateDocument: (id: string, value: any, metadata?: any) => Promise<void>;
     deleteDocument: (id: string) => Promise<void>;
@@ -44,10 +45,11 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
     const fetchUserDocuments = useCallback(async () => {
         if (client) {
             const documentsList: Entry[] = await client?.list();
-            return (documentsList || []).filter((item: any) => {
+            const documents = (documentsList || []).filter((item: any) => {
                 return item.id !== Collections.PREFERENCES && item.id !== Collections.LIBRARY;
             });
-            // .sort((a: any, b: any) => (b.metadata?.updated_at || 0) - (a.metadata?.updated_at || 0));
+            // sort documents by the last edited first
+            return documents.sort((a: Entry, b: Entry) => (b.metadata?.updated_at || 0) - (a.metadata?.updated_at || 0));
         }
         // if no storage client is configured, return an empty array
         return Promise.resolve([]);
@@ -73,6 +75,11 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
         setReady(false);
         setUserDocuments([]);
         setUserPreferences({});
+        // note: storage is not ready until the client is connected. Other case, the modules
+        // would think that there are no documents and could overwrite existing ones
+        if (!client) {
+            return;
+        }
         fetchInitialUserData().then(([newUserDocuments, newUserPreferences]) => {
             if (!cancelled) {
                 setUserDocuments(newUserDocuments);
@@ -92,11 +99,12 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
                 setUserDocuments(newUserDocuments);
             });
         };
-        const createDocument = async (value: any, metadata?: any) => {
-            const documentId = uuid();
+        const createDocument = async (value: any, metadata?: any, id?: string) => {
+            const documentId = id || uuid();
             await client?.create(documentId, {
                 value: value || {},
                 metadata: {
+                    type: "board",
                     ...(metadata || {}),
                     created_at: Date.now(),
                     updated_at: Date.now(),
