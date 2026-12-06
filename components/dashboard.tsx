@@ -1,29 +1,15 @@
 import classNames from "classnames";
-import { FilesIcon, BooksIcon, CogIcon } from "mochicons/react";
+import { renderIcon } from "mochicons/react";
 import { Link, usePathname } from "../contexts/router.tsx";
 import { SurfaceProvider, SurfaceOutlet } from "../contexts/surface.tsx";
-import { getModule, getModuleFromPathname, getModuleUrl } from "../lib/modules.ts";
+import { getModuleFromPathname, getPathUrl } from "../lib/modules.ts";
+import { getConfig } from "../lib/config.ts";
 import type { JSX, PropsWithChildren } from "react";
-import type { ModuleType } from "../lib/types/profile.ts";
-
-// modules displayed in the sidebar of the dashboard, if they are enabled in the profile
-// note: the name of each module can be changed in the profile with the 'displayName' field
-const DASHBOARD_MODULES: { type: ModuleType; icon: JSX.Element; displayName: string; }[] = [
-    { type: "files", icon: <FilesIcon />, displayName: "Files" },
-    { type: "library", icon: <BooksIcon />, displayName: "Library" },
-    { type: "settings", icon: <CogIcon />, displayName: "Settings" },
-];
-
-// get the name of the given module, displayed in the sidebar and in the title of the dashboard
-export const getDashboardModuleName = (type: ModuleType): string => {
-    const defaultName = DASHBOARD_MODULES.find(item => item.type === type)?.displayName || "";
-    return getModule(type)?.displayName || defaultName;
-};
 
 type SidebarLinkProps = {
     to: string;
-    icon: JSX.Element;
-    text: string;
+    icon?: string;
+    name: string;
     active: boolean;
 };
 
@@ -36,29 +22,32 @@ const SidebarLink = (props: SidebarLinkProps): JSX.Element => {
     });
     return (
         <Link to={props.to} className={linkClass}>
-            <div className="flex items-center text-lg">
-                {props.icon}
-            </div>
-            <div className="truncate">{props.text}</div>
+            {props.icon && (
+                <div className="flex items-center text-lg">
+                    {renderIcon(props.icon)}
+                </div>
+            )}
+            <div className="truncate">{props.name}</div>
         </Link>
     );
 };
 
-// @description sidebar of the dashboard, with the links to the enabled modules
+// @description sidebar of the dashboard, with the links defined in the profile ("sidebar.links")
 export const DashboardSidebar = (): JSX.Element => {
     const currentModule = getModuleFromPathname(usePathname());
+    const links = getConfig("sidebar.links") || [];
     return (
         <div className="w-64 h-full shrink-0 flex flex-col gap-1 p-3 border-r-1 border-gray-200 bg-gray-50">
             <div className="px-2 py-3 mb-2 font-bold text-2xl leading-none select-none text-gray-950">
                 <span>folio.</span>
             </div>
-            {DASHBOARD_MODULES.filter(item => !!getModuleUrl(item.type)).map(item => (
+            {links.map(link => (
                 <SidebarLink
-                    key={item.type}
-                    to={getModuleUrl(item.type) as string}
-                    icon={item.icon}
-                    text={getDashboardModuleName(item.type)}
-                    active={currentModule?.type === item.type}
+                    key={link.path}
+                    to={getPathUrl(link.path)}
+                    icon={link.icon}
+                    name={link.name}
+                    active={currentModule?.path === link.path}
                 />
             ))}
         </div>
