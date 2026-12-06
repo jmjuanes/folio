@@ -1,25 +1,24 @@
 import profile from "@profile";
 import type { ModuleType, ProfileModule } from "./types/profile.ts";
 
-// get the module of the given type, or null if it is not enabled in the profile
+// get the first module of the given type, or null if it is not enabled in the profile
+// note: the same type can be used in more than one module (for example, two 'files' modules
+// with different filters), in that case the first one is returned
 export const getModule = (type: ModuleType): ProfileModule | null => {
     return profile.modules.find(module => module.type === type) || null;
 };
 
-// get the options of the given module
-export const getModuleOptions = <T extends object>(type: ModuleType): T => {
-    return (getModule(type)?.options || {}) as T;
+// get the url of the given path of a module
+// note: urls are relative, so the app also works when it is served under a subpath
+export const getPathUrl = (path: string, hash?: string): string => {
+    const url = "./" + path.replace(/^\//, "");
+    return hash ? `${url}#${hash}` : url;
 };
 
-// get the url to open the given module, or null if the module is not enabled
-// note: urls are relative, so the app also works when it is served under a subpath
+// get the url to open the first module of the given type, or null if the module is not enabled
 export const getModuleUrl = (type: ModuleType, hash?: string): string | null => {
     const module = getModule(type);
-    if (!module) {
-        return null;
-    }
-    const url = "./" + module.path.replace(/^\//, "");
-    return hash ? `${url}#${hash}` : url;
+    return module ? getPathUrl(module.path, hash) : null;
 };
 
 // get the module that handles the given pathname, using the last segment of the pathname:

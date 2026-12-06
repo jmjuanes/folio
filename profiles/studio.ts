@@ -11,8 +11,17 @@ export default {
     },
     modules: [
         {
-            type: "board",
+            type: "files",
             path: "/",
         },
+        {
+            type: "board",
+            path: "/board",
+        },
     ],
+    config: {
+        "sidebar.links": [
+            { path: "/", name: "Files", icon: "files" },
+        ],
+    },
 } as Profile;

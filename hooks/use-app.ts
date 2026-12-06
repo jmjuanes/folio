@@ -8,6 +8,10 @@ export type App = {
     createDocument: () => void;
     importDocument: () => void;
     openLastEditedDocument: () => void;
+    renameDocument: (id: string, name: string) => Promise<void>;
+    duplicateDocument: (id: string) => Promise<void>;
+    downloadDocument: (id: string) => Promise<void>;
+    deleteDocument: (id: string) => Promise<void>;
 };
 
 // hook to manage app
@@ -21,11 +25,16 @@ export const useApp = (): App => {
     }, [navigate]);
 
     // create a new document with the provided data
-    const createNewDocument = useCallback((data: any) => {
-        return storage.createDocument(data).then(newDocumentId => {
+    const createNewDocument = useCallback((data: any, name?: string) => {
+        return storage.createDocument(data, { name: name || "Untitled" }).then(newDocumentId => {
             openDocument(newDocumentId);
         });
     }, [storage, openDocument]);
+
+    // get the name of the given document
+    const getDocumentName = useCallback((id: string): string => {
+        return storage.documents.find(entry => entry.id === id)?.metadata?.name || "Untitled";
+    }, [storage]);
 
     return useMemo(() => ({
         createDocument: () => {
@@ -35,7 +44,7 @@ export const useApp = (): App => {
             try {
                 const documentFromJson = await loadFromJson()
                 if (documentFromJson) {
-                    createNewDocument(documentFromJson);
+                    createNewDocument(documentFromJson, documentFromJson.title);
                 }
             }
             catch (error) {
@@ -50,7 +59,24 @@ export const useApp = (): App => {
             // 2. if not, create a new document and open it
             createNewDocument({});
         },
-    }), [storage, createNewDocument, openDocument]);
+        renameDocument: (id: string, name: string) => {
+            return storage.updateMetadata(id, { name: name || "Untitled" });
+        },
+        duplicateDocument: async (id: string) => {
+            const value = await storage.getDocument(id);
+            await storage.createDocument(value, {
+                name: `Copy of ${getDocumentName(id)}`,
+            });
+        },
+        downloadDocument: async (id: string) => {
+            const value = await storage.getDocument(id);
+            // note: the name of the document is used as the title of the exported file
+            await saveAsJson({ ...value, title: getDocumentName(id) });
+        },
+        deleteDocument: (id: string) => {
+            return storage.deleteDocument(id);
+        },
+    }), [storage, createNewDocument, openDocument, getDocumentName]);
     // list of available actions
     // const actions = useMemo(() => {
     //     return {

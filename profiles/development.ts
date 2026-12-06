@@ -17,8 +17,30 @@ export default {
             path: "/",
         },
         {
+            type: "files",
+            path: "/files",
+            options: {
+                title: "Home",
+            },
+        },
+        {
+            type: "library",
+            path: "/library",
+        },
+        {
+            type: "settings",
+            path: "/settings",
+        },
+        {
             type: "board",
             path: "/board",
         },
     ],
+    config: {
+        "sidebar.links": [
+            { path: "/files", name: "Home", icon: "home" },
+            { path: "/library", name: "Library", icon: "books" },
+            { path: "/settings", name: "Settings", icon: "cog" },
+        ],
+    },
 } as Profile;

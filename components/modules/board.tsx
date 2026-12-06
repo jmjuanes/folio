@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from "react";
+import { Fragment, useMemo, useEffect } from "react";
 import { useState, useCallback } from "react";
 import { VERSION } from "../../constants.ts";
 import { migrate } from "../../lib/migrate.js";
@@ -6,14 +6,18 @@ import { Loading } from "../loading.jsx";
 import { Editor } from "../editor.tsx";
 import { Preferences, PreferencesContent } from "../preferences.tsx";
 import { Title } from "../title.tsx";
+import { Menu, MenuAction, MenuContent, MenuSeparator } from "../menu.tsx";
+import { useDropdownPortal } from "../ui/dropdown.tsx";
 import { NotFound } from "../not-found.tsx";
 import { MobileGuardian } from "../mobile-guardian.tsx";
 import { ConnectionGuardian } from "../connection.tsx";
 // import { Library } from "../library.tsx";
 import { useStorage } from "../../contexts/storage.tsx";
-import { useLocation } from "../../contexts/router.tsx";
+import { useLocation, useNavigate } from "../../contexts/router.tsx";
 import { useApp } from "../../hooks/use-app.ts";
-import { getModuleOptions } from "../../lib/modules.ts";
+import { useModule } from "../../hooks/use-module.ts";
+import { getModule, getModuleUrl } from "../../lib/modules.ts";
+import { getConfig } from "../../lib/config.ts";
 import type { JSX } from "react";
 
 // options of the board module, configured in the profile
@@ -24,6 +28,34 @@ export type BoardOptions = {
 
 export type BoardProps = {
     id: string;
+};
+
+// @description content of the main menu of the board
+// it adds a link to go back to the list of documents, if the files module is enabled
+const BoardMenuContent = (): JSX.Element => {
+    const dropdown = useDropdownPortal();
+    const navigate = useNavigate();
+    const filesUrl = getModuleUrl("files");
+    // name of the files module in the sidebar of the dashboard (for example, "Home")
+    const filesName = getConfig("sidebar.links")?.find(link => link.path === getModule("files")?.path)?.name;
+    return (
+        <Fragment>
+            {filesUrl && (
+                <Fragment>
+                    <MenuAction
+                        icon="arrow-left"
+                        text={`Back to ${filesName || "files"}`}
+                        onClick={() => {
+                            dropdown.close();
+                            navigate(filesUrl);
+                        }}
+                    />
+                    <MenuSeparator />
+                </Fragment>
+            )}
+            <MenuContent />
+        </Fragment>
+    );
 };
 
 // board component
@@ -38,6 +70,11 @@ export const Board = (props: BoardProps): JSX.Element => {
     const componentsOverrides = useMemo(() => {
         return {
             Title: Title,
+            Menu: () => (
+                <Menu>
+                    <BoardMenuContent />
+                </Menu>
+            ),
             // Library: Library,
             Preferences: () => (
                 <Preferences>
@@ -90,9 +127,9 @@ export const Board = (props: BoardProps): JSX.Element => {
     const handleDataChange = useCallback((data: any) => {
         if (storage.ready && id) {
             // const metadata = initialDocument.current?.metadata || {};
-            storage.updateDocument(id, data, {
-                name: data?.title || "Untitled",
-            });
+            // note: the name of the document is saved in the metadata, and it is not updated
+            // from the title of the editor
+            storage.updateDocument(id, data);
             // update the document title if it has changed
             // if (data?.title && data.title !== currentTitle.current) {
             //     setDocumentTitle(data.title);
@@ -129,7 +166,7 @@ export const Board = (props: BoardProps): JSX.Element => {
 // @description open the document of the board
 // the document to open is provided in the hash of the url (board#<id>)
 const BoardDocument = (): JSX.Element => {
-    const options = getModuleOptions<BoardOptions>("board");
+    const options = (useModule()?.options || {}) as BoardOptions;
     const location = useLocation();
     const storage = useStorage();
     const app = useApp();

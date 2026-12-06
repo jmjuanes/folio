@@ -71,6 +71,14 @@ describe("createLocalClient", () => {
         expect(db.get("metadata:doc1")).toEqual({ name: "Doc 2", type: "board" });
     });
 
+    it("should update only the metadata if no value is provided", async () => {
+        const client = await createClient();
+        await client.create("doc1", { value: { title: "Doc 1", elements: [] }, metadata: { name: "Doc 1", type: "board" } });
+        await client.update("doc1", { metadata: { name: "Renamed" } });
+        expect(db.get("doc1")).toEqual({ title: "Doc 1", elements: [] });
+        expect(db.get("metadata:doc1")).toEqual({ name: "Renamed", type: "board" });
+    });
+
     it("should remove the value and the metadata when deleting a document", async () => {
         const client = await createClient();
         await client.create("doc1", { value: {}, metadata: {} });

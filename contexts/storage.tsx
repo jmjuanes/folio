@@ -19,6 +19,8 @@ export type Storage = {
     createDocument: (value?: any, metadata?: any, id?: string) => Promise<string>;
     getDocument: (id: string) => Promise<any>;
     updateDocument: (id: string, value: any, metadata?: any) => Promise<void>;
+    // update only the metadata of the document (for example, to rename it)
+    updateMetadata: (id: string, metadata: any) => Promise<void>;
     deleteDocument: (id: string) => Promise<void>;
     // preferences
     updatePreferences: (value: any) => Promise<void>;
@@ -71,15 +73,12 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
 
     // load documents and preferences every time the client changes
     useEffect(() => {
-        let cancelled = false;
-        setReady(false);
-        setUserDocuments([]);
-        setUserPreferences({});
         // note: storage is not ready until the client is connected. Other case, the modules
         // would think that there are no documents and could overwrite existing ones
         if (!client) {
             return;
         }
+        let cancelled = false;
         fetchInitialUserData().then(([newUserDocuments, newUserPreferences]) => {
             if (!cancelled) {
                 setUserDocuments(newUserDocuments);
@@ -87,9 +86,15 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
                 setReady(true);
             }
         });
-        // when the client changes, invalidate the calls that are still in progress
+        // when the client changes (for example, it is disconnected), invalidate the calls that are
+        // still in progress and reset the storage
+        // note: the state is not reset when the app is loaded, as updating it while react is hydrating
+        // the prerendered page would display the loading fallback of the modules
         return () => {
             cancelled = true;
+            setReady(false);
+            setUserDocuments([]);
+            setUserPreferences({});
         };
     }, [client, fetchInitialUserData]);
 
@@ -105,6 +110,7 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
                 value: value || {},
                 metadata: {
                     type: "board",
+                    name: "Untitled",
                     ...(metadata || {}),
                     created_at: Date.now(),
                     updated_at: Date.now(),
@@ -134,6 +140,12 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
                     value: value || {},
                     metadata: userDocument?.metadata || {},
                 });
+            },
+            updateMetadata: async (id: string, metadata: any) => {
+                await client?.update(id, {
+                    metadata: metadata || {},
+                });
+                await refreshDocuments();
             },
             deleteDocument: async (id: string) => {
                 await client?.delete(id);
