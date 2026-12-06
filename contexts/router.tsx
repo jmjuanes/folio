@@ -1,4 +1,4 @@
-import { useContext, createContext, useCallback, useMemo, useSyncExternalStore } from "react";
+import { useContext, createContext, useEffect, useMemo, useState, startTransition } from "react";
 import type { AnchorHTMLAttributes, JSX, MouseEvent, PropsWithChildren } from "react";
 
 // listeners to notify when the url changes
@@ -64,12 +64,20 @@ export type RouterProviderProps = PropsWithChildren<{
 
 // @description router provider, based on the url of the browser
 export const RouterProvider = (props: RouterProviderProps): JSX.Element => {
-    // note: react uses the server snapshot when prerendering and hydrating the app
-    const getServerSnapshot = useCallback(() => {
-        return props.location || getCurrentUrl();
-    }, [props.location]);
-    const currentUrl = useSyncExternalStore(subscribe, getCurrentUrl, getServerSnapshot);
+    // note: when prerendering, the provided location is used instead of the url of the browser
+    const [currentUrl, setCurrentUrl] = useState<string>(() => props.location || getCurrentUrl());
     const [pathname, hash = ""] = currentUrl.split("#");
+
+    // update the current url when it changes
+    // note: the update is marked as a transition, so react keeps the current page visible while
+    // the module of the new url is loaded, instead of displaying the loading fallback
+    useEffect(() => {
+        return subscribe(() => {
+            startTransition(() => {
+                setCurrentUrl(getCurrentUrl());
+            });
+        });
+    }, []);
 
     const value = useMemo(() => {
         return { pathname: pathname, hash: hash, navigate: navigate };
