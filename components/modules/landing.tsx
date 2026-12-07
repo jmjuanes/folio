@@ -118,6 +118,11 @@ const HANDLER_STYLE: CSSProperties = {
 const SelectedWireframe = (props: { style: CSSProperties }): JSX.Element => {
     return (
         <div className="absolute" style={props.style}>
+            {/* arrow from the first note to the wireframe, attached to the left side of the wireframe */}
+            <svg className="hidden lg:block absolute" width="96" height="64" viewBox="0 0 96 64" style={{top: "24px", right: "100%"}}>
+                <path d="M6 12 C 40 4, 70 20, 88 52" fill="none" stroke="#0a0a0a" strokeWidth="3" strokeLinecap="round" />
+                <path d="M88 38 L88 52 L76 45" fill="none" stroke="#0a0a0a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
             <div className="relative p-2 border-2" style={{borderColor: COLORS.greenDark}}>
                 <div className="w-64 md:w-72 bg-white border-2 border-gray-950 rounded-xl overflow-hidden">
                     <div className="flex items-center gap-1 px-3 py-2 border-b-2 border-gray-950">
@@ -196,11 +201,6 @@ const CanvasIllustration = (): JSX.Element => {
             <StickyNote color={COLORS.greenLight} className="hidden lg:block" style={{top: "52%", left: "7%", transform: "rotate(4deg)"}}>
                 <span>Ask the team for feedback on the onboarding flow</span>
             </StickyNote>
-            {/* arrow from the first note to the wireframe */}
-            <svg className="hidden lg:block absolute" width="200" height="120" viewBox="0 0 200 120" style={{top: "14%", left: "24%"}}>
-                <path d="M10 20 C 80 0, 140 30, 180 95" fill="none" stroke="#0a0a0a" strokeWidth="3" strokeLinecap="round" />
-                <path d="M166 88 L181 98 L184 80" fill="none" stroke="#0a0a0a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
             <SelectedWireframe style={{top: "16%", left: "50%", transform: "translateX(-50%)"}} />
             <Cursor style={{top: "62%", left: "58%"}} />
             {/* shapes */}
