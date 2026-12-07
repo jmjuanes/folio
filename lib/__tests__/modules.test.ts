@@ -1,5 +1,5 @@
 import { expect, describe, it } from "@jest/globals";
-import { getModuleFromPathname, getModuleUrl, getPathUrl } from "../modules.ts";
+import { getModuleFromPathname, getModuleMetadata, getModuleUrl, getPathUrl } from "../modules.ts";
 
 // note: tests use the development profile, where the landing module is served in "/"
 // and the board module in "/board"
@@ -39,5 +39,29 @@ describe("getPathUrl", () => {
         expect(getPathUrl("/")).toBe("./");
         expect(getPathUrl("/files")).toBe("./files");
         expect(getPathUrl("/board", "abc")).toBe("./board#abc");
+    });
+});
+
+describe("getModuleMetadata", () => {
+    it("should include the title of the module before the title of the site", () => {
+        expect(getModuleMetadata(getModuleFromPathname("/board")).title).toBe("Board - Folio");
+    });
+
+    it("should use the metadata of the site when there is no module", () => {
+        const metadata = getModuleMetadata(null);
+        expect(metadata.title).toBe("Folio");
+        expect(metadata.description).toContain("infinite canvas");
+    });
+
+    it("should use the description of the module if it is defined", () => {
+        const module = { type: "board", path: "/board", description: "Custom description" } as const;
+        expect(getModuleMetadata(module).description).toBe("Custom description");
+    });
+
+    it("should not include urls if the url of the site is not defined", () => {
+        // note: the development profile does not define the "site.url" key
+        const metadata = getModuleMetadata(getModuleFromPathname("/board"));
+        expect(metadata.url).toBeUndefined();
+        expect(metadata.image).toBeUndefined();
     });
 });

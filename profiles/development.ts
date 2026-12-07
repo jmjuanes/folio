@@ -15,10 +15,12 @@ export default {
         {
             type: "landing",
             path: "/",
+            title: "The minimal digital whiteboard",
         },
         {
             type: "files",
             path: "/files",
+            title: "Home",
             options: {
                 title: "Home",
             },
@@ -26,17 +28,22 @@ export default {
         {
             type: "library",
             path: "/library",
+            title: "Library",
         },
         {
             type: "settings",
             path: "/settings",
+            title: "Settings",
         },
         {
             type: "board",
             path: "/board",
+            title: "Board",
         },
     ],
     config: {
+        "site.title": "Folio",
+        "site.description": "Sketch ideas, wireframe interfaces and map out flows on an infinite canvas. Free, open source and private: no sign-up, no install.",
         "sidebar.links": [
             { path: "/files", name: "Home", icon: "home" },
             { path: "/library", name: "Library", icon: "books" },
