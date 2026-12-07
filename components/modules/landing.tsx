@@ -234,10 +234,6 @@ const Hero = (): JSX.Element => {
     return (
         <div className="w-full max-w-7xl mx-auto px-6 pt-16 md:pt-24 pb-16">
             <div className="flex flex-col items-start gap-6 mb-16">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-gray-950 text-sm font-bold" style={fill(COLORS.greenLight)}>
-                    <div className="flex items-center text-base">{renderIcon("sparkles")}</div>
-                    <span>Free and open source</span>
-                </div>
                 <h1 className="max-w-5xl text-6xl md:text-8xl font-semibold tracking-tighter leading-none text-gray-950">
                     <span>A canvas as big as </span>
                     <span style={HIGHLIGHT_STYLE}>your ideas</span>
