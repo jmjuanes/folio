@@ -19,7 +19,7 @@ export default {
         },
         {
             type: "files",
-            path: "/files",
+            path: "/dashboard",
             title: "Home",
             options: {
                 title: "Home",
@@ -45,7 +45,7 @@ export default {
         "site.title": "Folio",
         "site.description": "Sketch ideas, wireframe interfaces and map out flows on an infinite canvas. Free, open source and private: no sign-up, no install.",
         "sidebar.links": [
-            { path: "/files", name: "Home", icon: "home" },
+            { path: "/dashboard", name: "Home", icon: "home" },
             { path: "/library", name: "Library", icon: "books" },
             { path: "/settings", name: "Settings", icon: "cog" },
         ],
