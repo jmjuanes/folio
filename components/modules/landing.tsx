@@ -675,9 +675,9 @@ type FooterLinksProps = {
 const FooterLinks = (props: FooterLinksProps): JSX.Element => {
     return (
         <div className="flex flex-col gap-3">
-            <div className="text-sm font-bold uppercase tracking-widest text-gray-500">{props.title}</div>
+            <div className="text-xs font-bold uppercase tracking-widest text-gray-500">{props.title}</div>
             {props.links.map(([name, url]) => (
-                <a key={name} href={url} className="font-medium text-gray-950 hover:underline">{name}</a>
+                <a key={name} href={url} className="text-sm font-medium text-gray-950 hover:underline">{name}</a>
             ))}
         </div>
     );
@@ -695,7 +695,7 @@ const Footer = (): JSX.Element => {
                     <span> in Valencia, Spain.</span>
                 </div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-12">
+            <div className="grid grid-cols-2 gap-12 md:gap-16">
                 <FooterLinks title="Product" links={[
                     ["Open Folio", getAppUrl()],
                     ["Folio Studio", "#setup"],
