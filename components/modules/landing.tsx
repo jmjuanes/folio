@@ -186,33 +186,34 @@ const Toolbar = (): JSX.Element => {
 };
 
 // @description illustration of a board, displayed in the hero of the landing
+// note: the decorations around the wireframe are only displayed in large screens
 const CanvasIllustration = (): JSX.Element => {
     return (
         <div className="relative w-full overflow-hidden rounded-2xl bg-white border-1 border-gray-200 shadow-lg" style={{height: "560px", ...DOTTED_BACKGROUND}}>
-            <StickyNote color={COLORS.green} style={{top: "8%", left: "5%", transform: "rotate(-5deg)"}}>
+            <StickyNote color={COLORS.green} className="hidden lg:block" style={{top: "8%", left: "5%", transform: "rotate(-5deg)"}}>
                 <span>Weekend idea: an app to plan meals with friends</span>
             </StickyNote>
-            <StickyNote color={COLORS.greenLight} className="hidden md:block" style={{top: "52%", left: "7%", transform: "rotate(4deg)"}}>
+            <StickyNote color={COLORS.greenLight} className="hidden lg:block" style={{top: "52%", left: "7%", transform: "rotate(4deg)"}}>
                 <span>Ask the team for feedback on the onboarding flow</span>
             </StickyNote>
             {/* arrow from the first note to the wireframe */}
-            <svg className="hidden md:block absolute" width="200" height="120" viewBox="0 0 200 120" style={{top: "14%", left: "24%"}}>
+            <svg className="hidden lg:block absolute" width="200" height="120" viewBox="0 0 200 120" style={{top: "14%", left: "24%"}}>
                 <path d="M10 20 C 80 0, 140 30, 180 95" fill="none" stroke="#0a0a0a" strokeWidth="3" strokeLinecap="round" />
                 <path d="M166 88 L181 98 L184 80" fill="none" stroke="#0a0a0a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <SelectedWireframe style={{top: "16%", left: "50%", transform: "translateX(-50%)"}} />
             <Cursor style={{top: "62%", left: "58%"}} />
             {/* shapes */}
-            <div className="hidden md:block absolute w-28 h-28 rounded-full border-2 border-gray-950" style={{...fill(COLORS.green), top: "10%", right: "8%"}} />
-            <div className="hidden md:block absolute w-24 h-24 rounded-xl bg-white border-2 border-gray-950" style={{top: "26%", right: "17%", transform: "rotate(12deg)"}} />
-            <div className="hidden md:block absolute" style={{top: "55%", right: "6%"}}>
+            <div className="hidden lg:block absolute w-28 h-28 rounded-full border-2 border-gray-950" style={{...fill(COLORS.green), top: "10%", right: "8%"}} />
+            <div className="hidden lg:block absolute w-24 h-24 rounded-xl bg-white border-2 border-gray-950" style={{top: "26%", right: "17%", transform: "rotate(12deg)"}} />
+            <div className="hidden lg:block absolute" style={{top: "55%", right: "6%"}}>
                 <div className="font-bold text-4xl text-gray-950 tracking-tight">Ship it!</div>
                 <svg width="150" height="20" viewBox="0 0 150 20">
                     <path d="M4 12 C 30 2, 50 18, 75 10 S 120 4, 146 12" fill="none" stroke={COLORS.green} strokeWidth="5" strokeLinecap="round" />
                 </svg>
             </div>
             {/* freehand drawing */}
-            <svg className="hidden md:block absolute" width="120" height="80" viewBox="0 0 120 80" style={{bottom: "20%", left: "33%"}}>
+            <svg className="hidden lg:block absolute" width="120" height="80" viewBox="0 0 120 80" style={{bottom: "20%", left: "33%"}}>
                 <path d="M6 60 C 20 10, 40 10, 44 40 S 70 70, 80 30 S 110 10, 114 40" fill="none" stroke="#0a0a0a" strokeWidth="4" strokeLinecap="round" />
             </svg>
             <Toolbar />
@@ -325,7 +326,7 @@ const UseCases = (): JSX.Element => {
                 label="Made for thinking"
                 title="One canvas. Every kind of idea."
             />
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <UseCase
                     icon="note"
                     title="Brainstorm"
@@ -416,7 +417,7 @@ const PagesIllustration = (): JSX.Element => {
 // @description illustration of the items of the library
 const LibraryIllustration = (): JSX.Element => {
     return (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="h-20 rounded-xl bg-white flex items-center justify-center">
                 <div className="w-10 h-10 rounded-full border-2 border-gray-950" style={fill(COLORS.green)} />
             </div>
@@ -466,12 +467,12 @@ const Features = (): JSX.Element => {
                 title="Everything you need. Nothing you don't."
                 description="Folio stays out of your way, so you can focus on the idea instead of the tool."
             />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <Feature
                     title="An infinite canvas."
                     description="No borders and no fixed sizes. Pan and zoom freely on a canvas that grows with your ideas, however big they get."
                     color={COLORS.greenLight}
-                    className="md:col-span-2"
+                    className="lg:col-span-2"
                 >
                     <ZoomIllustration />
                 </Feature>
@@ -493,14 +494,14 @@ const Features = (): JSX.Element => {
                 <Feature
                     title="Your own library."
                     description="Save the shapes and components you use the most, and drop them into any board. Your personal design kit, always at hand."
-                    className="md:col-span-2"
+                    className="lg:col-span-2"
                 >
                     <LibraryIllustration />
                 </Feature>
                 <Feature
                     title="All the tools, none of the clutter."
                     description="A small set of tools that covers everything, from a quick doodle to a detailed diagram."
-                    className="md:col-span-2"
+                    className="lg:col-span-2"
                 >
                     <ToolsList />
                 </Feature>
@@ -509,7 +510,7 @@ const Features = (): JSX.Element => {
                     description="Export your work as PNG or SVG, or save the whole board in a file to open it again later."
                     dark={true}
                 >
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         {["PNG", "SVG", "JSON"].map(format => (
                             <div key={format} className="px-3 py-2 rounded-lg bg-white text-gray-950 font-bold">{format}</div>
                         ))}
@@ -624,13 +625,13 @@ const QUESTIONS = [
 const Faq = (): JSX.Element => {
     return (
         <Section id="faq">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            <div className="grid grid-cols-1 lg:grid-cols-3 lg:gap-12">
                 <SectionHeading
                     label="FAQ"
                     title="Questions?"
                     description="Everything you need to know before drawing your first board."
                 />
-                <div className="md:col-span-2 flex flex-col">
+                <div className="lg:col-span-2 flex flex-col">
                     {QUESTIONS.map(item => (
                         <details key={item.question} className="border-b-1 border-gray-200 py-6">
                             <summary className="flex items-center justify-between gap-4 cursor-pointer text-xl md:text-2xl font-bold text-gray-950 list-none">
