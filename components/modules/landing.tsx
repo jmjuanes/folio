@@ -84,7 +84,7 @@ const Navbar = (): JSX.Element => {
                     <a href="#faq" className="hover:text-gray-950">FAQ</a>
                     <a href={REPOSITORY_URL} className="hover:text-gray-950">GitHub</a>
                 </div>
-                <AppButton to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800 text-base px-5 py-2">
+                <AppButton to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
                     <span>Open Folio</span>
                 </AppButton>
             </div>
@@ -237,7 +237,7 @@ const Hero = (): JSX.Element => {
                     <div className="flex items-center text-base">{renderIcon("sparkles")}</div>
                     <span>Free and open source</span>
                 </div>
-                <h1 className="max-w-5xl text-6xl md:text-8xl font-bold tracking-tighter leading-none text-gray-950">
+                <h1 className="max-w-5xl text-6xl md:text-8xl font-semibold tracking-tighter leading-none text-gray-950">
                     <span>A canvas as big as </span>
                     <span style={HIGHLIGHT_STYLE}>your ideas</span>
                     <span>.</span>
@@ -288,7 +288,7 @@ const SectionHeading = (props: SectionHeadingProps): JSX.Element => {
     return (
         <div className="flex flex-col gap-4 max-w-3xl mb-12">
             <div className="text-sm font-bold uppercase tracking-widest text-gray-500">{props.label}</div>
-            <h2 className="text-5xl md:text-7xl font-bold tracking-tighter leading-none text-gray-950">{props.title}</h2>
+            <h2 className="text-5xl md:text-7xl font-semibold tracking-tighter leading-none text-gray-950">{props.title}</h2>
             {props.description && (
                 <p className="text-xl leading-snug text-gray-600">{props.description}</p>
             )}
@@ -310,7 +310,7 @@ const UseCase = (props: UseCaseProps): JSX.Element => {
                 {renderIcon(props.icon)}
             </div>
             <div className="flex flex-col gap-2">
-                <div className="text-3xl font-bold tracking-tight leading-none">{props.title}</div>
+                <div className="text-3xl font-semibold tracking-tight leading-none">{props.title}</div>
                 <div className="text-lg leading-snug opacity-80">{props.description}</div>
             </div>
         </div>
@@ -370,7 +370,7 @@ const Feature = (props: FeatureProps): JSX.Element => {
     return (
         <div className={featureClass} style={props.color ? fill(props.color) : undefined}>
             <div className="flex flex-col gap-3 max-w-md">
-                <div className="text-3xl md:text-4xl font-bold tracking-tight leading-none">{props.title}</div>
+                <div className="text-3xl md:text-4xl font-semibold tracking-tight leading-none">{props.title}</div>
                 <div className="text-lg leading-snug opacity-80">{props.description}</div>
             </div>
             {props.children}
@@ -549,7 +549,7 @@ const Setup = (): JSX.Element => {
                         <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-white text-3xl">
                             {renderIcon("bolt")}
                         </div>
-                        <div className="text-4xl md:text-5xl font-bold tracking-tighter leading-none">Folio Lite</div>
+                        <div className="text-4xl md:text-5xl font-semibold tracking-tighter leading-none">Folio Lite</div>
                         <div className="text-lg leading-snug opacity-80">
                             Open it and start drawing. Nothing to install and no account to create:
                             your work is saved in your browser, on your device.
@@ -567,7 +567,7 @@ const Setup = (): JSX.Element => {
                         <div className="flex items-center justify-center w-14 h-14 rounded-xl text-gray-950 text-3xl" style={fill(COLORS.green)}>
                             {renderIcon("server")}
                         </div>
-                        <div className="text-4xl md:text-5xl font-bold tracking-tighter leading-none">Folio Studio</div>
+                        <div className="text-4xl md:text-5xl font-semibold tracking-tighter leading-none">Folio Studio</div>
                         <div className="text-lg leading-snug opacity-80">
                             The self-hosted version of Folio. Run it with Docker on your laptop, a Raspberry Pi
                             or any server, and keep all your boards in one place, fully under your control.
@@ -653,7 +653,7 @@ const CallToAction = (): JSX.Element => {
             <div className="relative flex flex-col items-center text-center gap-8 px-6 py-24 rounded-2xl bg-gray-950 text-white overflow-hidden">
                 <div className="absolute w-40 h-40 rounded-full" style={{...fill(COLORS.green), top: "-48px", left: "-32px"}} />
                 <div className="absolute w-32 h-32 rounded-xl border-2 border-white" style={{bottom: "-40px", right: "48px", transform: "rotate(14deg)"}} />
-                <h2 className="relative max-w-4xl text-5xl md:text-7xl font-bold tracking-tighter leading-none">
+                <h2 className="relative max-w-4xl text-5xl md:text-7xl font-semibold tracking-tighter leading-none">
                     Your next big idea starts on a blank canvas.
                 </h2>
                 <AppButton to={getAppUrl()} className="relative text-gray-950" style={fill(COLORS.green)}>
