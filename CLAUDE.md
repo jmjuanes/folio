@@ -45,18 +45,20 @@ The application is split into **modules**. Each module is a separate page with i
 | Module | File | Status |
 |--------|--------|--------|
 | `board` | `components/modules/board.tsx` | available |
-| `files` | `components/modules/files.tsx` | planned |
-| `configuration` | `components/modules/configuration.tsx` | planned |
+| `files` | `components/modules/files.tsx` | available (list of documents) |
+| `library` | `components/modules/library.tsx` | placeholder |
+| `settings` | `components/modules/settings.tsx` | placeholder |
 | `landing` | `components/modules/landing.tsx` | placeholder (design pending) |
-| `presentations`, `draw`, `library`, `designer` | — | future |
+| `presentations`, `draw`, `designer` | — | future |
 
 - The app has a **single webpack entry** (`app.tsx`). It mounts the shared providers (toaster, router, session, storage) and renders the module of the current url.
 - Each module is a single file `components/modules/<type>.tsx`. Modules are declared in `components/modules/index.ts`: each one is loaded with `lazy()` in its own chunk.
-- Each module declares what it needs by wrapping its content: `<Layout>` (`components/layout.tsx`, page with the navbar), `<MobileGuardian>` (`components/mobile-guardian.tsx`, displays a warning in small screens) or `<ConnectionGuardian>` (`components/connection.tsx`, connects the client before rendering the content, or displays the connection form). See the landing and the board. Note: the guardian only waits for the session: modules that read documents must also wait until `storage.ready` is true.
+- Each module declares what it needs by wrapping its content: `<Layout>` (`components/layout.tsx`, public pages like the landing, with the navbar), `<Dashboard>` (`components/dashboard.tsx`, layout of the `files`, `library` and `settings` modules, with a sidebar whose links are defined in the profile; it also provides the surface for dialogs like `useConfirm` and `usePrompt`), `<MobileGuardian>` (`components/mobile-guardian.tsx`, displays a warning in small screens) or `<ConnectionGuardian>` (`components/connection.tsx`, connects the client before rendering the content, or displays the connection form). See the landing and the board. Note: the guardian only waits for the session: modules that read documents must also wait until `storage.ready` is true.
 - The session and storage providers are mounted once in `app.tsx` for all modules, but the session starts `idle`: the client is only connected the first time that a `<ConnectionGuardian>` is rendered. So pages without it (the landing) never connect the client, and navigating between modules does not connect it again.
 - The profile decides which modules are enabled and the URL of each one (`modules: [{ type, path, options }]`). `webpack.config.js` generates one HTML file per module (`path: "/"` → `index.html`, `path: "/board"` → `board.html`), all loading the same app, so every module can be opened directly.
-- Routing (`contexts/router.tsx`) is based on the url of the browser: it uses the pathname to select the module and the hash for the state inside the module (for example `board#<documentId>`). `useLocation()` returns the hash, `usePathname()` the pathname and `useNavigate()` navigates to a url relative to the current one (`"#abc"`, `"./board#abc"`).
-- Navigation between modules uses the `<Link to>` component of `contexts/router.tsx`: it renders a plain `<a>` and navigates without reloading the page (a plain `<a>` also works, but reloads the page). Links that only change the hash (`#id`) can be plain `<a>`. Use `getModuleUrl(type, hash)` from `lib/modules.ts` to build the urls: it returns `null` if the module is not enabled in the profile, so the UI can hide the link. Module options are read with `getModuleOptions(type)`.
+- Routing (`contexts/router.tsx`) is based on the url of the browser: it uses the pathname to select the module and the hash for the state inside the module (for example `board#<documentId>`). `useLocation()` returns the hash, `usePathname()` the pathname and `useNavigate()` navigates to a url relative to the current one (`"#abc"`, `"./board#abc"`). Url changes are applied inside a React transition, so the current page stays visible while the chunk of the next module is loaded.
+- Navigation between modules uses the `<Link to>` component of `contexts/router.tsx`: it renders a plain `<a>` and navigates without reloading the page (a plain `<a>` also works, but reloads the page). Links that only change the hash (`#id`) can be plain `<a>`. Use `getModuleUrl(type, hash)` from `lib/modules.ts` to build the urls: it returns the url of the first module of that type, or `null` if the module is not enabled in the profile, so the UI can hide the link.
+- The same module type can be enabled more than once with different paths and options (for example, two `files` modules for "Recents" and "Drafts"). So modules read their options with the `useModule()` hook (`hooks/use-module.ts`), that returns the module of the profile rendered in the current page.
 
 ### Prerendering
 
@@ -65,6 +67,7 @@ The HTML file of each module is **prerendered at build time**, so it includes th
 - `webpack.config.js` exports two builds: `prerender` bundles `prerender.tsx` for Node in one single file (`.cache/prerender/prerender.cjs`), and `app` (the browser build) uses it to render each module into the `#root` element of `template.html`.
 - Modules wrapped with `<ConnectionGuardian>` are prerendered in their loading state (the session is connected in the browser).
 - When prerendering, `RouterProvider` receives the `location` to render instead of reading the url of the browser.
+- Do not update state or context while the app is hydrating (for example, resetting a state in a `useEffect` on mount): React would discard the prerendered content and display the loading fallback.
 - Code imported by the app **must not touch `window`, `document`, `localStorage`... at load time or during the render** of the prerendered tree: use them inside `useEffect` or event handlers. Other case, the build fails or React reports hydration errors.
 - The HTML files are not minified: the minifier would remove the comments that React needs to hydrate.
 
@@ -73,7 +76,8 @@ The HTML file of each module is **prerendered at build time**, so it includes th
 `profiles/*.ts` export a `Profile` (see `lib/types/profile.ts`):
 
 - `client`: storage client used to list / read / save documents (`local` → IndexedDB, `http` → Folio server). Clients live in `lib/clients/` and implement the `Client` interface of `lib/types/client.ts`.
-- `modules`: list of enabled modules, with their path and options.
+- `modules`: list of enabled modules, with their `path` (unique) and `options`.
+- `config`: configuration of the ui, using flat keys like VS Code (`"sidebar.links": [{ path, name, icon }]`), read with `getConfig(key)` from `lib/config.ts`. The links of the sidebar of the dashboard are defined here, not by the modules. `webpack.config.js` checks that each link points to the path of a module.
 
 Profiles are also imported by `webpack.config.js` with the native TypeScript support of Node (strip-only mode): they (and everything they import) must not use `enum` or other non-erasable syntax, and must not import code that touches `window` at load time.
 

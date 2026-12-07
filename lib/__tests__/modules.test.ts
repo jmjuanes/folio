@@ -1,5 +1,5 @@
 import { expect, describe, it } from "@jest/globals";
-import { getModuleFromPathname, getModuleUrl } from "../modules.ts";
+import { getModuleFromPathname, getModuleUrl, getPathUrl } from "../modules.ts";
 
 // note: tests use the development profile, where the landing module is served in "/"
 // and the board module in "/board"
@@ -29,6 +29,15 @@ describe("getModuleUrl", () => {
     });
 
     it("should return null if the module is not enabled", () => {
-        expect(getModuleUrl("files")).toBeNull();
+        // note: all module types are enabled in the development profile, so we use a future one
+        expect(getModuleUrl("presentations" as any)).toBeNull();
+    });
+});
+
+describe("getPathUrl", () => {
+    it("should return a relative url of the given path", () => {
+        expect(getPathUrl("/")).toBe("./");
+        expect(getPathUrl("/files")).toBe("./files");
+        expect(getPathUrl("/board", "abc")).toBe("./board#abc");
     });
 });

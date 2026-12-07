@@ -21,9 +21,9 @@ const getModuleFilename = path => {
 };
 
 // check that the modules of the profile are valid
+// note: the same type can be used in more than one module, but each path must be unique
 const validateModules = modules => {
     const paths = modules.map(module => module.path);
-    const types = modules.map(module => module.type);
     paths.forEach(path => {
         if (!/^\/[a-z0-9-]*$/.test(path)) {
             throw new Error(`Invalid module path '${path}': it must be '/' or '/<name>'`);
@@ -32,17 +32,27 @@ const validateModules = modules => {
     if (!paths.includes("/")) {
         throw new Error(`No main module found in profile: one module must have the path '/'`);
     }
-    if (new Set(paths).size !== paths.length || new Set(types).size !== types.length) {
-        throw new Error(`Duplicated module types or paths in profile`);
+    if (new Set(paths).size !== paths.length) {
+        throw new Error(`Duplicated module paths in profile`);
     }
-    types.forEach(type => {
-        if (!existsSync(resolve(`components/modules/${type}.tsx`))) {
-            throw new Error(`Module '${type}' not found: file 'components/modules/${type}.tsx' does not exist`);
+    modules.forEach(module => {
+        if (!existsSync(resolve(`components/modules/${module.type}.tsx`))) {
+            throw new Error(`Module '${module.type}' not found: file 'components/modules/${module.type}.tsx' does not exist`);
+        }
+    });
+};
+
+// check that the links of the sidebar point to modules of the profile
+const validateSidebarLinks = (links, modules) => {
+    (links || []).forEach(link => {
+        if (!modules.some(module => module.path === link.path)) {
+            throw new Error(`Invalid sidebar link '${link.name}': no module found with the path '${link.path}'`);
         }
     });
 };
 
 validateModules(profile.modules);
+validateSidebarLinks(profile.config?.["sidebar.links"], profile.modules);
 
 // resolve options shared by the app and the prerender builds
 const resolveConfig = {

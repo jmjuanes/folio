@@ -60,7 +60,10 @@ export const createLocalClient: ClientFactory = (options: LocalOptions) => {
             ], store);
         },
         update: async (id: string, data: Entry) => {
-            await idb.update(id, prevValue => ({ ...prevValue, ...data?.value }), store);
+            // note: the value is optional, for example when only the metadata is updated
+            if (data?.value) {
+                await idb.update(id, prevValue => ({ ...prevValue, ...data.value }), store);
+            }
             if (data?.metadata) {
                 await idb.update(getMetadataKey(id), prevMetadata => ({ ...prevMetadata, ...data.metadata }), store);
             }
