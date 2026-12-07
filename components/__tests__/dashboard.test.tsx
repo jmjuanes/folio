@@ -17,7 +17,7 @@ describe("<Dashboard />", () => {
                 </Dashboard>
             </RouterProvider>
         );
-        expect(screen.getByText("Home").closest("a")?.getAttribute("href")).toBe("./files");
+        expect(screen.getByText("Home").closest("a")?.getAttribute("href")).toBe("./dashboard");
         expect(screen.getByText("Library").closest("a")?.getAttribute("href")).toBe("./library");
         expect(screen.getByText("Settings").closest("a")?.getAttribute("href")).toBe("./settings");
         expect(screen.getByText("content")).not.toBeNull();

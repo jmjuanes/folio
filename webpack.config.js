@@ -152,19 +152,50 @@ const prerenderConfig = {
     ],
 };
 
-// render the html of the module served in the given path, using the prerender build
-const renderModule = async path => {
+// load the prerender build
+const loadPrerender = () => {
     const require = createRequire(import.meta.url);
     const file = resolve(prerenderPath, "prerender.cjs");
     delete require.cache[file]; // make sure that we use the latest build in watch mode
-    return require(file).render(path);
+    return require(file);
 };
 
-// generate the html file of the given module, with the prerendered content in the root element
+// escape the special characters of a value included in the html
+const escapeHtml = value => {
+    return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+};
+
+// generate the <title> and the meta tags of the page from the metadata of the module
+const renderHead = metadata => {
+    const tags = [
+        `<title>${escapeHtml(metadata.title)}</title>`,
+        `<meta property="og:type" content="website">`,
+        `<meta property="og:title" content="${escapeHtml(metadata.title)}">`,
+        `<meta name="twitter:card" content="${metadata.image ? "summary_large_image" : "summary"}">`,
+    ];
+    if (metadata.description) {
+        tags.push(`<meta name="description" content="${escapeHtml(metadata.description)}">`);
+        tags.push(`<meta property="og:description" content="${escapeHtml(metadata.description)}">`);
+    }
+    if (metadata.url) {
+        tags.push(`<link rel="canonical" href="${escapeHtml(metadata.url)}">`);
+        tags.push(`<meta property="og:url" content="${escapeHtml(metadata.url)}">`);
+    }
+    if (metadata.image) {
+        tags.push(`<meta property="og:image" content="${escapeHtml(metadata.image)}">`);
+    }
+    return tags.map(tag => `    ${tag}\n`).join("");
+};
+
+// generate the html file of the given module, with the metadata in the <head> and the
+// prerendered content in the root element
 const renderTemplate = async module => {
     const template = await readFile(resolve("template.html"), "utf8");
-    const content = await renderModule(module.path);
-    return template.replace(`<div id="root"></div>`, `<div id="root">${content}</div>`);
+    const prerender = loadPrerender();
+    const content = await prerender.render(module.path);
+    return template
+        .replace(`</head>`, `${renderHead(prerender.getMetadata(module.path))}</head>`)
+        .replace(`<div id="root"></div>`, `<div id="root">${content}</div>`);
 };
 
 const appConfig = {
@@ -260,6 +291,10 @@ const appConfig = {
                 {
                     from: resolve("./resources/favicon-32x32.png"),
                     to: "favicon.png",
+                },
+                {
+                    from: resolve("./resources/og.png"),
+                    to: "og.png",
                 },
             ],
         }),

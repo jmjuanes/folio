@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { FullscreenLoading } from "./components/loading.jsx";
 import { NotFound } from "./components/not-found.tsx";
@@ -6,7 +6,7 @@ import { SessionProvider } from "./contexts/session.tsx";
 import { StorageProvider } from "./contexts/storage.tsx";
 import { ToasterProvider } from "./contexts/toaster.tsx";
 import { RouterProvider, usePathname } from "./contexts/router.tsx";
-import { getModuleFromPathname } from "./lib/modules.ts";
+import { getModuleFromPathname, getModuleMetadata } from "./lib/modules.ts";
 import { modules } from "./components/modules/index.ts";
 import type { JSX } from "react";
 
@@ -14,6 +14,14 @@ import type { JSX } from "react";
 const AppContent = (): JSX.Element => {
     const module = getModuleFromPathname(usePathname());
     const ModuleComponent = module ? modules[module.type] : null;
+
+    // update the title of the page when navigating to another module
+    // note: the html file of each module already includes its title, this is only needed
+    // when the module is changed without reloading the page
+    useEffect(() => {
+        document.title = getModuleMetadata(module).title;
+    }, [module]);
+
     if (!ModuleComponent) {
         return (
             <NotFound />
