@@ -64,12 +64,23 @@ export default {
     },
     modules: [
         {
-            // note: board is the main module until the landing module is available
-            type: "board",
+            type: "landing",
             path: "/",
+            title: "The minimal digital whiteboard",
+        },
+        {
+            type: "board",
+            path: "/board",
+            title: "Board",
             options: {
                 documentId: BOARD_ID,
             },
         },
     ],
+    config: {
+        "site.title": "Folio",
+        "site.description": "Sketch ideas, wireframe interfaces and map out flows on an infinite canvas. Free, open source and private: no sign-up, no install.",
+        "site.url": "https://folio.josemi.xyz",
+        "site.image": "og.png",
+    },
 } as Profile;
