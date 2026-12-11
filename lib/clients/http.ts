@@ -48,9 +48,16 @@ export const createHttpClient: ClientFactory = (options: HttpOptions) => {
                 return false;
             }
         },
+        // check that the access token is valid and save it for the next sessions
         connect: async (credentials: any) => {
-            await api("POST", "/auth", { token: credentials?.token });
-            token = credentials.token;
+            token = credentials?.token || "";
+            try {
+                await api("GET", "/auth");
+            }
+            catch (error) {
+                token = "";
+                throw error;
+            }
             window.localStorage.setItem(TOKEN_KEY, token);
         },
         close: async () => {

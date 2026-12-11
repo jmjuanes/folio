@@ -176,20 +176,11 @@ export const createStorage = (path: string) => {
 };
 
 // handle requests to the authentication API
-// POST /auth: login, check that the provided access token is valid
-// GET /auth: check that the access token of the authorization header is valid (for example, to resume a session)
+// GET /auth: check that the access token of the authorization header is valid
+// note: there is no login, the access token is sent in the authorization header of every request
 const handleAuth = async (request: IncomingMessage, response: ServerResponse, options: ServerOptions) => {
     if (request.method === "GET") {
         if (!isValidToken(options.token, getRequestToken(request))) {
-            return sendError(response, 401, "Unauthorized");
-        }
-        return sendJson(response, 200, {
-            data: {},
-        });
-    }
-    if (request.method === "POST") {
-        const body = await readBody(request);
-        if (!isValidToken(options.token, body?.token)) {
             return sendError(response, 401, "Invalid access token");
         }
         return sendJson(response, 200, {
