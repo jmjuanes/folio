@@ -3,12 +3,11 @@ import type { Profile } from "../lib/types/profile.ts";
 // profile used by the development server (yarn dev)
 export default {
     name: "Folio Development",
+    // documents are served by the mock of the folio server included in the dev server (see scripts/__stubs/)
     client: {
-        type: "local",
+        type: "http",
         options: {
-            // use a different database than lite, so both versions do not share documents
-            dbName: "folio-development",
-            storeName: "folio-store",
+            host: "/_api",
         },
     },
     modules: [
