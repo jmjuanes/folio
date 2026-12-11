@@ -1,21 +1,7 @@
 export default [
     {
         method: "GET",
-        path: "/_storage/status",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        response: {
-            body: {
-                data: {
-                    message: "ok",
-                }
-            }
-        }
-    },
-    {
-        method: "GET",
-        path: "/_storage/",
+        path: "/_api/storage/",
         headers: {
             "Content-Type": "application/json"
         },
@@ -44,7 +30,7 @@ export default [
     },
     {
         method: "POST",
-        path: "/_storage/",
+        path: "/_api/storage/",
         headers: {
             "Content-Type": "application/json"
         },
@@ -58,7 +44,7 @@ export default [
     },
     {
         method: "GET",
-        path: "/_storage/board1",
+        path: "/_api/storage/board1",
         headers: {
             "Content-Type": "application/json"
         },
@@ -80,7 +66,7 @@ export default [
     },
     {
         method: "PATCH",
-        path: "/_storage/board1",
+        path: "/_api/storage/board1",
         headers: {
             "Content-Type": "application/json"
         },
@@ -90,7 +76,7 @@ export default [
     },
     {
         method: "DELETE",
-        path: "/_storage/board1",
+        path: "/_api/storage/board1",
         headers: {
             "Content-Type": "application/json"
         },
@@ -100,7 +86,7 @@ export default [
     },
     {
         method: "GET",
-        path: "/_storage/board2",
+        path: "/_api/storage/board2",
         headers: {
             "Content-Type": "application/json"
         },
@@ -122,7 +108,7 @@ export default [
     },
     {
         method: "PATCH",
-        path: "/_storage/board2",
+        path: "/_api/storage/board2",
         headers: {
             "Content-Type": "application/json"
         },
@@ -132,7 +118,7 @@ export default [
     },
     {
         method: "DELETE",
-        path: "/_storage/board2",
+        path: "/_api/storage/board2",
         headers: {
             "Content-Type": "application/json"
         },
@@ -142,7 +128,7 @@ export default [
     },
     {
         method: "GET",
-        path: "/_storage/preferences",
+        path: "/_api/storage/preferences",
         headers: {
             "Content-Type": "application/json"
         },
@@ -158,7 +144,7 @@ export default [
     },
     {
         method: "PATCH",
-        path: "/_storage/preferences",
+        path: "/_api/storage/preferences",
         headers: {
             "Content-Type": "application/json"
         },

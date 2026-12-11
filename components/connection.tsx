@@ -18,6 +18,7 @@ export const ConnectionContent = (): JSX.Element => {
         return Object.fromEntries(Object.keys(entries).map(field => {
             return [field, {
                 type: FORM_OPTIONS.TEXT,
+                inputType: entries[field].type,
                 title: entries[field].label,
                 helper: entries[field].description,
                 className: "mb-1",

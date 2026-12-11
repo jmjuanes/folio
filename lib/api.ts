@@ -22,11 +22,6 @@ export const createApiClient = (host: string = "", options?: ApiClientOptions): 
                 "Content-Type": "application/json",
             },
         };
-        // include the Authorization header if token is set
-        // const token = window.localStorage.getItem(TOKEN_KEY) || null;
-        // if (token) {
-        //     (options.headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
-        // }
         if (typeof options?.prepareOptions === "function") {
             options.prepareOptions(requestOptions);
         }
