@@ -1,8 +1,0 @@
-## nodejs stuff
-node_modules
-package-lock.json
-yarn.lock
-*.log
-
-## output and data stuff
-dist
