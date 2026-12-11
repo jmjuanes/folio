@@ -12,9 +12,7 @@ export const TOKEN_KEY = "folio:token";
 // client for the Folio server (see server.ts): it is protected with an access token
 export const createHttpClient: ClientFactory = (options: HttpOptions) => {
     let token: string = "";
-    const host = options?.host || "/_api";
-    const authApi = createApiClient(host);
-    const api = createApiClient(`${host}/storage`, {
+    const api = createApiClient(options?.host || "/_api", {
         prepareOptions: (requestOptions: RequestInit) => {
             (requestOptions.headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
         },
@@ -40,7 +38,7 @@ export const createHttpClient: ClientFactory = (options: HttpOptions) => {
                 return false;
             }
             try {
-                await api("GET", "/status");
+                await api("GET", "/auth");
                 return true;
             }
             catch (error) {
@@ -51,7 +49,7 @@ export const createHttpClient: ClientFactory = (options: HttpOptions) => {
             }
         },
         connect: async (credentials: any) => {
-            await authApi("POST", "/auth", { token: credentials?.token });
+            await api("POST", "/auth", { token: credentials?.token });
             token = credentials.token;
             window.localStorage.setItem(TOKEN_KEY, token);
         },
@@ -60,19 +58,19 @@ export const createHttpClient: ClientFactory = (options: HttpOptions) => {
             window.localStorage.removeItem(TOKEN_KEY);
         },
         list: () => {
-            return api("GET", "/");
+            return api("GET", "/storage/");
         },
         get: (id: string) => {
-            return api("GET", `/${encodeURIComponent(id)}`);
+            return api("GET", `/storage/${encodeURIComponent(id)}`);
         },
         create: (id: string, data: any) => {
-            return api("POST", "/", { ...data, id: id });
+            return api("POST", "/storage/", { ...data, id: id });
         },
         update: (id: string, data: any) => {
-            return api("PATCH", `/${encodeURIComponent(id)}`, data);
+            return api("PATCH", `/storage/${encodeURIComponent(id)}`, data);
         },
         delete: (id: string) => {
-            return api("DELETE", `/${encodeURIComponent(id)}`);
+            return api("DELETE", `/storage/${encodeURIComponent(id)}`);
         },
     };
 };

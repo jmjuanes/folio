@@ -1,20 +1,6 @@
 export default [
     {
         method: "GET",
-        path: "/_api/storage/status",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        response: {
-            body: {
-                data: {
-                    message: "ok",
-                }
-            }
-        }
-    },
-    {
-        method: "GET",
         path: "/_api/storage/",
         headers: {
             "Content-Type": "application/json"

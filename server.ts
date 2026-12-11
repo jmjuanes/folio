@@ -177,7 +177,16 @@ export const createStorage = (path: string) => {
 
 // handle requests to the authentication API
 // POST /auth: login, check that the provided access token is valid
+// GET /auth: check that the access token of the authorization header is valid (for example, to resume a session)
 const handleAuth = async (request: IncomingMessage, response: ServerResponse, options: ServerOptions) => {
+    if (request.method === "GET") {
+        if (!isValidToken(options.token, getRequestToken(request))) {
+            return sendError(response, 401, "Unauthorized");
+        }
+        return sendJson(response, 200, {
+            data: {},
+        });
+    }
     if (request.method === "POST") {
         const body = await readBody(request);
         if (!isValidToken(options.token, body?.token)) {
@@ -191,19 +200,12 @@ const handleAuth = async (request: IncomingMessage, response: ServerResponse, op
 };
 
 // handle requests to the storage API: all requests need the access token
-// GET /storage/status, GET /storage/, POST /storage/, GET|PATCH|DELETE /storage/:id
+// GET /storage/, POST /storage/, GET|PATCH|DELETE /storage/:id
 const handleStorage = async (request: IncomingMessage, response: ServerResponse, options: ServerOptions, storage: ReturnType<typeof createStorage>, path: string) => {
     if (!isValidToken(options.token, getRequestToken(request))) {
         return sendError(response, 401, "Unauthorized");
     }
     const id = decodeURIComponent(path.replace(/^\//, ""));
-    if (request.method === "GET" && id === "status") {
-        return sendJson(response, 200, {
-            data: {
-                message: "ok",
-            },
-        });
-    }
     if (request.method === "GET" && !id) {
         return sendJson(response, 200, {
             data: await storage.list(),
@@ -246,6 +248,14 @@ export const createHandler = (options: ServerOptions) => {
     return async (request: IncomingMessage, response: ServerResponse, next?: NextHandler): Promise<void> => {
         const path = new URL(request.url || "/", "http://localhost").pathname;
         try {
+            // GET /status: public endpoint to check that the server is running (for example, for health checks)
+            if (path === "/status" && request.method === "GET") {
+                return sendJson(response, 200, {
+                    data: {
+                        message: "ok",
+                    },
+                });
+            }
             if (path === "/auth") {
                 return await handleAuth(request, response, options);
             }
