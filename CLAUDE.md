@@ -3,15 +3,15 @@
 Folio is a minimal digital whiteboard built with React and TypeScript. The same codebase produces two installations, selected at build time with a **profile**:
 
 - **Folio Lite** (`profiles/lite.ts`): public version hosted at folio.josemi.xyz. Documents live in the IndexedDB of the browser.
-- **Folio Studio** (`profiles/studio.ts`): self-hosted with Docker, with a small Node.js backend that stores multiple documents.
+- **Folio Studio** (`profiles/studio.ts`): self-hosted with Docker, with a small Node.js backend (`server.ts`) that stores multiple documents.
 
 ## Rules
 
 - **Never commit** (or push, or open PRs) unless explicitly asked. All changes are reviewed manually before committing.
 - **Code, comments and documentation are always written in English.**
 - **Keep the existing code style.** Prefer small and simple functions over abstractions. Read nearby code before writing new code.
-- Ignore the legacy folders `apps/`, `workers/` and `ai/`: they are old code and are excluded from the build and the typecheck. Do not import from them.
-- Do not touch `Dockerfile`, `docker/` or the server side unless asked: Studio deployment will be reworked separately.
+- Ignore the legacy folders `apps/` and `ai/`: they are old code and are excluded from the build and the typecheck. Do not import from them.
+- Do not touch `Dockerfile` or `docker/` unless asked: Studio deployment will be reworked separately.
 
 ## Code style
 
@@ -26,9 +26,11 @@ Folio is a minimal digital whiteboard built with React and TypeScript. The same 
 ## Commands
 
 ```bash
-yarn dev              # dev server (webpack) with the development profile, http://localhost:8080
+yarn dev              # dev server (webpack) with the development profile, http://localhost:8080 (access token of the mock: 12345)
 yarn dev:lite         # dev server with the lite profile
-yarn dev:studio       # dev server with the studio profile (storage API stubbed in scripts/__stubs/)
+yarn dev:studio       # dev server with the studio profile (server api mocked in scripts/__stubs/)
+yarn build:studio     # production build of Folio Studio into www/
+yarn start:server     # run the Folio server (server.ts)
 yarn build:lite       # production build of Folio Lite into www/
 yarn test             # jest tests (files in __tests__ folders)
 yarn typecheck        # tsc --noEmit
@@ -86,4 +88,13 @@ Profiles are also imported by `webpack.config.js` with the native TypeScript sup
 - `components/`, `contexts/`, `hooks/`, `lib/`: core of the editor (canvas, elements, tools, actions...) and shared UI. `components/editor.tsx` exports the `Editor` component used by the board module.
 - `contexts/session.tsx`: creates the client from the profile and manages the connection. `contexts/storage.tsx`: documents and preferences of the connected client.
 - `components/ui/`: generic UI components (button, dropdown, dialog...).
-- `scripts/`: build helpers, and the dev server stubs (`scripts/__stubs/`).
+- `scripts/`: build helpers, and the mock of the server api used by the dev server (`scripts/__stubs/`, served by `scripts/webpack-server.js` in `/_api`).
+
+### Server
+
+`server.ts` is the Folio Studio server, in one single file with **zero dependencies** (only `node:*` modules), executed directly with `node server.ts` (native TypeScript, strip-only mode: no enums or other non-erasable syntax).
+
+- Authentication: one access token (`--token` or `FOLIO_TOKEN`; a random one is generated and printed if not provided). `POST /auth/login` validates it, and the storage API requires `Authorization: Bearer <token>`. The `http` client saves the token in `localStorage` to resume the session.
+- Storage: `/storage` API (`GET /status`, `GET /`, `POST /`, `GET|PATCH|DELETE /:id`), saved in a SQLite database using the built-in `node:sqlite` module (`--database` or `FOLIO_DATABASE`, default `data/folio.db`; `:memory:` for an in-memory database), in a `documents` table with `id`, `value` and `metadata` (JSON text) columns. `PATCH` merges and creates the document if it does not exist (like the local client).
+- It does not serve the static files of the app: nginx serves `www/` and forwards `/_api/*` to the server (so the app uses `/_api/auth` and `/_api/storage`).
+- The webpack dev server does not run `server.ts`: it uses the mock of `scripts/__stubs/` (static responses, the access token is `12345`). Keep the mock in sync with the routes of the server.
