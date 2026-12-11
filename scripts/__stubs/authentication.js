@@ -1,7 +1,7 @@
 export default [
     {
         method: "GET",
-        path: "/_auth/status",
+        path: "/_api/auth/status",
         headers: {
             "Content-Type": "application/json"
         },
@@ -15,7 +15,7 @@ export default [
     },
     {
         method: "POST",
-        path: "/_auth/login",
+        path: "/_api/auth/login",
         headers: {
             "Content-Type": "application/json",
         },
@@ -43,7 +43,7 @@ export default [
     },
     {
         method: "GET",
-        path: "/_auth/me",
+        path: "/_api/auth/me",
         headers: {
             "Content-Type": "application/json",
         },
