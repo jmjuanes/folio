@@ -7,6 +7,7 @@ import TerserPlugin from "terser-webpack-plugin";
 import CopyWebpackPlugin from "copy-webpack-plugin";
 import HtmlWebpackPlugin from "html-webpack-plugin";
 import { createServer } from "./scripts/webpack-server.js";
+import statusRules from "./scripts/__stubs/status.js";
 import authenticationRules from "./scripts/__stubs/authentication.js";
 import storageRules from "./scripts/__stubs/storage.js";
 import pkg from "./package.json" with {type: "json"};
@@ -240,6 +241,7 @@ const appConfig = {
             ],
         },
         setupMiddlewares: createServer([
+            ...statusRules,
             ...authenticationRules,
             ...storageRules,
         ]),
