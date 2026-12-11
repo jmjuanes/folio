@@ -1,21 +1,7 @@
 export default [
     {
-        method: "GET",
-        path: "/_api/auth/status",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        response: {
-            body: {
-                data: {
-                    message: "ok",
-                }
-            }
-        }
-    },
-    {
         method: "POST",
-        path: "/_api/auth/login",
+        path: "/_api/auth",
         headers: {
             "Content-Type": "application/json",
         },
@@ -24,9 +10,7 @@ export default [
                 return Promise.resolve({
                     status: 200,
                     body: {
-                        data: {
-                            token: "folio_abcde12345",
-                        },
+                        data: {},
                     },
                 });
             }
@@ -35,24 +19,10 @@ export default [
                 status: 401,
                 body: {
                     errors: [
-                        { message: "Invalid token" },
+                        { message: "Invalid access token" },
                     ],
                 },
             });
-        },
-    },
-    {
-        method: "GET",
-        path: "/_api/auth/me",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        response: {
-            body: {
-                data: {
-                    username: "folio",
-                },
-            },
         },
     },
 ];

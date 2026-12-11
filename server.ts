@@ -176,9 +176,9 @@ export const createStorage = (path: string) => {
 };
 
 // handle requests to the authentication API
-// POST /auth/login: check that the provided access token is valid
-const handleAuth = async (request: IncomingMessage, response: ServerResponse, options: ServerOptions, path: string) => {
-    if (request.method === "POST" && path === "/login") {
+// POST /auth: login, check that the provided access token is valid
+const handleAuth = async (request: IncomingMessage, response: ServerResponse, options: ServerOptions) => {
+    if (request.method === "POST") {
         const body = await readBody(request);
         if (!isValidToken(options.token, body?.token)) {
             return sendError(response, 401, "Invalid access token");
@@ -246,8 +246,8 @@ export const createHandler = (options: ServerOptions) => {
     return async (request: IncomingMessage, response: ServerResponse, next?: NextHandler): Promise<void> => {
         const path = new URL(request.url || "/", "http://localhost").pathname;
         try {
-            if (path.startsWith("/auth/")) {
-                return await handleAuth(request, response, options, path.slice(5));
+            if (path === "/auth") {
+                return await handleAuth(request, response, options);
             }
             if (path === "/storage" || path.startsWith("/storage/")) {
                 return await handleStorage(request, response, options, storage, path.slice(8));
