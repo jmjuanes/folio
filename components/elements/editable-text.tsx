@@ -20,6 +20,8 @@ export type EditableTextProps = {
     textColor: string;
     textAlign: "left" | "center" | "right";
     placeholder?: string;
+    // wrap the lines of the text that do not fit in the width (default: true)
+    wrap?: boolean;
     opacity?: number;
     editing?: boolean;
     autofocus?: boolean;
@@ -32,10 +34,11 @@ export const EditableText = (props: EditableTextProps): React.JSX.Element => {
     const width = Math.max(1, props.width);
     const height = Math.max(1, props.height);
     const opacity = props.editing ? 1 : props.opacity ?? 1;
+    const whiteSpace = props.wrap === false ? "pre" : "pre-wrap";
     const previewStyles: React.CSSProperties = {
         width: props.width + "px",
         height: props.height + "px",
-        whiteSpace: "pre-wrap",
+        whiteSpace: whiteSpace,
         color: props.textColor,
         fontFamily: props.textFont,
         fontSize: props.textSize + "px",
@@ -65,7 +68,7 @@ export const EditableText = (props: EditableTextProps): React.JSX.Element => {
                 {props.editing && (
                     <textarea
                         ref={input}
-                        wrap="off"
+                        wrap={props.wrap === false ? "off" : "soft"}
                         defaultValue={props.text || ""}
                         style={{
                             width: width + "px",
@@ -86,8 +89,7 @@ export const EditableText = (props: EditableTextProps): React.JSX.Element => {
                             resize: "none",
                             textAlign: props.textAlign,
                             // transform: "translateX(-50%) translateY(-50%)",
-                            whiteSpace: "pre-wrap",
-                            // wordBreak: "break-all",
+                            whiteSpace: whiteSpace,
                             overflowWrap: "break-word",
                         }}
                         onPointerDown={stopEventPropagation}

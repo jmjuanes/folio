@@ -18,7 +18,8 @@ globalThis.fetch = jest.fn(() => {
     });
 }) as unknown as typeof fetch;
 
-const { getFontsCss } = await import("../fonts.ts");
+const { getFontsCss, loadFonts } = await import("../fonts.ts");
+const { FONT_FACES } = await import("../../constants.ts");
 
 describe("getFontsCss", () => {
     it("should return css with @import for external fonts when 'embed' option is set to false", async () => {
@@ -38,5 +39,25 @@ describe("getFontsCss", () => {
         ];
         const css = await getFontsCss(fonts, true);
         expect(css).toContain("font-family: 'Roboto'");
+    });
+});
+
+describe("loadFonts", () => {
+    it("should request all the fonts of the editor", async () => {
+        const load = jest.fn((font: string) => Promise.resolve([]));
+        Object.defineProperty(document, "fonts", { configurable: true, value: { load: load } });
+        await loadFonts();
+        expect(load).toHaveBeenCalledTimes(Object.values(FONT_FACES).length);
+        expect(load.mock.calls[0][0]).toBe(`16px ${FONT_FACES.DRAW}`);
+    });
+
+    it("should not fail if a font can not be loaded", async () => {
+        Object.defineProperty(document, "fonts", { configurable: true, value: { load: () => Promise.reject(new Error("error")) } });
+        await expect(loadFonts()).resolves.toBe(undefined);
+    });
+
+    it("should do nothing if the browser does not support the fonts api", async () => {
+        Object.defineProperty(document, "fonts", { configurable: true, value: undefined });
+        await expect(loadFonts()).resolves.toBe(undefined);
     });
 });

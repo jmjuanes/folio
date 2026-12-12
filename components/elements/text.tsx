@@ -5,7 +5,6 @@ import {
     TEXT_ALIGNS,
     TEXT_VERTICAL_ALIGNS,
 } from "../../constants.ts";
-import { measureText } from "../../lib/utils/math.ts";
 import { EditableText } from "./editable-text.tsx";
 import { getElementSize } from "../../lib/elements.ts";
 import { getBoxTransform } from "../../lib/box.ts";
@@ -40,6 +39,8 @@ export type TextElementProps = {
     textAlign?: "left" | "center" | "right";
     textVerticalAlign?: string;
     textHeight?: number;
+    // the width of the text grows with its content, so the text is not wrapped
+    autoWidth?: boolean;
     padding?: number;
     opacity?: number;
     embedded?: boolean;
@@ -87,14 +88,10 @@ export const TextElement = (props: TextElementProps): React.JSX.Element => {
                 textColor={textColor}
                 textAlign={(props.textAlign || TEXT_ALIGNS.CENTER) as "left" | "center" | "right"}
                 opacity={props.opacity}
+                wrap={props.autoWidth !== true}
                 onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => {
-                    if (typeof props.onChange === "function") {
-                        const text = event.target.value || "";
-                        const [textWidth, textHeight] = measureText(text || " ", textSize, textFont, width + "px");
-                        const keys = ["text", "textWidth", "textHeight"];
-                        const values = [text, textWidth, textHeight];
-                        return props.onChange?.(keys, values);
-                    }
+                    // note: the size of the text is measured by the element when the text changes
+                    return props.onChange?.(["text"], [event.target.value || ""]);
                 }}
                 onBlur={props.onBlur}
             />

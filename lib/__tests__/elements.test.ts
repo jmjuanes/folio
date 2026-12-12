@@ -14,6 +14,7 @@ import {
     SNAP_EDGE_Y,
     HANDLERS,
     GRID_SIZE,
+    TEXT_SIZE_MAX,
 } from "../../constants.ts";
 import {
     createElement,
@@ -26,6 +27,7 @@ import {
     getElementsSnappingEdges,
     getElementSnappingPoints,
     getElementBounds,
+    updateTextElementSize,
 } from "../elements.ts";
 import { getBoxCorners } from "../box.ts";
 import type { EditorElement } from "../elements.ts";
@@ -196,7 +198,7 @@ describe("rotated elements", () => {
     });
 });
 
-describe("texts", () => {
+describe("texts in shapes", () => {
     // jsdom does not calculate the layout, so we fake the size of the elements used to measure texts
     beforeAll(() => {
         Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 120 });
@@ -220,21 +222,117 @@ describe("texts", () => {
         expect(element).toMatchObject({ x1: 0, y1: 0, x2: 200, y2: 60 });
     });
 
-    it("should keep the top-left corner of a rotated text when its height changes", () => {
-        const element = createInitializedElement(ELEMENTS.TEXT, { x1: 0, y1: 0, x2: 200, y2: 20, text: "Hello", rotation: 90 });
+    it("should measure the text inside the shape when the text changes", () => {
+        const element = createInitializedElement(ELEMENTS.SHAPE, { x1: 0, y1: 0, x2: 200, y2: 100, text: "Hello" });
+        getElementConfig(element)?.onUpdate?.(element, new Set(["text"]));
+        expect([element.textWidth, element.textHeight]).toEqual([120, 60]);
+        expect(element.y2).toBe(100);
+    });
+});
+
+describe("text elements", () => {
+    // jsdom does not calculate the layout, so all the texts are measured as 120x60
+    beforeAll(() => {
+        Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 120 });
+        Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 60 });
+    });
+
+    afterAll(() => {
+        delete (HTMLElement.prototype as any).offsetWidth;
+        delete (HTMLElement.prototype as any).offsetHeight;
+    });
+
+    const createText = (values: Record<string, any> = {}) => {
+        return createInitializedElement(ELEMENTS.TEXT, { x1: 0, y1: 0, x2: 20, y2: 20, text: "Hello", textAlign: "left", ...values });
+    };
+
+    it("should be edited just after it is created", () => {
+        expect(getElementConfig({ type: ELEMENTS.TEXT })?.editOnCreate).toBe(true);
+    });
+
+    it("should grow with its content, using the alignment of the text", () => {
+        const left = createText({ textAlign: "left" });
+        updateTextElementSize(left);
+        expect(left).toMatchObject({ x1: 0, x2: 120, y1: 0, y2: 60, textWidth: 120, textHeight: 60 });
+        const center = createText({ textAlign: "center" });
+        updateTextElementSize(center);
+        expect(center).toMatchObject({ x1: -50, x2: 70, y1: 0, y2: 60 });
+        const right = createText({ textAlign: "right" });
+        updateTextElementSize(right);
+        expect(right).toMatchObject({ x1: -100, x2: 20, y1: 0, y2: 60 });
+    });
+
+    it("should keep the width of texts with a fixed width", () => {
+        const element = createText({ autoWidth: false, x2: 300 });
+        updateTextElementSize(element);
+        expect(element).toMatchObject({ x1: 0, x2: 300, y1: 0, y2: 60 });
+    });
+
+    it("should keep the top-left corner of a rotated text when its size changes", () => {
+        const element = createText({ rotation: 90 });
         const [prevCorner] = getBoxCorners(element);
         getElementConfig(element)?.onUpdate?.(element, new Set(["text"]));
         const [newCorner] = getBoxCorners(element);
-        expect(element.y2 - element.y1).toBe(Math.ceil(element.textHeight / GRID_SIZE) * GRID_SIZE);
+        expect(element.x2 - element.x1).toBe(120);
+        expect(element.y2 - element.y1).toBe(60);
         expect(newCorner[0]).toBeCloseTo(prevCorner[0]);
         expect(newCorner[1]).toBeCloseTo(prevCorner[1]);
     });
 
-    it("should not make a text element narrower than its text", () => {
-        const element = createInitializedElement(ELEMENTS.TEXT, { x1: 0, y1: 0, x2: 50, y2: 60, text: "Hello", textWidth: 120, textHeight: 60 });
-        getElementConfig(element)?.onResize?.(element, HANDLERS.EDGE_RIGHT, { ...element }, { dx: 0, dy: 0 }, (value: number) => value);
-        expect(element.x2 - element.x1).toBe(120);
-        expect(element.x1).toBe(0);
+    it("should update the size when the style of the text changes", () => {
+        const element = createText();
+        getElementConfig(element)?.onUpdate?.(element, new Set(["textColor"]));
+        expect(element.x2).toBe(20);
+        getElementConfig(element)?.onUpdate?.(element, new Set(["textSize"]));
+        expect(element.x2).toBe(120);
+    });
+
+    it("should create a text that grows with its content when clicking", () => {
+        const element = createText({ x1: 50, y1: 50, x2: 50, y2: 50 });
+        getElementConfig(element)?.onCreateEnd?.(element, null);
+        expect(element).toMatchObject({ autoWidth: true, x1: 50, x2: 170, y2: 110 });
+    });
+
+    it("should create a text with a fixed width when dragging", () => {
+        const element = createText({ x1: 300, y1: 50, x2: 0, y2: 50 });
+        getElementConfig(element)?.onCreateEnd?.(element, null);
+        expect(element).toMatchObject({ autoWidth: false, x1: 0, x2: 300, y1: 50, y2: 110 });
+    });
+
+    it("should fix the width when the text is resized from an edge", () => {
+        // the resize tool has already moved the right edge
+        const element = createText({ x2: 250 });
+        getElementConfig(element)?.onResize?.(element, HANDLERS.EDGE_RIGHT, createText(), { dx: 0, dy: 0 }, (value: number) => value);
+        expect(element).toMatchObject({ autoWidth: false, x1: 0, x2: 250, y2: 60 });
+    });
+
+    it("should scale the size of the text when it is resized from a corner", () => {
+        const snapshot = createText({ x2: 100, textSize: 20 });
+        const element = createText({ x2: 200, textSize: 20, autoWidth: false });
+        getElementConfig(element)?.onResize?.(element, HANDLERS.CORNER_BOTTOM_RIGHT, snapshot, { dx: 0, dy: 0 }, (value: number) => value);
+        expect(element.textSize).toBe(40);
+        expect(element).toMatchObject({ x1: 0, x2: 200, y1: 0, y2: 60 });
+    });
+
+    it("should limit the size of the text when it is scaled", () => {
+        const snapshot = createText({ x2: 100, textSize: 200 });
+        const element = createText({ x2: 1000, textSize: 200 });
+        getElementConfig(element)?.onResize?.(element, HANDLERS.CORNER_BOTTOM_RIGHT, snapshot, { dx: 0, dy: 0 }, (value: number) => value);
+        expect(element.textSize).toBe(TEXT_SIZE_MAX);
+    });
+
+    it("should not display the handlers of the top and bottom edges", () => {
+        const handlers = getElementConfig({ type: ELEMENTS.TEXT })?.getHandlers?.(createText()) || [];
+        const types = handlers.map(handler => handler.type);
+        expect(types).not.toContain(HANDLERS.EDGE_TOP);
+        expect(types).not.toContain(HANDLERS.EDGE_BOTTOM);
+        expect(types).toContain(HANDLERS.EDGE_LEFT);
+        expect(types).toContain(HANDLERS.CORNER_BOTTOM_RIGHT);
+        expect(types).toContain(HANDLERS.ROTATION);
+    });
+
+    it("should not be narrower than the size of the text", () => {
+        expect(getElementMinimumSize(createText({ textSize: 32 }))).toEqual([32, 1]);
     });
 });
 

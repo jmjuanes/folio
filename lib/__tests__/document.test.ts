@@ -161,19 +161,25 @@ describe("normalizeElement", () => {
         expect([note.x2, note.y2]).toEqual([50, 60]);
     });
 
-    it("should measure the text of text elements without size", () => {
-        const text = normalizeElement({ type: "text", x1: 0, y1: 0, text: "Hello" }, "p1");
-        expect(text.textWidth).toBe(120);
-        expect(text.textHeight).toBe(30);
-        expect(text.x2).toBe(120);
-        // the height is rounded to the grid size
-        expect(text.y2).toBe(2 * GRID_SIZE);
+    it("should measure texts without x2 and make them grow with their content", () => {
+        const text = normalizeElement({ type: "text", x1: 10, y1: 20, text: "Hello" }, "p1");
+        expect(text).toMatchObject({ autoWidth: true, textWidth: 120, textHeight: 30, x1: 10, y1: 20, x2: 130, y2: 50 });
     });
 
-    it("should not measure the text if the size is saved", () => {
-        const text = normalizeElement({ type: "text", x1: 0, y1: 0, x2: 200, y2: 40, text: "Hello", textWidth: 80, textHeight: 25 }, "p1");
-        expect([text.textWidth, text.textHeight]).toEqual([80, 25]);
-        expect([text.x2, text.y2]).toEqual([200, 40]);
+    it("should keep the width of texts with x2", () => {
+        const text = normalizeElement({ type: "text", x1: 0, y1: 0, x2: 200, text: "Hello" }, "p1");
+        expect(text).toMatchObject({ autoWidth: false, x1: 0, x2: 200, y1: 0, y2: 30 });
+    });
+
+    it("should always measure the texts, ignoring the saved size", () => {
+        const text = normalizeElement({ type: "text", x1: 0, y1: 0, x2: 200, y2: 400, text: "Hello", textWidth: 80, textHeight: 25 }, "p1");
+        expect([text.textWidth, text.textHeight]).toEqual([120, 30]);
+        expect(text.y2).toBe(30);
+    });
+
+    it("should not move rotated texts", () => {
+        const text = normalizeElement({ type: "text", x1: 10, y1: 20, text: "Hello", rotation: 45 }, "p1");
+        expect(text).toMatchObject({ x1: 10, y1: 20, x2: 130, y2: 50, rotation: 45 });
     });
 
     it("should measure the text of shapes", () => {
@@ -205,7 +211,24 @@ describe("serializeElement", () => {
 
     it("should keep non default values", () => {
         const element = normalizeElement({ type: "shape", x1: 0, y1: 0, x2: 100, y2: 50, rotation: 1, opacity: 0.5, locked: true, name: "Box", text: "Hi" }, "p1");
-        expect(serializeElement(element)).toMatchObject({ rotation: 1, opacity: 0.5, locked: true, name: "Box", text: "Hi", textWidth: 120, textHeight: 30 });
+        expect(serializeElement(element)).toMatchObject({ rotation: 1, opacity: 0.5, locked: true, name: "Box", text: "Hi" });
+    });
+
+    it("should not save the size of the texts", () => {
+        const shape: any = serializeElement(normalizeElement({ type: "shape", x1: 0, y1: 0, x2: 100, y2: 50, text: "Hi" }, "p1"));
+        expect(shape).not.toHaveProperty("textWidth");
+        expect(shape).not.toHaveProperty("textHeight");
+        const text: any = serializeElement(normalizeElement({ type: "text", x1: 0, y1: 0, text: "Hi" }, "p1"));
+        ["textWidth", "textHeight", "autoWidth", "x2", "y2"].forEach(field => {
+            expect(text).not.toHaveProperty(field);
+        });
+    });
+
+    it("should save the width of texts with a fixed width", () => {
+        const text: any = serializeElement(normalizeElement({ type: "text", x1: 0, y1: 0, x2: 300, text: "Hi" }, "p1"));
+        expect(text).toMatchObject({ x1: 0, y1: 0, x2: 300 });
+        expect(text).not.toHaveProperty("y2");
+        expect(text).not.toHaveProperty("autoWidth");
     });
 
     it("should save the font keys", () => {
@@ -269,7 +292,9 @@ describe("serializeDocument", () => {
             version: VERSION,
             pages: [{ id: "p1", title: "Page 1" }],
             elements: [
-                { id: "a", type: "shape", page: "p1", x1: 0, y1: 0, x2: 100, y2: 50, shape: "ellipse", text: "Start", textWidth: 60, textHeight: 30 },
+                { id: "a", type: "shape", page: "p1", x1: 0, y1: 0, x2: 100, y2: 50, shape: "ellipse", text: "Start" },
+                { id: "d", type: "text", page: "p1", x1: 0, y1: 100, text: "Title" },
+                { id: "e", type: "text", page: "p1", x1: 0, y1: 200, x2: 300, text: "Paragraph" },
                 { id: "b", type: "note", page: "p1", x1: 200, y1: 0, text: "Note" },
                 { id: "c", type: "arrow", page: "p1", x1: 100, y1: 25, x2: 200, y2: 25 },
             ],
@@ -279,10 +304,13 @@ describe("serializeDocument", () => {
         };
         const saved: any = serializeDocument(normalizeDocument(document as any));
         expect(saved.pages).toEqual(document.pages);
-        expect(saved.elements.map((el: any) => el.id)).toEqual(["a", "b", "c"]);
+        expect(saved.elements.map((el: any) => el.id)).toEqual(["a", "d", "e", "b", "c"]);
         expect(saved.elements[0]).toMatchObject(document.elements[0]);
-        expect(saved.elements[1]).toMatchObject({ ...document.elements[1], x2: 200 + NOTE_MIN_WIDTH });
+        expect(saved.elements[1]).toMatchObject(document.elements[1]);
+        expect(saved.elements[1]).not.toHaveProperty("x2");
         expect(saved.elements[2]).toMatchObject(document.elements[2]);
+        expect(saved.elements[3]).toMatchObject({ ...document.elements[3], x2: 200 + NOTE_MIN_WIDTH });
+        expect(saved.elements[4]).toMatchObject(document.elements[4]);
         // saving it again does not change anything
         expect(serializeDocument(normalizeDocument(saved))).toEqual(saved);
     });

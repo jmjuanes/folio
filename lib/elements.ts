@@ -1,7 +1,6 @@
 import { uid } from "uid/secure";
 import {
     HANDLERS,
-    EPSILON,
     ELEMENTS,
     FIELDS,
     DEFAULTS,
@@ -11,9 +10,8 @@ import {
     DRAWING_THRESHOLD,
     DRAWING_OFFSET,
     TEXT_SIZE_MIN,
-    TEXT_SIZE_STEP,
     TEXT_SIZE_MAX,
-    TEXT_BOX_MIN_WIDTH,
+    TEXT_ALIGNS,
     SHAPE_MIN_WIDTH,
     SHAPE_MIN_HEIGHT,
     SNAP_EDGE_X,
@@ -39,6 +37,7 @@ import {
 import { getCurvePath, getConnectorPath } from "./utils/paths.js";
 import { isCornerHandler } from "./handlers.ts";
 import { getBoxCorners, getHandlerAnchor, resizeBox, rotateBoxPoints } from "./box.ts";
+import type { Anchor } from "./box.ts";
 import type { Point } from "./utils/math.ts";
 
 // element of the editor: an element of the document (see lib/document.ts) with all its fields
@@ -112,6 +111,8 @@ export type DrawPoint = {
 // configuration of each type of element
 export type ElementConfig = {
     displayName: string;
+    // start editing the element just after it is created (for example, texts)
+    editOnCreate?: boolean;
     initialize?: (values: any) => Record<string, any>;
     getHandlers?: (element: EditorElement) => ElementHandler[];
     getBounds?: (element: EditorElement) => ElementBound[];
@@ -229,12 +230,10 @@ export const elementsConfig: Record<string, ElementConfig> = {
         onUpdate: (element, changedKeys) => {
             if (element.text && (changedKeys.has("text") || changedKeys.has("textFont") || changedKeys.has("textSize"))) {
                 const [ width, height ] = getElementSize(element);
-                // 1. check if we have to update the text size
-                if (changedKeys.has("textSize") || changedKeys.has("textFont")) {
-                    const [ textWidth, textHeight ] = measureText(element.text || " ", element.textSize, element.textFont, width + "px");
-                    element.textWidth = textWidth;
-                    element.textHeight = textHeight;
-                }
+                // 1. measure the text inside the shape
+                const [ textWidth, textHeight ] = measureText(element.text || " ", element.textSize, element.textFont, width + "px");
+                element.textWidth = textWidth;
+                element.textHeight = textHeight;
                 // 2. fix the height of the shape, keeping the top-left corner
                 if (height < element.textHeight) {
                     Object.assign(element, resizeBox(element, width, element.textHeight, [0, 0]));
@@ -423,91 +422,57 @@ export const elementsConfig: Record<string, ElementConfig> = {
     },
     [ELEMENTS.TEXT]: {
         displayName: "Text",
-        getHandlers: element => getDefaultElementHandlers(element),
-        initialize: values => {
-            // We need to measure the height of an empty text to calculate the height of the element
-            const textSize = values?.textSize ?? DEFAULTS.TEXT_SIZE;
-            const textFont = values?.textFont ?? DEFAULTS.TEXT_FONT;
-            const [ textWidth, textHeight ] = measureText(" ", textSize, textFont, "auto");
-            return ({
-                [FIELDS.OPACITY]: DEFAULTS.OPACITY,
-                [FIELDS.ROTATION]: DEFAULTS.ROTATION,
-                text: "",
-                textColor: values?.textColor ?? DEFAULTS.TEXT_COLOR,
-                textFont: textFont,
-                textSize: textSize,
-                textAlign: values?.textAlign ?? DEFAULTS.TEXT_ALIGN,
-                textWidth: GRID_SIZE,
-                textHeight: textHeight, // Math.ceil(textHeight / GRID_SIZE) * GRID_SIZE,
+        // texts are edited just after they are created
+        editOnCreate: true,
+        // the height of the text is calculated from its content, so it can only be resized from the
+        // corners (to scale the text) or from the left and right edges (to change the width)
+        getHandlers: element => {
+            return getDefaultElementHandlers(element).filter(handler => {
+                return handler.type !== HANDLERS.EDGE_TOP && handler.type !== HANDLERS.EDGE_BOTTOM;
             });
         },
+        getMinimumSize: element => [element.textSize || TEXT_SIZE_MIN, 1],
+        initialize: values => ({
+            [FIELDS.OPACITY]: DEFAULTS.OPACITY,
+            [FIELDS.ROTATION]: DEFAULTS.ROTATION,
+            [FIELDS.AUTO_WIDTH]: true,
+            text: "",
+            textColor: values?.textColor ?? DEFAULTS.TEXT_COLOR,
+            textFont: values?.textFont ?? DEFAULTS.TEXT_FONT,
+            textSize: values?.textSize ?? DEFAULTS.TEXT_SIZE,
+            textAlign: values?.textAlign ?? DEFAULTS.TEXT_ALIGN,
+            textWidth: 0,
+            textHeight: 0,
+        }),
         onCreateMove: element => {
-            element.y2 = element.y1 + element.textHeight;
+            // display the box of one line of text while the user is dragging
+            element.y2 = element.y1 + measureText(" ", element.textSize, element.textFont, "auto")[1];
         },
         onCreateEnd: element => {
             Object.assign(element, getElementNormalizedPosition(element));
-            // Fix text initial X position
-            const deltax = Math.abs(element.x2 - element.x1);
-            if (deltax < (EPSILON / 2)) {
-                element.x2 = element.x1 + TEXT_BOX_MIN_WIDTH;
-            }
-            else if (deltax < GRID_SIZE) {
-                element.x2 = element.x1 + GRID_SIZE;
-            }
-            // Fix text initial Y position
-            element.y2 = element.y1 + Math.max(Math.abs(element.y2 - element.y1), GRID_SIZE, Math.ceil(element.textHeight / GRID_SIZE) * GRID_SIZE);
+            // clicking creates a text that grows with its content, and dragging creates a text with a fixed width
+            element[FIELDS.AUTO_WIDTH] = Math.abs(element.x2 - element.x1) < GRID_SIZE;
+            updateTextElementSize(element);
         },
         onUpdate: (element, changedKeys) => {
-            if (changedKeys.has("textSize") || changedKeys.has("textFont") || changedKeys.has("text")) {
-                const [ width ] = getElementSize(element);
-                // check if we have to update the text size
-                if (changedKeys.has("textSize") || changedKeys.has("textFont")) {
-                    const [ textWidth, textHeight ] = measureText(element.text || " ", element.textSize, element.textFont, width + "px");
-                    element.textWidth = textWidth;
-                    element.textHeight = textHeight;
-                }
-                // fix the height of the text element, keeping the top-left corner
-                const height = Math.ceil(element.textHeight / GRID_SIZE) * GRID_SIZE;
-                Object.assign(element, resizeBox(element, width, height, [0, 0]));
+            if (["text", "textSize", "textFont", "textAlign"].some(key => changedKeys.has(key))) {
+                updateTextElementSize(element);
             }
         },
-        getUpdatedFields: element => {
-            return ["textSize", "textWidth", "textHeight", "x1", "x2", "y1", "y2"];
+        getUpdatedFields: () => {
+            return ["textSize", "textWidth", "textHeight", "autoWidth", "x1", "x2", "y1", "y2"];
         },
-        onResize: (element, handler) => {
-            const [ width, height ] = getElementSize(element);
-            // note: when the text is resized, the element keeps the opposite corner or edge of the handler
-            const anchor = getHandlerAnchor(handler);
-            if (isCornerHandler(handler) || handler === HANDLERS.EDGE_BOTTOM || handler === HANDLERS.EDGE_TOP) {
-                let textSize = TEXT_SIZE_MIN;
-                while (textSize <= TEXT_SIZE_MAX) {
-                    const size = measureText(element.text || " ", textSize, element.textFont, width + "px");
-                    if (size[1] >= height) {
-                        break;
-                    }
-                    element.textSize = textSize;
-                    element.textWidth = size[0];
-                    element.textHeight = size[1];
-                    textSize = textSize + TEXT_SIZE_STEP;
-                }
-                // ensure that the text is not bigger than the box
-                if (element.textHeight > height) {
-                    Object.assign(element, resizeBox(element, width, element.textHeight, anchor));
-                }
+        onResize: (element, handler, snapshot) => {
+            // corners: scale the text, keeping the width mode of the text
+            if (isCornerHandler(handler)) {
+                const scale = (element.x2 - element.x1) / Math.max(1, snapshot.x2 - snapshot.x1);
+                element.textSize = Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, Math.round(snapshot.textSize * scale)));
             }
-            else if (handler === HANDLERS.EDGE_LEFT || handler === HANDLERS.EDGE_RIGHT) {
-                const size = measureText(element.text || " ", element.textSize, element.textFont, width + "px");
-                element.textWidth = size[0];
-                element.textHeight = size[1];
-                Object.assign(element, resizeBox(element, width, element.textHeight, anchor));
+            // edges: the text has now a fixed width, and it is wrapped
+            else {
+                element[FIELDS.AUTO_WIDTH] = false;
             }
-            // prevent having text elements smaller than the text
-            if (isCornerHandler(handler) || handler === HANDLERS.EDGE_LEFT || handler === HANDLERS.EDGE_RIGHT) {
-                const [ newWidth, newHeight ] = getElementSize(element);
-                if (newWidth < element.textWidth) {
-                    Object.assign(element, resizeBox(element, element.textWidth, newHeight, anchor));
-                }
-            }
+            updateTextElementSize(element, getHandlerAnchor(handler));
         },
     },
     [ELEMENTS.DRAW]: {
@@ -659,9 +624,25 @@ export const createElement = (elementType: string): EditorElement => {
     } as EditorElement;
 };
 
-// @description Measure text with the configuration of the provided element
-export const measureTextInElement = (element: EditorElement, text: string, maxWidth: string = `${TEXT_BOX_MIN_WIDTH}px`): number[] => {
-    return measureText(text || element.text || " ", element.textSize ?? 0, element.textFont ?? "", maxWidth);
+// @description get the point of a text element that does not move when the width of the text changes,
+// that depends on the alignment of the text: left texts grow to the right, centered texts grow to both sides
+// and right texts grow to the left (the top edge never moves)
+export const getTextAnchor = (element: EditorElement): Anchor => {
+    if (element.textAlign === TEXT_ALIGNS.CENTER) {
+        return [0.5, 0];
+    }
+    return [element.textAlign === TEXT_ALIGNS.RIGHT ? 1 : 0, 0];
+};
+
+// @description measure the text of a text element and update the size of the element: the height is
+// always the height of the text, and the width is the width of the text if the text has an automatic width
+export const updateTextElementSize = (element: EditorElement, anchor: Anchor = getTextAnchor(element)): void => {
+    const autoWidth = element[FIELDS.AUTO_WIDTH] !== false;
+    const width = Math.abs(element.x2 - element.x1);
+    const [textWidth, textHeight] = measureText(element.text || " ", element.textSize ?? 0, element.textFont ?? "", width + "px", !autoWidth);
+    element.textWidth = textWidth;
+    element.textHeight = textHeight;
+    Object.assign(element, resizeBox(element, autoWidth ? textWidth : width, textHeight, anchor));
 };
 
 // @public get snapping edges from elements

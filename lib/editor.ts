@@ -8,6 +8,7 @@ import {
     ZOOM_DEFAULT,
     ASSETS,
     TOOLS,
+    TEXT_BOX_MIN_WIDTH,
 } from "../constants.ts";
 import { blobToDataUrl } from "./utils/blob.js";
 import { loadImage } from "./utils/image.js";
@@ -16,7 +17,7 @@ import { copyTextToClipboard, getClipboardContents } from "./utils/clipboard.js"
 import {
     getElementConfig,
     createElement,
-    measureTextInElement,
+    updateTextElementSize,
     getElementDisplayName,
     getElementsBoundingRectangle,
 } from "./elements.ts";
@@ -955,15 +956,20 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
                 selected: true,
                 [FIELDS.GROUP]: null,
             });
-            const [textWidth, textHeight] = measureTextInElement(element, text || " ");
-            // override element position
+            // the text grows with its content, but long texts are wrapped
+            Object.assign(element, { x1: x, y1: y, x2: x, y2: y });
+            updateTextElementSize(element, [0, 0]);
+            if (element.x2 - element.x1 > TEXT_BOX_MIN_WIDTH) {
+                Object.assign(element, { [FIELDS.AUTO_WIDTH]: false, x2: element.x1 + TEXT_BOX_MIN_WIDTH });
+                updateTextElementSize(element, [0, 0]);
+            }
+            // center the text in the provided position
+            const [width, height] = [element.x2 - element.x1, element.y2 - element.y1];
             Object.assign(element, {
-                x1: Math.floor((x - textWidth / 2)),
-                y1: Math.floor((y - textHeight / 2)),
-                x2: Math.ceil((x + textWidth / 2)),
-                y2: Math.ceil((y + textHeight / 2)),
-                textWidth: textWidth,
-                textHeight: textHeight,
+                x1: x - width / 2,
+                y1: y - height / 2,
+                x2: x + width / 2,
+                y2: y + height / 2,
             });
             editor.addElements([element]);
             return Promise.resolve(element);
