@@ -128,6 +128,54 @@ const getIds = (elements: EditorElement[]): string[] => {
     return elements.map(element => element.id);
 };
 
+// @private get the groups of the provided elements
+const getGroups = (elements: EditorElement[]): Set<string> => {
+    return new Set(elements.map(element => element.group).filter(Boolean) as string[]);
+};
+
+// @private select all the elements of the groups that have a selected element
+// note: the elements of the active group are selected individually
+const selectGroups = (editor: Editor): void => {
+    const groups = getGroups(editor.getSelection());
+    groups.delete(editor.page.activeGroup as string);
+    editor.getElements().forEach(element => {
+        if (element.group && groups.has(element.group)) {
+            element.selected = true;
+        }
+    });
+};
+
+// @private remove the provided groups if they have only one element in the page, and
+// return the change to register in the history (or null if no group has been removed)
+const removeSingleElementGroups = (editor: Editor, groups: Set<string>): HistoryChange | null => {
+    const elements = Array.from(groups).flatMap(group => {
+        const elementsInGroup = editor.getElements().filter(element => element.group === group);
+        return elementsInGroup.length === 1 ? elementsInGroup : [];
+    });
+    if (elements.length === 0) {
+        return null;
+    }
+    const change: HistoryChange = {
+        type: CHANGES.UPDATE,
+        elements: elements.map(element => ({
+            id: element.id,
+            prevValues: {
+                [FIELDS.GROUP]: element.group,
+            },
+            newValues: {
+                [FIELDS.GROUP]: null,
+            },
+        })),
+    };
+    elements.forEach(element => {
+        if (editor.page.activeGroup === element.group) {
+            editor.page.activeGroup = null;
+        }
+        element[FIELDS.GROUP] = null;
+    });
+    return change;
+};
+
 // @description sort the elements with the provided ids following the order of the ids
 // note: the elements keep the positions that they occupy in the list of elements, so the
 // rest of elements (for example, elements of other pages) are not moved
@@ -577,35 +625,6 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
             }
         },
 
-        // @description select provided elements
-        selectElements: (elements: EditorElement[]) => {
-            const groups = new Set(elements.map(el => el.group).filter(Boolean));
-            const selectedElements = new Set(getIds(elements));
-            const hasElementsWithoutGroup = elements.some(el => !el.group);
-            // 1. select the elements using the selection area
-            editor.getElements().forEach(element => {
-                element.selected = selectedElements.has(element.id);
-            });
-            // 2. select the elements based on the groups set
-            if (groups.size > 0 || hasElementsWithoutGroup) {
-                // check if we are selecting elements in the active group
-                if (editor.page.activeGroup && groups.size === 1 && groups.has(editor.page.activeGroup)) {
-                    // nothing to do
-                }
-                // other case, reset active group and select elements in all groups
-                else {
-                    editor.page.activeGroup = null;
-                    if (groups.size > 0) {
-                        editor.getElements().forEach(element => {
-                            if (element.group && groups.has(element.group)) {
-                                element.selected = true;
-                            }
-                        });
-                    }
-                }
-            }
-        },
-
         // @description remove provided elements from editor
         removeElements: (elements: EditorElement[]) => {
             if (elements && elements.length > 0) {
@@ -629,33 +648,11 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
                 editor.elements = editor.elements.filter(element => {
                     return !elementsToRemove.has(element.id);
                 });
-                // 3. check if we have removed elements from any group and we have groups with only one element
-                const removedGroups = new Set(elements.filter(el => !!el.group).map(el => el.group as string));
-                removedGroups.forEach(group => {
-                    // 3.1. get the elements that are still on this group
-                    const elementsInGroup = editor.getElements().filter(el => el.group === group);
-                    if (elementsInGroup.length === 1) {
-                        // 3.2.1. register an update change
-                        changes.push({
-                            type: CHANGES.UPDATE,
-                            elements: elementsInGroup.map(element => ({
-                                id: element.id,
-                                prevValues: {
-                                    [FIELDS.GROUP]: group,
-                                },
-                                newValues: {
-                                    [FIELDS.GROUP]: null,
-                                },
-                            })),
-                        });
-                        // 3.2.2. remove group attribute
-                        elementsInGroup[0][FIELDS.GROUP] = null;
-                        // 3.2.3. reset active group
-                        if (editor.page.activeGroup === group) {
-                            editor.page.activeGroup = null;
-                        }
-                    }
-                });
+                // 3. remove the groups that have only one element after removing the elements
+                const groupsChange = removeSingleElementGroups(editor, getGroups(elements));
+                if (groupsChange) {
+                    changes.push(groupsChange);
+                }
                 // 4. register the order of the elements, so the removed elements are restored
                 // in their position when this change is undone
                 changes.push({
@@ -741,18 +738,24 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
         importElements: (elements: EditorElement[], dx: number | null = null, dy: number | null = null, group: string | null = null) => {
             editor.clearSelection();
             const activeGroup = editor.page?.activeGroup;
+            // new ids of the groups of the imported elements
+            // note: groups with only one imported element are not kept
             const groups = new Map<string, string>();
+            Array.from(getGroups(elements)).forEach(id => {
+                if (elements.filter(element => element.group === id).length > 1) {
+                    groups.set(id, generateRandomId());
+                }
+            });
+            // the provided group is only assigned when more than one element is imported
+            const newGroup = group && elements.length > 1 ? group : null;
             const prevPageElements = editor.getElements();
             const bounds = getElementsBoundingRectangle(elements);
             const x = typeof dx === "number" ? dx : ((-1) * editor.page.translateX + editor.width / 2) - (bounds[1][0] - bounds[0][0]) / 2;
             const y = typeof dy === "number" ? dy : ((-1) * editor.page.translateY + editor.height / 2) - (bounds[1][1] - bounds[0][1]) / 2;
             // 1. process new elements
             const newElements = elements.map(element => {
-                // 1.1. check if this element is part of a group
-                if (elements.length > 1 && !activeGroup && !!element.group && !groups.has(element.group)) {
-                    groups.set(element.group, generateRandomId());
-                }
-                // 1.2 prepare new element configuration
+                // 1.1 prepare new element configuration
+                // note: new elements are added to the active group
                 const newElement: EditorElement = {
                     ...element,
                     [FIELDS.VERSION]: 0,
@@ -763,10 +766,10 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
                     y1: element.y1 + y,
                     y2: element.y2 + y,
                     [FIELDS.SELECTED]: true,
-                    [FIELDS.GROUP]: group || activeGroup || (elements.length > 1 ? groups.get(element.group as string) : element.group) || null,
+                    [FIELDS.GROUP]: activeGroup || newGroup || groups.get(element.group as string) || null,
                     [FIELDS.NAME]: "Copy of " + (element[FIELDS.NAME] || ""),
                 };
-                // 1.3 check if this element has an onDuplicate listener defined
+                // 1.2 check if this element has an onDuplicate listener defined
                 getElementConfig(element)?.onDuplicate?.(newElement, x, y);
                 return newElement;
             });
@@ -887,22 +890,39 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
             return moveElementsOrder(editor, elements, -1, true);
         },
 
+        // @description check if the provided elements can be grouped: more than one element that are not
+        // already in the same group, and no group is being edited (groups can not be nested)
+        canGroupElements: (elements: EditorElement[]): boolean => {
+            if (editor.page.activeGroup || elements.length < 2) {
+                return false;
+            }
+            return getGroups(elements).size !== 1 || elements.some(element => !element.group);
+        },
+
         // @description group the provided elements
+        // note: all the elements of the groups of the provided elements are included in the new group
         // note: the elements of a group must be consecutive, so the elements are moved to the
         // position of the last element of the group
         groupElements: (elements: EditorElement[]) => {
+            if (!editor.canGroupElements(elements)) {
+                return;
+            }
             const groupId = generateRandomId();
+            const groups = getGroups(elements);
             const selected = new Set(getIds(elements));
             const allPageElements = editor.getElements();
-            const lastIndex = Math.max(...allPageElements.map((element, index) => selected.has(element.id) ? index : -1));
-            const groupElements = allPageElements.filter(element => selected.has(element.id));
+            const groupElements = allPageElements.filter(element => {
+                return selected.has(element.id) || (!!element.group && groups.has(element.group));
+            });
+            const groupIds = new Set(getIds(groupElements));
+            const lastElement = groupElements[groupElements.length - 1];
             // 1. calculate the new order of the elements of the page
             const newOrder: string[] = [];
-            allPageElements.forEach((element, index) => {
-                if (!selected.has(element.id)) {
+            allPageElements.forEach(element => {
+                if (!groupIds.has(element.id)) {
                     newOrder.push(element.id);
                 }
-                if (index === lastIndex) {
+                if (element === lastElement) {
                     newOrder.push(...getIds(groupElements));
                 }
             });
@@ -933,9 +953,43 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
             setElementsOrder(editor, newOrder);
         },
 
-        // @description ungroup elements
+        // @description ungroup the groups of the provided elements
+        // note: groups are always ungrouped completely, so the elements of a group stay consecutive
         ungroupElements: (elements: EditorElement[]) => {
-            editor.updateElements(elements, [FIELDS.GROUP], [null], false);
+            const groups = getGroups(elements);
+            const elementsToUpdate = editor.getElements().filter(element => {
+                return !!element.group && groups.has(element.group);
+            });
+            if (elementsToUpdate.length > 0) {
+                editor.updateElements(elementsToUpdate, [FIELDS.GROUP], [null], false);
+            }
+            if (editor.page.activeGroup && groups.has(editor.page.activeGroup)) {
+                editor.page.activeGroup = null;
+            }
+        },
+
+        // @description get the elements that are selected together with the provided element:
+        // all the elements of its group, or only the element if it is not grouped or it is in the active group
+        getGroupElements: (element: EditorElement): EditorElement[] => {
+            if (!element.group || element.group === editor.page.activeGroup) {
+                return [element];
+            }
+            return editor.getElements().filter(el => el.group === element.group);
+        },
+
+        // @description start editing the provided group: its elements can be selected individually
+        enterGroup: (group: string) => {
+            editor.clearSelection();
+            editor.page.activeGroup = group;
+        },
+
+        // @description stop editing the active group
+        // note: if an element of the group is selected, the full group is selected
+        exitGroup: () => {
+            if (editor.page.activeGroup) {
+                editor.page.activeGroup = null;
+                selectGroups(editor);
+            }
         },
 
         //
@@ -1031,34 +1085,27 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
         },
 
         // @description set selected elements by elements ids
+        // note: the active group is exited if any of the elements is not part of it
         setSelection: (elements: (EditorElement | string)[] | EditorElement | string) => {
             const selectedElements = new Set([elements].flat().map((el: any) => el.id || el));
-            const groups = new Set<string>();
             const allPageElements = editor.getElements();
+            const activeGroup = editor.page.activeGroup;
+            if (activeGroup && allPageElements.some(el => selectedElements.has(el.id) && el.group !== activeGroup)) {
+                editor.page.activeGroup = null;
+            }
             // 1. set selected elements based on the provided ids
             allPageElements.forEach(element => {
                 element.editing = false;
                 element.selected = selectedElements.has(element.id);
-                if (element.selected && !editor.page.activeGroup && element.group) {
-                    groups.add(element.group);
-                }
             });
-            // 2. select the elements based on the groups set
-            if (!editor.page.activeGroup && groups.size > 0) {
-                allPageElements.forEach(element => {
-                    if (element.group && groups.has(element.group)) {
-                        element.selected = true;
-                    }
-                });
-            }
+            // 2. select all the elements of the groups
+            selectGroups(editor);
         },
 
         // @description set selected elements using a selection area
         setSelectionArea: (selection: { x1: number; y1: number; x2: number; y2: number }) => {
-            const groups = new Set<string>();
-            const allPageElements = editor.getElements();
             // 1. select the elements using the selection area
-            allPageElements.forEach(element => {
+            editor.getElements().forEach(element => {
                 element.editing = false;
                 element.selected = false;
                 if (!element.locked) {
@@ -1067,21 +1114,12 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
                     if (x1 < selection.x2 && selection.x1 < x2) {
                         if (y1 < selection.y2 && selection.y1 < y2) {
                             element.selected = true;
-                            if (element.group && !editor.page.activeGroup) {
-                                groups.add(element.group);
-                            }
                         }
                     }
                 }
             });
-            // 2. select the elements based on the groups set
-            if (!editor.page.activeGroup && groups.size > 0) {
-                allPageElements.forEach(element => {
-                    if (element.group && groups.has(element.group)) {
-                        element.selected = true;
-                    }
-                });
-            }
+            // 2. select all the elements of the groups
+            selectGroups(editor);
         },
 
         //
