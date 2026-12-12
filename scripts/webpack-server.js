@@ -35,8 +35,8 @@ export const createServer = (rules = []) => {
             // if we have found the rule, set the headers and return the JSON data
             if (rule) {
                 // if rule is masked as secure, we need to check that the request has
-                // the authorization header
-                if (rule.secure && !request.header("Authorization")) {
+                // the access token
+                if (rule.secure && !request.header("X-Folio-Token") && !request.header("Authorization")) {
                     return response.status(403).json({});
                 }
                 // 1. set headers

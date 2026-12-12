@@ -6,7 +6,9 @@ export default [
             "Content-Type": "application/json",
         },
         response: request => {
-            if (request.header("Authorization") === "Bearer 12345") {
+            // note: the app sends the token in the X-Folio-Token header (see getRequestToken in server.ts)
+            const token = request.header("X-Folio-Token") || (request.header("Authorization") || "").replace("Bearer ", "");
+            if (token === "12345") {
                 return Promise.resolve({
                     status: 200,
                     body: {

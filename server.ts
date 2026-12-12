@@ -94,8 +94,14 @@ const isValidToken = (expected: string, token: any): boolean => {
     return a.length === b.length && timingSafeEqual(a, b);
 };
 
-// get the token of the authorization header ("Bearer <token>")
+// get the access token of the request: the app sends it in the "X-Folio-Token" header, because proxies
+// like the web preview of Google Cloud Shell or Google IAP use the authorization header for their own
+// authentication; the "Authorization: Bearer <token>" header is also accepted (for example, for scripts)
 const getRequestToken = (request: IncomingMessage): string => {
+    const folioToken = request.headers["x-folio-token"];
+    if (typeof folioToken === "string" && folioToken) {
+        return folioToken.trim();
+    }
     const header = request.headers["authorization"] || "";
     return header.startsWith("Bearer ") ? header.slice(7).trim() : "";
 };
@@ -176,8 +182,8 @@ export const createStorage = (path: string) => {
 };
 
 // handle requests to the authentication API
-// GET /auth: check that the access token of the authorization header is valid
-// note: there is no login, the access token is sent in the authorization header of every request
+// GET /auth: check that the access token of the request is valid
+// note: there is no login, the access token is sent in the headers of every request
 const handleAuth = async (request: IncomingMessage, response: ServerResponse, options: ServerOptions) => {
     if (request.method === "GET") {
         if (!isValidToken(options.token, getRequestToken(request))) {
