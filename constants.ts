@@ -1,6 +1,7 @@
 import { STICKYNOTE_COLORS } from "./lib/utils/colors.ts";
 
-export const VERSION = "15";
+// version of the format of the documents (see lib/document.ts)
+export const VERSION = 16;
 
 // default title for new boards
 export const DEFAULT_BOARD_TITLE = "Untitled board";
@@ -91,7 +92,6 @@ export const FORM_OPTIONS = {
 
 export const ELEMENTS = {
     SHAPE: "shape",
-    LINE: "line",
     ARROW: "arrow",
     IMAGE: "image",
     TEXT: "text",
@@ -321,11 +321,10 @@ export const FIELDS = {
     START_ARROWHEAD: "startArrowhead",
     END_ARROWHEAD: "endArrowhead",
     OPACITY: "opacity",
-    ORDER: "order",
     LOCKED: "locked",
     NOTE_COLOR: "noteColor",
-    NOTE_TEXT: "noteText",
     ASSET_ID: "assetId",
+    URL: "url",
     STICKER: "sticker",
     POINTS: "points",
 };
@@ -337,6 +336,9 @@ export const DEPRECATED_FIELDS = {
     FILL_OPACITY: "fillOpacity",
     STROKE_OPACITY: "strokeOpacity",
     GROUP: "group",
+    NOTE_TEXT: "noteText",
+    // the order of the elements is now their position in the list (v16)
+    ORDER: "order",
 };
 
 export const KEYS = {
@@ -383,6 +385,8 @@ export const CHANGES = {
     CREATE: "change:create",
     UPDATE: "change:update",
     REMOVE: "change:remove",
+    // the order of the elements has changed
+    ORDER: "change:order",
 };
 
 export const STATUS = {
@@ -440,7 +444,6 @@ export const STICKER_HEIGHT = 72;
 // Assets types constants
 export const ASSETS = {
     IMAGE: "image",
-    BOOKMARK: "bookmark",
 };
 
 // snaps constans
@@ -567,6 +570,8 @@ export const PREFERENCES = {
     TOOLBAR_ENABLED: "editor.toolbar.enabled",
     TOOLBAR_LOCK_TOOL_VISIBLE: "editor.toolbar.lockToolVisible",
     TOOLBAR_LOCK_TOOL_SIDE: "editor.toolbar.lockToolSide",
+    SNAP_TO_ELEMENTS: "editor.snapToElements",
+    OBJECT_DIMENSIONS: "editor.objectDimensions",
     // library
     LIBRARY_ENABLED: "library.enabled",
     LIBRARY_EXPORT_ENABLED: "library.export.enabled",
