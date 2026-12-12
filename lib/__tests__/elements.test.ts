@@ -12,6 +12,8 @@ import {
     STICKER_HEIGHT,
     SNAP_EDGE_X,
     SNAP_EDGE_Y,
+    HANDLERS,
+    GRID_SIZE,
 } from "../../constants.ts";
 import {
     createElement,
@@ -23,7 +25,9 @@ import {
     getElementMinimumSize,
     getElementsSnappingEdges,
     getElementSnappingPoints,
+    getElementBounds,
 } from "../elements.ts";
+import { getBoxCorners } from "../box.ts";
 import type { EditorElement } from "../elements.ts";
 
 // @description create a new element of the provided type, initialized with the default values
@@ -136,11 +140,9 @@ describe("getElementSize", () => {
         expect(getElementSize({ x1: 110, y1: 70, x2: 10, y2: 20 })).toEqual([100, 50, 10, 20]);
     });
 
-    it("should return the size of a rotated element without its rotation", () => {
-        // note: the points of a rotated element are the rotated corners (here a 100x50 box rotated 90 degrees)
-        const [width, height] = getElementSize({ x1: 75, y1: -25, x2: 25, y2: 75, rotation: Math.PI / 2 });
-        expect(width).toBeCloseTo(100);
-        expect(height).toBeCloseTo(50);
+    it("should not depend on the rotation of the element", () => {
+        const element = createInitializedElement(ELEMENTS.SHAPE, { x1: 0, y1: 0, x2: 100, y2: 50, rotation: 90 });
+        expect(getElementSize(element)).toEqual([100, 50, 0, 0]);
     });
 });
 
@@ -151,6 +153,88 @@ describe("getElementsBoundingRectangle", () => {
             createInitializedElement(ELEMENTS.SHAPE, { x1: 50, y1: -10, x2: 60, y2: 20 }),
         ];
         expect(getElementsBoundingRectangle(elements)).toEqual([[0, -10], [60, 30]]);
+    });
+});
+
+describe("rotated elements", () => {
+    // a 100x50 box rotated 90 degrees around its center (50, 25)
+    const createRotatedShape = () => createInitializedElement(ELEMENTS.SHAPE, { x1: 0, y1: 0, x2: 100, y2: 50, rotation: 90 });
+
+    it("should return the rectangle that contains the rotated element", () => {
+        const [[x1, y1], [x2, y2]] = getElementsBoundingRectangle([createRotatedShape()]);
+        expect([x1, y1, x2, y2].map(value => Math.round(value))).toEqual([25, -25, 75, 75]);
+    });
+
+    it("should place the handlers in the rotated box", () => {
+        const handlers = getElementConfig({ type: ELEMENTS.SHAPE })?.getHandlers?.(createRotatedShape()) || [];
+        const getHandler = (type: string) => handlers.find(handler => handler.type === type);
+        expect(getHandler(HANDLERS.CORNER_TOP_LEFT)?.x).toBeCloseTo(75);
+        expect(getHandler(HANDLERS.CORNER_TOP_LEFT)?.y).toBeCloseTo(-25);
+        expect(getHandler(HANDLERS.EDGE_TOP)?.x).toBeCloseTo(75);
+        expect(getHandler(HANDLERS.EDGE_TOP)?.y).toBeCloseTo(25);
+        expect(getHandler(HANDLERS.ROTATION)).toMatchObject({ offsetY: -30, rotation: 90 });
+        expect(handlers.every(handler => handler.rotation === 90)).toBe(true);
+    });
+
+    it("should place the handlers in the corners and edges of an element without rotation", () => {
+        const element = createInitializedElement(ELEMENTS.SHAPE, { x1: 0, y1: 0, x2: 100, y2: 50 });
+        const handlers = getElementConfig(element)?.getHandlers?.(element) || [];
+        const positions = Object.fromEntries(handlers.map(handler => [handler.type, [handler.x, handler.y]]));
+        expect(positions[HANDLERS.CORNER_BOTTOM_RIGHT]).toEqual([100, 50]);
+        expect(positions[HANDLERS.EDGE_LEFT]).toEqual([0, 25]);
+        expect(positions[HANDLERS.ROTATION]).toEqual([50, 0]);
+    });
+
+    it("should generate the bounds of the rotated element", () => {
+        expect(getElementBounds(createRotatedShape())).toHaveLength(4);
+    });
+
+    it("should generate the snapping edges from the rectangle that contains the rotated element", () => {
+        const edges = getElementsSnappingEdges([createRotatedShape()]);
+        expect(edges.filter(edge => edge.edge === SNAP_EDGE_X).map(edge => Math.round(edge.x as number))).toEqual([25, 75, 50]);
+        expect(edges.filter(edge => edge.edge === SNAP_EDGE_Y).map(edge => Math.round(edge.y as number))).toEqual([-25, 75, 25]);
+    });
+});
+
+describe("texts", () => {
+    // jsdom does not calculate the layout, so we fake the size of the elements used to measure texts
+    beforeAll(() => {
+        Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 120 });
+        Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 60 });
+    });
+
+    afterAll(() => {
+        delete (HTMLElement.prototype as any).offsetWidth;
+        delete (HTMLElement.prototype as any).offsetHeight;
+    });
+
+    it("should grow the shape to fit the text when it is resized, keeping the opposite corner", () => {
+        const element = createInitializedElement(ELEMENTS.SHAPE, { x1: 0, y1: 0, x2: 50, y2: 20, text: "Hello" });
+        getElementConfig(element)?.onResize?.(element, HANDLERS.CORNER_TOP_LEFT, { ...element }, { dx: 0, dy: 0 }, (value: number) => value);
+        expect(element).toMatchObject({ x1: -70, y1: -40, x2: 50, y2: 20 });
+    });
+
+    it("should grow the height of the shape when the text changes, keeping the top-left corner", () => {
+        const element = createInitializedElement(ELEMENTS.SHAPE, { x1: 0, y1: 0, x2: 200, y2: 20, text: "Hello", textSize: 16 });
+        getElementConfig(element)?.onUpdate?.(element, new Set(["textSize"]));
+        expect(element).toMatchObject({ x1: 0, y1: 0, x2: 200, y2: 60 });
+    });
+
+    it("should keep the top-left corner of a rotated text when its height changes", () => {
+        const element = createInitializedElement(ELEMENTS.TEXT, { x1: 0, y1: 0, x2: 200, y2: 20, text: "Hello", rotation: 90 });
+        const [prevCorner] = getBoxCorners(element);
+        getElementConfig(element)?.onUpdate?.(element, new Set(["text"]));
+        const [newCorner] = getBoxCorners(element);
+        expect(element.y2 - element.y1).toBe(Math.ceil(element.textHeight / GRID_SIZE) * GRID_SIZE);
+        expect(newCorner[0]).toBeCloseTo(prevCorner[0]);
+        expect(newCorner[1]).toBeCloseTo(prevCorner[1]);
+    });
+
+    it("should not make a text element narrower than its text", () => {
+        const element = createInitializedElement(ELEMENTS.TEXT, { x1: 0, y1: 0, x2: 50, y2: 60, text: "Hello", textWidth: 120, textHeight: 60 });
+        getElementConfig(element)?.onResize?.(element, HANDLERS.EDGE_RIGHT, { ...element }, { dx: 0, dy: 0 }, (value: number) => value);
+        expect(element.x2 - element.x1).toBe(120);
+        expect(element.x1).toBe(0);
     });
 });
 
