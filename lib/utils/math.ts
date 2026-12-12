@@ -113,23 +113,6 @@ export const getRoundedRectanglePerimeter = (width: number, height: number, radi
     return getRectanglePerimeter(width, height) - (2 * radius) + getCirclePerimeter(radius);
 };
 
-// @description get the rectangle defined by two points
-export const getRectangle = (p1: Point, p2: Point, angle: number = 0): Point[] => {
-    if (!angle || angle === 0) {
-        return [p1, [ p2[0], p1[1] ], p2, [ p1[0], p2[1] ]];
-    }
-    // calcualte the center and rotate back the points to its original position
-    const center = getCenter(p1, p2);
-    const originalPoints = rotatePoints([p1, p2], center, -angle);
-    const newPoints: Point[] = [
-        [ originalPoints[1][0], originalPoints[0][1] ],
-        [ originalPoints[0][0], originalPoints[1][1] ],
-    ];
-    // rotate the new points to generate the other rectangle vertex points
-    const [ p3, p4 ] = rotatePoints(newPoints, center, angle);
-    return [ p1, p3, p2, p4 ];
-};
-
 // Generate the minumun rectangle points that contains all points in the provided list
 export const getBoundingRectangle = (points: Point[]): Point[] => ([
     [ Math.min.apply(null, points.map(p => p[0])), Math.min.apply(null, points.map(p => p[1])) ],
@@ -258,14 +241,14 @@ export const rotateLines = (lines: Segment[], center: Point, angle: number): Seg
     });
 };
 
-// Snap angle to 15 degree increments
-export const snapAngle = (angle = 0, snapIncrement = Math.PI / 12) => {
+// @description snap an angle in degrees to the provided increment (default: 15 degrees)
+export const snapAngle = (angle: number = 0, snapIncrement: number = 15): number => {
     return Math.round(angle / snapIncrement) * snapIncrement;
 };
 
-// Clamp angle between 0 and 2*PI
-export const clampAngle = (angle = 0) => {
-    return ((angle % TWO_PI) + TWO_PI) % TWO_PI;
+// @description normalize an angle in degrees between 0 and 360
+export const normalizeAngle = (angle: number = 0): number => {
+    return ((angle % 360) + 360) % 360;
 };
 
 // @description convert radians to degrees

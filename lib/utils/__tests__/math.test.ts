@@ -3,6 +3,10 @@ import {
     getBoundingRectangle,
     simplifyPath,
     getPointDistanceToLine,
+    snapAngle,
+    normalizeAngle,
+    rotatePoints,
+    convertDegreesToRadians,
 } from "../math.ts";
 import type { Point } from "../math.ts";
 
@@ -66,5 +70,27 @@ describe("getPointDistanceToLine", () => {
         const distance = getPointDistanceToLine([1, 4], [[2, 3], [5, 6]]);
 
         expect(distance).toEqual(expect.closeTo(1.41421, 5));
+    });
+});
+
+describe("angles", () => {
+    it("should snap an angle in degrees to increments of 15 degrees", () => {
+        expect(snapAngle(7)).toBe(0);
+        expect(snapAngle(8)).toBe(15);
+        expect(snapAngle(44)).toBe(45);
+        expect(snapAngle(44, 10)).toBe(40);
+    });
+
+    it("should normalize an angle in degrees between 0 and 360", () => {
+        expect(normalizeAngle(0)).toBe(0);
+        expect(normalizeAngle(360)).toBe(0);
+        expect(normalizeAngle(370)).toBe(10);
+        expect(normalizeAngle(-90)).toBe(270);
+    });
+
+    it("should rotate points clockwise in the coordinates of the screen", () => {
+        const [point] = rotatePoints([[10, 0]], [0, 0], convertDegreesToRadians(90));
+        expect(point[0]).toBeCloseTo(0);
+        expect(point[1]).toBeCloseTo(10);
     });
 });
