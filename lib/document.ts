@@ -284,6 +284,30 @@ export const normalizeElement = (element: any, pageId: string): any => {
 // @description convert a saved document to the state used by the editor
 // all fields are optional: a page is created if the document has no pages, and missing values
 // of the elements are filled with the default values
+// @description fix the groups of the elements: the elements of a group are moved next to the last
+// element of the group, and groups with only one element are removed
+// note: groups are defined by page, so a group id used in two pages are two different groups
+export const normalizeGroups = (elements: any[]): any[] => {
+    const getKey = (element: any) => element.page + ":" + element.group;
+    const groups = new Map<string, any[]>();
+    elements.forEach(element => {
+        if (element.group) {
+            if (!groups.has(getKey(element))) {
+                groups.set(getKey(element), []);
+            }
+            groups.get(getKey(element))?.push(element);
+        }
+    });
+    return elements.flatMap(element => {
+        const elementsInGroup = element.group ? groups.get(getKey(element)) || [] : [];
+        if (elementsInGroup.length < 2) {
+            element.group = null;
+            return [element];
+        }
+        return elementsInGroup[elementsInGroup.length - 1] === element ? elementsInGroup : [];
+    });
+};
+
 export const normalizeDocument = (data: FolioDocument = {}): any => {
     const pages = (data?.pages || []).filter(page => !!page?.id).map(page => ({
         id: page.id,
@@ -302,7 +326,7 @@ export const normalizeDocument = (data: FolioDocument = {}): any => {
     return {
         version: VERSION,
         pages: pages,
-        elements: elements.filter(Boolean),
+        elements: normalizeGroups(elements.filter(Boolean)),
         assets: data?.assets || {},
         background: data?.background || BACKGROUND_COLORS.gray,
         grid: !!data?.grid,
