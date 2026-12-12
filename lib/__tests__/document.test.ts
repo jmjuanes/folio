@@ -79,6 +79,30 @@ describe("normalizeDocument", () => {
         expect(element.y2).toBe(50);
     });
 
+    it("should start the box of the elements in the top-left corner", () => {
+        const state = normalizeDocument({
+            elements: [{ id: "a", type: "shape", x1: 100, y1: 50, x2: 0, y2: 0 }],
+        });
+        expect(state.elements[0]).toMatchObject({ x1: 0, y1: 0, x2: 100, y2: 50 });
+    });
+
+    it("should keep the start and end points of the arrows", () => {
+        const state = normalizeDocument({
+            elements: [{ id: "a", type: "arrow", x1: 100, y1: 50, x2: 0, y2: 0 }],
+        });
+        expect(state.elements[0]).toMatchObject({ x1: 100, y1: 50, x2: 0, y2: 0 });
+    });
+
+    it("should normalize the rotation between 0 and 360 degrees", () => {
+        const state = normalizeDocument({
+            elements: [
+                { id: "a", type: "shape", x1: 0, y1: 0, x2: 10, y2: 10, rotation: -90 },
+                { id: "b", type: "shape", x1: 0, y1: 0, x2: 10, y2: 10, rotation: 450 },
+            ],
+        });
+        expect(state.elements.map((el: any) => el.rotation)).toEqual([270, 90]);
+    });
+
     it("should keep the values of the saved elements", () => {
         const state = normalizeDocument({
             elements: [{ id: "a", type: "shape", x1: 0, y1: 0, x2: 10, y2: 10, fillColor: "#ff0000", locked: true, name: "Box" }],

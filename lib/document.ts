@@ -16,12 +16,13 @@ import {
     TEXT_BOX_MIN_WIDTH,
 } from "../constants.ts";
 import { BACKGROUND_COLORS } from "./utils/colors.ts";
-import { measureText } from "./utils/math.ts";
+import { measureText, normalizeAngle } from "./utils/math.ts";
 import {
     createElement,
     generateElementId,
     getElementConfig,
     getElementDisplayName,
+    getElementNormalizedPosition,
 } from "./elements.ts";
 
 // format of the documents saved by folio. It is shared by all the document types (boards, presentations...)
@@ -46,6 +47,7 @@ export type BaseElement = {
     y1: number;
     x2?: number;
     y2?: number;
+    // rotation in degrees (clockwise) around the center of the element
     rotation?: number;
     opacity?: number;
     locked?: boolean;
@@ -263,6 +265,14 @@ export const normalizeElement = (element: any, pageId: string): any => {
     normalizeElementText(newElement, element);
     newElement.x2 = newElement.x2 ?? newElement.x1;
     newElement.y2 = newElement.y2 ?? newElement.y1;
+    // the box of the element must start in the top-left corner (except in arrows, where x1,y1 is the
+    // start point and x2,y2 the end point), and the rotation is an angle in degrees between 0 and 360
+    if (newElement.type !== ELEMENTS.ARROW) {
+        Object.assign(newElement, getElementNormalizedPosition(newElement));
+    }
+    if (typeof newElement.rotation === "number") {
+        newElement.rotation = normalizeAngle(newElement.rotation);
+    }
     // drawings that have not been resized have the same size than the element
     if (newElement.type === ELEMENTS.DRAW) {
         newElement.drawWidth = newElement.drawWidth || Math.abs(newElement.x2 - newElement.x1);
