@@ -62,9 +62,7 @@ export class SelectIdleState extends ToolState {
         }
         // handle escape key for 
         else if (event.key === KEYS.ESCAPE) {
-            if (this.editor.page.activeGroup) {
-                this.editor.page.activeGroup = null;
-            }
+            this.editor.exitGroup();
             event.nativeEvent.preventDefault();
             this.editor.clearSelection();
             return true;
@@ -123,11 +121,10 @@ export class SelectIdleState extends ToolState {
             const elementId = (event.nativeEvent?.target as HTMLElement)?.dataset?.element;
             if (elementId) {
                 const element = this.editor.getElement(elementId);
-                // Check for entering in group edition mode
-                if (!this.editor.page.activeGroup && element.group) {
-                    this.editor.page.activeGroup = element.group;
-                    this.editor.clearSelection();
-                    element.selected = true; // Mark this element as selected
+                // enter the group of the element, and select only this element
+                if (element?.group && element.group !== this.editor.page.activeGroup) {
+                    this.editor.enterGroup(element.group);
+                    element.selected = true;
                 }
                 else if (element && !element.locked) {
                     this.activeElement = element;

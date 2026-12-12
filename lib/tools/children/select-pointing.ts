@@ -21,12 +21,9 @@ export class SelectPointingState extends ToolState {
         if (elementId) {
             const element = this.editor.getElement(elementId);
             const elementPrevSelected = !!element?.selected;
-            // check to reset active group
+            // exit the active group if the pointed element is not part of it
             if (this.editor.page.activeGroup && element.group !== this.editor.page.activeGroup) {
-                this.editor.getElements().forEach((el: any) => {
-                    el.selected = el.group === this.editor.page.activeGroup || el.selected;
-                });
-                this.editor.page.activeGroup = null;
+                this.editor.exitGroup();
             }
             const inCurrentSelection = this.editor.getSelection().some((el: any) => {
                 return el.id === element.id;
@@ -34,12 +31,10 @@ export class SelectPointingState extends ToolState {
             if (!inCurrentSelection && !event.shiftKey) {
                 this.editor.clearSelection();
             }
-            element.selected = true;
-            if (!this.editor.page.activeGroup && element.group) {
-                this.editor.getElements().forEach((el: any) => {
-                    el.selected = el.selected || (el.group && el.group === element.group);
-                });
-            }
+            // select the element and all the elements of its group
+            this.editor.getGroupElements(element).forEach((el: any) => {
+                el.selected = true;
+            });
             this.editor.update();
             return this.parent?.transition("dragging", {
                 event: event,
