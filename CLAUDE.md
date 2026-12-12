@@ -91,11 +91,21 @@ Profiles are also imported by `webpack.config.js` with the native TypeScript sup
 - `components/ui/`: generic UI components (button, dropdown, dialog...).
 - `scripts/`: build helpers, and the mock of the server api used by the dev server (`scripts/__stubs/`, served by `scripts/webpack-server.js` in `/_api`).
 
+### Document format
+
+All document types (boards now, presentations later) share the same format, defined in `lib/document.ts` (`FolioDocument`, version `VERSION` in `constants.ts`): `{ version, pages, elements, assets, background, grid }`.
+
+- The saved format is minimal and can be written by hand (or by an AI): ids, pages, the page of the elements and most fields are optional. `normalizeDocument()` converts a saved document to the state of the editor (fills default values, measures texts without size, assigns the order from the position in the list), and `serializeDocument()` converts the state back (removes ui state like `selected`, neutral values like `rotation: 0`, and sorts the elements by page and order). `editor.toJSON()` and `getEditorStateFromInitialData()` use them.
+- The order of the elements is their position in the list, also in the editor (`editor.elements`): there is no `order` field. Reordering changes are saved in the history as `CHANGES.ORDER` entries (ids of the page before and after), and an entry can contain several changes (for example, removing elements restores their position with an order change).
+- The name, the dates and other metadata of the document live in the metadata of the storage, not in the document. `.folio` files include the `title` next to the document (`lib/json.ts`).
+- Editor settings that are not part of the document (`snapToElements`, `objectDimensions`) are user preferences (`PREFERENCES` in `constants.ts`), available in the editor as `editor.preferences`.
+- Documents saved with older versions are migrated with `migrate()` (`lib/migrate.ts`) when they are opened or imported. Add a new case there when the format changes.
+
 ### Server
 
 `server.ts` is the Folio Studio server, in one single file with **zero dependencies** (only `node:*` modules), executed directly with `node server.ts` (native TypeScript, strip-only mode: no enums or other non-erasable syntax).
 
 - Authentication: one access token (`--token` or `FOLIO_TOKEN`; a random one is generated and printed if not provided). There is no login: the token is sent in the `Authorization: Bearer <token>` header of every request (like the API mode of Jupyter Server). `GET /auth` only checks that the token is valid (used by the client to connect and to resume the session), and the storage API requires that header. `GET /status` is public (health check). The `http` client saves the token in `localStorage` to resume the session.
-- Storage: `/storage` API (`GET /`, `POST /`, `GET|PATCH|DELETE /:id`), saved in a SQLite database using the built-in `node:sqlite` module (`--database` or `FOLIO_DATABASE`, default `data/folio.db`; `:memory:` for an in-memory database), in a `documents` table with `id`, `value` and `metadata` (JSON text) columns. `PATCH` merges and creates the document if it does not exist (like the local client).
+- Storage: `/storage` API (`GET /`, `POST /`, `GET|PATCH|DELETE /:id`), saved in a SQLite database using the built-in `node:sqlite` module (`--database` or `FOLIO_DATABASE`, default `data/folio.db`; `:memory:` for an in-memory database), in a `documents` table with `id`, `value` and `metadata` (JSON text) columns. `PATCH` replaces the value (it always contains the full document), merges the metadata, and creates the document if it does not exist (like the local client).
 - It does not serve the static files of the app: nginx serves `www/` and forwards `/_api/*` to the server (so the app uses `/_api/auth` and `/_api/storage`).
 - The webpack dev server does not run `server.ts`: it uses the mock of `scripts/__stubs/` (static responses, the access token is `12345`). Keep the mock in sync with the routes of the server.

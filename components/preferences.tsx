@@ -24,6 +24,23 @@ export const PreferencesContent = (props: PreferencesContentProps): JSX.Element 
         const disabledFields = new Set(props.disabledFields || []);
         const allPreferencesGroups = [
             {
+                title: "Editor",
+                fields: {
+                    [PREFERENCES.SNAP_TO_ELEMENTS]: {
+                        type: FORM_OPTIONS.CHECKBOX,
+                        disabled: disabledFields.has(PREFERENCES.SNAP_TO_ELEMENTS),
+                        title: "Snap to Elements",
+                        helper: "Show guides to easily align elements.",
+                    },
+                    [PREFERENCES.OBJECT_DIMENSIONS]: {
+                        type: FORM_OPTIONS.CHECKBOX,
+                        disabled: disabledFields.has(PREFERENCES.OBJECT_DIMENSIONS),
+                        title: "Show Object Dimensions",
+                        helper: "Show dimensions of selection.",
+                    },
+                },
+            },
+            {
                 title: "Minimap",
                 fields: {
                     [PREFERENCES.MINIMAP_ENABLED]: {

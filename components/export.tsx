@@ -10,7 +10,7 @@ import {
     exportToDataURL,
     exportToFile,
     exportToClipboard,
-} from "../lib/export.js";
+} from "../lib/export.ts";
 import { Button } from "./ui/button.tsx";
 import { Centered } from "./ui/centered.tsx";
 import { Dialog } from "./ui/dialog.tsx";
@@ -31,7 +31,7 @@ export const ExportContent = (): JSX.Element => {
     const editor = useEditor();
     const { close } = useSurface();
     const elements = editor.getElements();
-    const [previewImage, setPreviewImage] = useState(null);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
     const [options, setOptions] = useState({
         includeBackground: true,
         onlySelectedElements: elements.every((el: any) => el.selected),

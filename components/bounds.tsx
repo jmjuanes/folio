@@ -8,7 +8,7 @@ import {
 import {
     getElementsBoundingRectangle,
     getElementBounds,
-} from "../lib/elements.js";
+} from "../lib/elements.ts";
 import { useEditor } from "../contexts/editor.tsx";
 import { SvgContainer } from "./svg.tsx";
 import { getRectanglePath } from "../lib/utils/paths.js";

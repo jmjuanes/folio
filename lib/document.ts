@@ -1,0 +1,359 @@
+import { uid } from "uid/secure";
+import {
+    VERSION,
+    ELEMENTS,
+    FIELDS,
+    FONT_FACES,
+    GRID_SIZE,
+    NOTE_MIN_WIDTH,
+    NOTE_MIN_HEIGHT,
+    STICKER_WIDTH,
+    STICKER_HEIGHT,
+    BOOKMARK_WIDTH,
+    BOOKMARK_HEIGHT,
+    SHAPE_MIN_WIDTH,
+    SHAPE_MIN_HEIGHT,
+    TEXT_BOX_MIN_WIDTH,
+} from "../constants.ts";
+import { BACKGROUND_COLORS } from "./utils/colors.ts";
+import { measureText } from "./utils/math.ts";
+import {
+    createElement,
+    generateElementId,
+    getElementConfig,
+    getElementDisplayName,
+} from "./elements.ts";
+
+// format of the documents saved by folio. It is shared by all the document types (boards, presentations...)
+// the saved format is minimal: optional fields are filled with the default values when the document
+// is loaded (normalizeDocument), and ui state and neutral values are removed when it is saved (serializeDocument)
+
+export type FontKey = "draw" | "sans" | "serif" | "mono";
+
+export type Point = {
+    x: number;
+    y: number;
+};
+
+export type BaseElement = {
+    // generated if not provided
+    id?: string;
+    // page of the element, the first page if not provided
+    page?: string;
+    // name displayed in the layers panel, the name of the element type if not provided
+    name?: string;
+    x1: number;
+    y1: number;
+    x2?: number;
+    y2?: number;
+    rotation?: number;
+    opacity?: number;
+    locked?: boolean;
+    group?: string | null;
+};
+
+export type TextStyle = {
+    text?: string;
+    textColor?: string;
+    textFont?: FontKey | string;
+    textSize?: number;
+    textAlign?: "left" | "center" | "right" | "justify";
+    // size of the text, measured when not provided
+    textWidth?: number;
+    textHeight?: number;
+};
+
+export type StrokeStyle = {
+    strokeColor?: string;
+    strokeWidth?: number;
+    strokeStyle?: "none" | "solid" | "dashed" | "dotted";
+};
+
+export type ShapeElement = BaseElement & TextStyle & StrokeStyle & {
+    type: "shape";
+    shape?: "rectangle" | "ellipse" | "diamond" | "triangle";
+    fillColor?: string;
+    fillStyle?: "none" | "hatch" | "transparent" | "solid";
+    textVerticalAlign?: "top" | "middle" | "bottom";
+};
+
+export type ArrowElement = BaseElement & StrokeStyle & {
+    type: "arrow";
+    x2: number;
+    y2: number;
+    arrowShape?: "line" | "connector";
+    startArrowhead?: "none" | "arrow" | "triangle" | "square" | "circle" | "segment";
+    endArrowhead?: "none" | "arrow" | "triangle" | "square" | "circle" | "segment";
+    // control point of curved arrows
+    xCenter?: number | null;
+    yCenter?: number | null;
+};
+
+export type TextElement = BaseElement & TextStyle & {
+    type: "text";
+};
+
+export type DrawElement = BaseElement & StrokeStyle & {
+    type: "draw";
+    // points relative to (x1, y1)
+    points: Point[];
+    // original size of the drawing, used to scale the points when the element is resized
+    drawWidth?: number;
+    drawHeight?: number;
+};
+
+export type ImageElement = BaseElement & {
+    type: "image";
+    x2: number;
+    y2: number;
+    assetId: string;
+};
+
+export type NoteElement = BaseElement & {
+    type: "note";
+    text?: string;
+    noteColor?: string;
+};
+
+export type BookmarkElement = BaseElement & {
+    type: "bookmark";
+    url: string;
+};
+
+export type StickerElement = BaseElement & {
+    type: "sticker";
+    sticker?: string;
+};
+
+export type Element = ShapeElement | ArrowElement | TextElement | DrawElement | ImageElement | NoteElement | BookmarkElement | StickerElement;
+
+export type Page = {
+    id: string;
+    title?: string;
+    readonly?: boolean;
+};
+
+export type Asset = {
+    type: "image";
+    // data url of the image
+    src: string;
+};
+
+export type FolioDocument = {
+    version?: number;
+    pages?: Page[];
+    elements?: Element[];
+    assets?: Record<string, Asset>;
+    background?: string;
+    grid?: boolean;
+};
+
+// fields that only exist while the document is open in the editor
+const EDITOR_FIELDS = ["selected", "editing", "creating", "erased", "version", "order"];
+
+// values that are removed when the document is saved, as they are the default value of the field
+// note: design values (colors, fonts, sizes...) are always saved, so changing a default value
+// will never change the appearance of existing documents
+const NEUTRAL_VALUES: Record<string, any> = {
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    group: null,
+    xCenter: null,
+    yCenter: null,
+    text: "",
+};
+
+// map between the font keys of the saved format and the font faces used by the editor
+const FONT_KEYS: Record<string, string> = {
+    draw: FONT_FACES.DRAW,
+    sans: FONT_FACES.SANS,
+    serif: FONT_FACES.SERIF,
+    mono: FONT_FACES.MONO,
+};
+
+// get the font face of the provided font key (font faces are also accepted)
+export const getFontFace = (font?: string): string | undefined => {
+    return (font && FONT_KEYS[font]) || font;
+};
+
+// get the font key of the provided font face
+export const getFontKey = (font?: string): string | undefined => {
+    return Object.keys(FONT_KEYS).find(key => FONT_KEYS[key] === font) || font;
+};
+
+const generatePageId = (): string => uid(20);
+
+// fill the size of the element when it can be calculated
+const normalizeElementSize = (element: any): void => {
+    const x1 = element.x1;
+    const y1 = element.y1;
+    if (element.type === ELEMENTS.NOTE) {
+        element.x2 = element.x2 ?? x1 + NOTE_MIN_WIDTH;
+        element.y2 = element.y2 ?? y1 + NOTE_MIN_HEIGHT;
+    }
+    else if (element.type === ELEMENTS.STICKER) {
+        element.x2 = element.x2 ?? x1 + STICKER_WIDTH;
+        element.y2 = element.y2 ?? y1 + STICKER_HEIGHT;
+    }
+    else if (element.type === ELEMENTS.BOOKMARK) {
+        element.x2 = element.x2 ?? x1 + BOOKMARK_WIDTH;
+        element.y2 = element.y2 ?? y1 + BOOKMARK_HEIGHT;
+    }
+    else if (element.type === ELEMENTS.SHAPE) {
+        element.x2 = element.x2 ?? x1 + SHAPE_MIN_WIDTH;
+        element.y2 = element.y2 ?? y1 + SHAPE_MIN_HEIGHT;
+    }
+    else if (element.type === ELEMENTS.DRAW) {
+        const points = element.points || [];
+        element.x2 = element.x2 ?? x1 + Math.max(0, ...points.map((point: Point) => point.x));
+        element.y2 = element.y2 ?? y1 + Math.max(0, ...points.map((point: Point) => point.y));
+    }
+};
+
+// measure the text of the element if its size is not provided in the saved element
+// note: the size is saved with the document, so texts are only measured the first time, as the
+// fonts of the editor could not be loaded yet when the document is opened
+const normalizeElementText = (element: any, savedElement: any): void => {
+    if (element.type !== ELEMENTS.TEXT && element.type !== ELEMENTS.SHAPE) {
+        return;
+    }
+    if (typeof savedElement.textWidth !== "number" || typeof savedElement.textHeight !== "number") {
+        const maxWidth = typeof savedElement.x2 === "number" ? Math.abs(savedElement.x2 - element.x1) : TEXT_BOX_MIN_WIDTH;
+        const [textWidth, textHeight] = measureText(element.text || " ", element.textSize, element.textFont, maxWidth + "px");
+        element.textWidth = element.text ? textWidth : GRID_SIZE;
+        element.textHeight = element.text ? textHeight : GRID_SIZE;
+    }
+    // text elements grow with their content
+    if (element.type === ELEMENTS.TEXT) {
+        element.x2 = element.x2 ?? element.x1 + Math.max(GRID_SIZE, Math.ceil(element.textWidth));
+        element.y2 = element.y2 ?? element.y1 + Math.max(GRID_SIZE, Math.ceil(element.textHeight / GRID_SIZE) * GRID_SIZE);
+    }
+};
+
+// @description convert an element of a saved document to an element of the editor
+// it returns null if the type of the element is not valid
+export const normalizeElement = (element: any, pageId: string): any => {
+    const config = getElementConfig(element || {});
+    if (!config) {
+        return null;
+    }
+    const values = { ...element };
+    if (values.textFont) {
+        values.textFont = getFontFace(values.textFont);
+    }
+    const newElement = {
+        ...createElement(element.type),
+        ...(config.initialize?.(values) || {}),
+        ...values,
+        // note: createElement initializes the position to 0, but the size is calculated if it is not provided
+        x1: element.x1 ?? 0,
+        y1: element.y1 ?? 0,
+        x2: element.x2,
+        y2: element.y2,
+        id: element.id || generateElementId(),
+        page: element.page || pageId,
+        name: element.name || getElementDisplayName(element),
+        selected: false,
+        editing: false,
+        creating: false,
+        version: 0,
+    };
+    normalizeElementSize(newElement);
+    normalizeElementText(newElement, element);
+    newElement.x2 = newElement.x2 ?? newElement.x1;
+    newElement.y2 = newElement.y2 ?? newElement.y1;
+    // drawings that have not been resized have the same size than the element
+    if (newElement.type === ELEMENTS.DRAW) {
+        newElement.drawWidth = newElement.drawWidth || Math.abs(newElement.x2 - newElement.x1);
+        newElement.drawHeight = newElement.drawHeight || Math.abs(newElement.y2 - newElement.y1);
+    }
+    return newElement;
+};
+
+// @description convert a saved document to the state used by the editor
+// all fields are optional: a page is created if the document has no pages, and missing values
+// of the elements are filled with the default values
+export const normalizeDocument = (data: FolioDocument = {}): any => {
+    const pages = (data?.pages || []).filter(page => !!page?.id).map(page => ({
+        id: page.id,
+        title: page.title,
+        readonly: !!page.readonly,
+    }));
+    if (pages.length === 0) {
+        pages.push({ id: generatePageId(), title: "Page 1", readonly: false });
+    }
+    // note: the order of the elements is their position in the list
+    const pagesIds = new Set(pages.map(page => page.id));
+    const elements = (data?.elements || []).map((element: any) => {
+        const pageId = pagesIds.has(element?.page) ? element.page : pages[0].id;
+        return normalizeElement({ ...element, page: pageId }, pageId);
+    });
+    return {
+        version: VERSION,
+        pages: pages,
+        elements: elements.filter(Boolean),
+        assets: data?.assets || {},
+        background: data?.background || BACKGROUND_COLORS.gray,
+        grid: !!data?.grid,
+    };
+};
+
+// @description convert an element of the editor to the saved format
+export const serializeElement = (element: any): Element => {
+    const newElement = { ...element };
+    EDITOR_FIELDS.forEach(field => {
+        delete newElement[field];
+    });
+    Object.keys(NEUTRAL_VALUES).forEach(field => {
+        if (newElement[field] === NEUTRAL_VALUES[field] || typeof newElement[field] === "undefined") {
+            delete newElement[field];
+        }
+    });
+    if (newElement.name === getElementDisplayName(element)) {
+        delete newElement.name;
+    }
+    if (newElement.textFont) {
+        newElement.textFont = getFontKey(newElement.textFont);
+    }
+    // the size of an empty text is not needed
+    if (!newElement.text) {
+        delete newElement.textWidth;
+        delete newElement.textHeight;
+    }
+    // drawings that have not been resized do not need the original size
+    if (newElement.type === ELEMENTS.DRAW) {
+        if (newElement.drawWidth === Math.abs(newElement.x2 - newElement.x1) && newElement.drawHeight === Math.abs(newElement.y2 - newElement.y1)) {
+            delete newElement.drawWidth;
+            delete newElement.drawHeight;
+        }
+    }
+    return newElement;
+};
+
+// @description convert the state of the editor to the saved format
+// elements are grouped by page, keeping their order in the list
+export const serializeDocument = (state: any): FolioDocument => {
+    const pages = (state?.pages || []).map((page: any) => {
+        return page.readonly ? { id: page.id, title: page.title, readonly: true } : { id: page.id, title: page.title };
+    });
+    const elements = pages.flatMap((page: Page) => {
+        return (state?.elements || [])
+            .filter((element: any) => element.page === page.id);
+    });
+    // only the assets used by the elements are saved
+    const assets: Record<string, Asset> = {};
+    elements.forEach((element: any) => {
+        if (element.assetId && state?.assets?.[element.assetId]) {
+            assets[element.assetId] = state.assets[element.assetId];
+        }
+    });
+    return {
+        version: VERSION,
+        pages: pages,
+        elements: elements.map(serializeElement),
+        assets: assets,
+        background: state?.background || BACKGROUND_COLORS.gray,
+        grid: !!state?.grid,
+    };
+};

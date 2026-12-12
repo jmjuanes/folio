@@ -1,7 +1,7 @@
 import React from "react";
 import { useAssets } from "../../contexts/assets.jsx";
 import { convertRadiansToDegrees, getCenter } from "../../lib/utils/math.ts";
-import { getElementSize } from "../../lib/elements.js";
+import { getElementSize } from "../../lib/elements.ts";
 
 export type ImageElementProps = {
     id: string;
@@ -21,7 +21,7 @@ export const ImageElement = (props: ImageElementProps): React.JSX.Element => {
     const [ cx, cy ] = getCenter([ props.x1, props.y1 ], [ props.x2, props.y2 ]);
     const rotation = convertRadiansToDegrees(props.rotation || 0);
     const assets = useAssets() as any;
-    const dataUrl = assets[props.assetId]?.data?.src || "";
+    const dataUrl = assets[props.assetId]?.src || "";
 
     return (
         <g transform={`translate(${x},${y}) rotate(${rotation}, ${cx - x}, ${cy - y})`} opacity={props.opacity}>

@@ -10,7 +10,7 @@ import {
 } from "../constants.ts";
 import { Island } from "./ui/island.tsx";
 import { useEditor } from "../contexts/editor.tsx";
-import { getElementsBoundingRectangle, getElementSize } from "../lib/elements.js";
+import { getElementsBoundingRectangle, getElementSize } from "../lib/elements.ts";
 import { convertRadiansToDegrees } from "../lib/utils/math.ts";
 
 // extracted minimap generation to a separated hook

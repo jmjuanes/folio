@@ -203,8 +203,11 @@ export type EditorOverrides = {
 export type EditorProps = {
     components?: any;
     data?: any;
+    // name of the document (it is not saved in the document)
+    title?: string;
     library?: any;
     preferences?: any;
+    onPreferencesChange?: (changedPreferences: any) => void;
     tools?: any[];
     overrides?: EditorOverrides | null,
     onChange?: (data: any) => void;
@@ -214,7 +217,7 @@ export type EditorProps = {
 // @description Public editor
 export const Editor = (props: EditorProps): JSX.Element => {
     return (
-        <PreferencesProvider preferences={props.preferences}>
+        <PreferencesProvider preferences={props.preferences} onChange={props.onPreferencesChange}>
             <EditorComponentsProvider components={props.components}>
                 <LibraryProvider data={props.library} onChange={props.onLibraryChange}>
                     <EditorProvider {...props}>

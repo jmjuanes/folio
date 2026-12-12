@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useEffect } from "react";
 import { useState, useCallback } from "react";
 import { VERSION } from "../../constants.ts";
-import { migrate } from "../../lib/migrate.js";
+import { migrate } from "../../lib/migrate.ts";
 import { Loading } from "../loading.jsx";
 import { Editor } from "../editor.tsx";
 import { Preferences, PreferencesContent } from "../preferences.tsx";
@@ -63,13 +63,21 @@ export const Board = (props: BoardProps): JSX.Element => {
     const id = props.id;
     const storage = useStorage();
     const [error, setError] = useState(null);
-    // const currentTitle = useRef<string>("Untitled");
-    // const initialDocument = useRef<any>(null);
+    const name = storage.documents.find(entry => entry.id === id)?.metadata?.name || "Untitled";
 
     // generate components overrides
     const componentsOverrides = useMemo(() => {
         return {
-            Title: Title,
+            Title: () => (
+                <Title
+                    title={name}
+                    onChange={(newName: string) => {
+                        if (storage.ready && id) {
+                            storage.updateMetadata(id, { name: newName });
+                        }
+                    }}
+                />
+            ),
             Menu: () => (
                 <Menu>
                     <BoardMenuContent />
@@ -88,7 +96,7 @@ export const Board = (props: BoardProps): JSX.Element => {
                 </Preferences>
             ),
         };
-    }, [storage, storage.ready, id]);
+    }, [storage, storage.ready, id, name]);
 
     // merge user preferences with pre-defined preferences of the application
     // const mergedPreferences = useMemo(() => {
@@ -123,6 +131,13 @@ export const Board = (props: BoardProps): JSX.Element => {
         return Promise.resolve({});
     }, [storage, storage.ready, id, setError]);
 
+    // preferences changed from the editor (for example, with the snap to elements shortcut)
+    const handlePreferencesChange = useCallback((changedPreferences: any) => {
+        if (storage.ready) {
+            storage.updatePreferences(changedPreferences);
+        }
+    }, [storage, storage.ready]);
+
     // when the data in the editor changes, run store.updateData
     const handleDataChange = useCallback((data: any) => {
         if (storage.ready && id) {
@@ -155,10 +170,12 @@ export const Board = (props: BoardProps): JSX.Element => {
     return (
         <Editor
             key={`board:${id}`}
+            title={name}
             data={handleDataLoad}
             onChange={handleDataChange}
             components={componentsOverrides}
             preferences={storage.preferences || {}}
+            onPreferencesChange={handlePreferencesChange}
         />
     );
 };

@@ -10,7 +10,7 @@ import {
 } from "../lib/handlers.ts";
 import { useEditor } from "../contexts/editor.tsx";
 import { SvgContainer } from "./svg.tsx";
-import { getElementConfig } from "../lib/elements.js";
+import { getElementConfig } from "../lib/elements.ts";
 import { convertRadiansToDegrees } from "../lib/utils/math.ts";
 
 export type HandlerPosition = {
@@ -115,7 +115,7 @@ export const Handlers = (props: HandlersProps): React.JSX.Element => {
     const handlers: any[] = [];
     if (selectedElements.length === 1 && !selectedElements[0].locked && !selectedElements[0].editing) {
         const config = getElementConfig(selectedElements[0]);
-        if (typeof config.getHandlers === "function") {
+        if (typeof config?.getHandlers === "function") {
             (config.getHandlers(selectedElements[0]) || []).forEach((handler: any) => {
                 handlers.push(handler);
             });

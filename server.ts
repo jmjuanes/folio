@@ -160,12 +160,12 @@ export const createStorage = (path: string) => {
             }
             insertStatement.run(id, JSON.stringify(value || {}), JSON.stringify(metadata || {}));
         },
-        // note: like the local client, the value and the metadata are merged with the previous ones,
-        // and the document is created if it does not exist (for example, the preferences)
+        // note: like the local client, the value is replaced (it always contains the full document), the metadata
+        // is merged with the previous one, and the document is created if it does not exist (for example, the preferences)
         // note: queries are synchronous, so no other request can modify the document between the read and the write
         update: (id: string, value: any, metadata: any) => {
             const row: any = getStatement.get(checkId(id));
-            const newValue = Object.assign(parseJson(row?.value), value || {});
+            const newValue = value || parseJson(row?.value);
             const newMetadata = Object.assign(parseJson(row?.metadata), metadata || {});
             upsertStatement.run(id, JSON.stringify(newValue), JSON.stringify(newMetadata));
         },

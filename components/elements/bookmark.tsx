@@ -1,23 +1,40 @@
 import React from "react";
-import {ImageIcon, renderIcon} from "mochicons/react";
-import {TRANSPARENT, NONE, BOOKMARK_WIDTH, BOOKMARK_OFFSET} from "../../constants.ts";
-import {useAssets} from "../../contexts/assets.jsx";
-import {copyTextToClipboard} from "../../lib/utils/clipboard.js";
-import {stopEventPropagation} from "../../lib/utils/events.js";
+import { ImageIcon, renderIcon } from "mochicons/react";
+import { TRANSPARENT, NONE, BOOKMARK_WIDTH, BOOKMARK_OFFSET } from "../../constants.ts";
+import { copyTextToClipboard } from "../../lib/utils/clipboard.js";
+import { stopEventPropagation } from "../../lib/utils/events.js";
 
-// @private bookmark action button
-const BookmarkActionButton = props => (
+export type BookmarkElementProps = {
+    id: string;
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    // url of the bookmark
+    url?: string;
+    opacity?: number;
+    selected?: boolean;
+    onPointerDown?: (event: React.PointerEvent<SVGRectElement>) => void;
+};
+
+type BookmarkActionButtonProps = {
+    icon: string;
+    onPointerDown?: () => void;
+};
+
+// @description bookmark action button
+const BookmarkActionButton = (props: BookmarkActionButtonProps): React.JSX.Element => (
     <div onPointerDown={props.onPointerDown} className="cursor-pointer flex text-xl p-2 rounded-md border-1 border-gray-200 bg-white hover:bg-gray-100">
         {renderIcon(props.icon)}
     </div>
 );
 
-export const BookmarkElement = props => {
-    const assets = useAssets();
-    const link = assets[props.assetId]?.data || {};
+// @description bookmark element
+export const BookmarkElement = (props: BookmarkElementProps): React.JSX.Element => {
+    const url = props.url || "";
     const width = props.x2 - props.x1;
     const height = props.y2 - props.y1;
-    const style = {
+    const style: React.CSSProperties = {
         height: height + "px",
         width: width + "px",
         transform: `translateX(${BOOKMARK_OFFSET}px) translateY(${BOOKMARK_OFFSET}px)`,
@@ -40,7 +57,7 @@ export const BookmarkElement = props => {
                     </div>
                     <div className="p-3 bg-white">
                         <div className="text-xs w-full truncate">
-                            <strong>{link.src}</strong>
+                            <strong>{url}</strong>
                         </div>
                     </div>
                 </div>
@@ -61,9 +78,9 @@ export const BookmarkElement = props => {
                     <div className="flex justify-center gap-2" onPointerDown={stopEventPropagation}>
                         <BookmarkActionButton
                             icon="clipboard"
-                            onPointerDown={() => copyTextToClipboard(link.src)}
+                            onPointerDown={() => copyTextToClipboard(url)}
                         />
-                        <a href={link.src} target="_blank" className="flex">
+                        <a href={url} target="_blank" className="flex">
                             <BookmarkActionButton icon="external-link" />
                         </a>
                     </div>

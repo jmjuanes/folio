@@ -6,7 +6,7 @@ import { Dropdown, useDropdownPortal } from "./ui/dropdown.tsx";
 import { Island } from "./ui/island.tsx";
 import { useActions } from "../contexts/actions.tsx";
 import { useEditor } from "../contexts/editor.tsx";
-import { exportToDataURL } from "../lib/export.js";
+import { exportToDataURL } from "../lib/export.ts";
 import type { Page } from "../lib/pages.ts";
 import type { JSX, CSSProperties, PointerEvent, ReactNode } from "react";
 

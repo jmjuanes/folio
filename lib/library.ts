@@ -8,9 +8,9 @@ import {
     LIBRARY_THUMBNAIL_HEIGHT,
     LIBRARY_THUMBNAIL_WIDTH,
 } from "../constants.ts";
-import { exportToDataURL } from "./export.js";
-import { getElementsBoundingRectangle } from "./elements.js";
-import { migrateElements } from "./migrate.js";
+import { exportToDataURL } from "./export.ts";
+import { getElementsBoundingRectangle } from "./elements.ts";
+import { migrateElements } from "./migrate.ts";
 import { blobToText } from "./utils/blob.js";
 
 // @description library collection item
@@ -34,7 +34,7 @@ export type LibraryComponent = {
 
 // @description library type
 export type Library = {
-    version?: string;
+    version?: string | number;
     collections: LibraryCollection[];
     components: LibraryComponent[];
     items?: LibraryComponent[]; // DEPRECATED

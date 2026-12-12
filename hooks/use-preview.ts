@@ -1,6 +1,6 @@
 import React from "react";
 import { useEditor } from "../contexts/editor.tsx";
-import { exportToDataURL } from "../lib/export.js";
+import { exportToDataURL } from "../lib/export.ts";
 import { FIELDS, TRANSPARENT } from "../constants.ts";
 
 export type ElementsPreviewParams = {

@@ -15,7 +15,7 @@ jest.unstable_mockModule("../../contexts/editor.tsx", () => ({
     })),
 }));
 
-jest.unstable_mockModule("../../lib/export.js", () => ({
+jest.unstable_mockModule("../../lib/export.ts", () => ({
     exportToDataURL: jest.fn().mockResolvedValue(BASE_64_DATA),
 }));
 

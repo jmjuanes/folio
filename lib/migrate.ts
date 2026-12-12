@@ -23,11 +23,14 @@ import {
 import { BACKGROUND_COLORS } from "./utils/colors.ts";
 import { measureText } from "./utils/math.ts";
 import { loadImage } from "./utils/image.js";
+import type { FolioDocument } from "./document.ts";
+
+// note: documents saved with previous versions do not have a known format, so they are typed as any
 
 // utility method to extract elements from pages (prior to version v15)
-const extractElementsFromPages = (pages, version) => {
+const extractElementsFromPages = (pages: any[]): any[] => {
     return (pages || []).flatMap(page => {
-        return (page?.elements || []).map(element => {
+        return (page?.elements || []).map((element: any) => {
             return Object.assign({}, element, {
                 [FIELDS.PAGE]: page.id,
             });
@@ -35,27 +38,24 @@ const extractElementsFromPages = (pages, version) => {
     });
 };
 
-export const migrateElements = (elements, version) => {
+// @description migrate the elements to the latest version
+// note: each case migrates from that version to the next one, so the cases fall through
+export const migrateElements = (elements: any[], version: string | number): any[] => {
     return (elements || []).map((element, index) => {
-        switch (version) {
+        switch (String(version)) {
             case "2":
                 // - the minWidth and minHeight attributes of the text element are deprecated
-                // - enable edgeHandlers and corderHandlers in draw elements
                 // - add new drawWidth and drawHeight attributes in draw elements
                 if (element.type === ELEMENTS.TEXT) {
                     delete element.minWidth;
                     delete element.minHeight;
                 }
                 else if (element.type === ELEMENTS.DRAW) {
-                    // element.edgeHandlers = true;
-                    // element.cornerHandlers = true;
                     element.drawWidth = Math.abs(element.x2 - element.x1);
                     element.drawHeight = Math.abs(element.y2 - element.y1);
                 }
             case "3":
-                // new field group (DEPRECATED IN v5)
                 // edgeHandlers, cornerHandlers and nodeHandlers have been deprecated
-                // element.group = element.group || null;
                 delete element.edgeHandlers;
                 delete element.cornerHandlers;
                 delete element.nodeHandlers;
@@ -67,23 +67,21 @@ export const migrateElements = (elements, version) => {
                 delete element[DEPRECATED_FIELDS.FILL_OPACITY];
                 delete element[DEPRECATED_FIELDS.STROKE_OPACITY];
             case "5":
-                // Make sure that 'blur' field is removed, as this field has been deprecated
-                if (typeof element[DEPRECATED_FIELDS.BLUR] !== "undefined") {
-                    delete element[DEPRECATED_FIELDS.BLUR];
-                }
-                // Added new fillStyle field to shape elements
+                // make sure that 'blur' field is removed, as this field has been deprecated
+                delete element[DEPRECATED_FIELDS.BLUR];
+                // added new fillStyle field to shape elements
                 if (element.type === ELEMENTS.SHAPE) {
                     element[FIELDS.FILL_STYLE] = DEFAULTS.FILL_STYLE;
                 }
             case "6":
-                // Migrate 'Caveat' font to 'Caveat Brush'
+                // migrate 'Caveat' font to 'Caveat Brush'
                 if (typeof element[FIELDS.TEXT_FONT] === "string" && element[FIELDS.TEXT_FONT].startsWith("Caveat")) {
                     element[FIELDS.TEXT_FONT] = FONT_FACES.DRAW;
                 }
             case "7":
-                // Add new 'order' field to all elements
-                element[FIELDS.ORDER] = index;
-                // Transparent colors in fill or stroke should be converted to fill or stroke style
+                // add new 'order' field to all elements
+                element[DEPRECATED_FIELDS.ORDER] = index;
+                // transparent colors in fill or stroke should be converted to fill or stroke style
                 if (element.type === ELEMENTS.SHAPE) {
                     if (element[FIELDS.FILL_COLOR] === TRANSPARENT) {
                         element[FIELDS.FILL_COLOR] = BLACK;
@@ -93,27 +91,27 @@ export const migrateElements = (elements, version) => {
                         element[FIELDS.STROKE_COLOR] = BLACK;
                         element[FIELDS.STROKE_STYLE] = STROKES.NONE;
                     }
-                    // Prevent having elements with fill and stroke none
+                    // prevent having elements with fill and stroke none
                     if (element[FIELDS.FILL_STYLE] === FILL_STYLES.NONE && element[FIELDS.STROKE_STYLE] === STROKES.NONE) {
                         element[FIELDS.STROKE_STYLE] = STROKES.SOLID;
                     }
                 }
-                // Remove the transparent color in stroke
+                // remove the transparent color in stroke
                 else if (element[FIELDS.STROKE_COLOR] === TRANSPARENT) {
                     element[FIELDS.STROKE_COLOR] = BLACK;
                 }
             case "8":
-                // Migrate note elements to new fields
+                // migrate note elements to new fields
                 if (element.type === ELEMENTS.NOTE) {
                     const textHeight = measureText(element.text || " ", NOTE_TEXT_SIZE, NOTE_TEXT_FONT, (NOTE_MIN_WIDTH - 2 * NOTE_PADDING) + "px")[1];
-                    element[FIELDS.NOTE_TEXT] = element.text || "";
+                    element[DEPRECATED_FIELDS.NOTE_TEXT] = element.text || "";
                     element.x2 = element.x1 + NOTE_MIN_WIDTH;
                     element.y2 = element.y1 + Math.max(NOTE_MIN_HEIGHT, textHeight + 2 * NOTE_PADDING);
                     delete element.text;
                     delete element.textWidth;
                     delete element.textHeight;
                 }
-                // New locked field
+                // new locked field
                 element[FIELDS.LOCKED] = element[FIELDS.LOCKED] || false;
             case "9":
             case "10":
@@ -123,7 +121,7 @@ export const migrateElements = (elements, version) => {
                     delete element.imageHeight;
                 }
             case "11":
-                // Arrows now have an 'arrowShape' field
+                // arrows now have an 'arrowShape' field
                 if (element.type === ELEMENTS.ARROW) {
                     element[FIELDS.ARROW_SHAPE] = element[FIELDS.ARROW_SHAPE] ?? ARROW_SHAPES.LINE;
                 }
@@ -140,25 +138,32 @@ export const migrateElements = (elements, version) => {
             case "14":
                 // points in draw elements are now objects {x, y} instead of tuples [x, y]
                 if (element.type === ELEMENTS.DRAW) {
-                    element[FIELDS.POINTS] = (element[FIELDS.POINTS] || []).map(point => {
+                    element[FIELDS.POINTS] = (element[FIELDS.POINTS] || []).map((point: any) => {
                         return (Array.isArray(point)) ? { x: point[0], y: point[1] } : point;
                     });
+                }
+            case "15":
+                // the text of the notes is saved in the 'text' field, like the other elements
+                if (element.type === ELEMENTS.NOTE) {
+                    element[FIELDS.TEXT] = element[DEPRECATED_FIELDS.NOTE_TEXT] ?? element[FIELDS.TEXT] ?? "";
+                    delete element[DEPRECATED_FIELDS.NOTE_TEXT];
                 }
         }
         return element;
     });
 };
 
-export const migrateAssets = async (assets, version) => {
+// @description migrate the assets to the latest version
+export const migrateAssets = async (assets: Record<string, any>, version: string | number): Promise<Record<string, any>> => {
     const entries = Object.entries(assets || {});
     for (let i = 0; i < entries.length; i++) {
         const asset = entries[i];
-        switch(version) {
+        switch (String(version)) {
             case "7":
             case "8":
             case "9":
             case "10":
-                // We have to migrate all assets to images
+                // we have to migrate all assets to images
                 const img = await loadImage(asset[1].dataUrl);
                 asset[1] = {
                     type: ASSETS.IMAGE,
@@ -170,53 +175,71 @@ export const migrateAssets = async (assets, version) => {
                         size: asset[1].size,
                     },
                 };
+            case "11":
+            case "12":
+            case "13":
+            case "14":
+            case "15":
+                // assets only save the data url of the image. Bookmarks are not assets anymore,
+                // but they are kept to migrate the bookmark elements (see migrateBookmarks)
+                asset[1] = {
+                    type: asset[1].type || ASSETS.IMAGE,
+                    src: asset[1].data?.src ?? asset[1].src ?? "",
+                };
         }
     }
     return Object.fromEntries(entries);
 };
 
-// @private migrate pages to new version
-export const migratePages = (pages, version) => {
+// @description migrate the pages to the latest version
+export const migratePages = (pages: any[]): any[] => {
+    const newPages = (pages || []).map(page => {
+        return page.readonly ? { id: page.id, title: page.title, readonly: true } : { id: page.id, title: page.title };
+    });
     // make sure that at least a page exists
-    if (pages.length === 0) {
-        pages.push({
-            id: uid(20),
-            title: "Page 1",
-        });
+    if (newPages.length === 0) {
+        newPages.push({ id: uid(20), title: "Page 1" });
     }
-    // migrate pages
-    return pages.map((page, index) => {
-        if (parseInt(version) < 15) {
-            delete page.elements;
+    return newPages;
+};
+
+// the url of the bookmarks is saved in the element instead of in an asset (version 16)
+const migrateBookmarks = (elements: any[], assets: Record<string, any>): any[] => {
+    return elements.map(element => {
+        if (element.type === ELEMENTS.BOOKMARK && typeof element.url !== "string") {
+            element.url = assets[element.assetId]?.src || "";
+            delete element.assetId;
         }
-        return page;
+        return element;
     });
 };
 
-// @private migrate appState object
-export const migrateAppState = (appState, version) => {
-    return appState ?? {};
-};
-
-// @public migrate data to latest version
-export const migrate = async (data = {}, version = "2") => {
-    const currentVersion = data?.version || version;
+// @description migrate a document saved with a previous version of folio to the latest version
+// note: the returned document is in the saved format, it is normalized when it is opened in the editor
+export const migrate = async (data: any = {}, version: string | number = "2"): Promise<FolioDocument> => {
+    const currentVersion = String(data?.version || version);
     const assets = await migrateAssets(data?.assets, currentVersion);
-
-    // note: we have to get elements to migrate, because prior to version v15 all elements
-    // were inside each page
-    const elements = data?.elements || extractElementsFromPages(data?.pages, currentVersion) || [];
-    
+    // note: prior to version v15 all elements were inside each page
+    const elements = migrateElements(data?.elements || extractElementsFromPages(data?.pages), currentVersion);
+    // in the latest version the order of the elements is the position in the list
+    const sortedElements = elements
+        .map((element, index) => ({ element: element, order: element[DEPRECATED_FIELDS.ORDER] ?? index }))
+        .sort((a, b) => a.order - b.order)
+        .map(item => {
+            delete item.element[DEPRECATED_FIELDS.ORDER];
+            return item.element;
+        });
+    // bookmarks are not assets anymore
+    const imageAssets = Object.fromEntries(Object.entries(assets).filter(entry => {
+        return entry[1]?.type === ASSETS.IMAGE;
+    }));
     return {
         version: VERSION,
-        title: data?.title || "Untitled",
-        createdAt: data?.createdAt ?? Date.now(),
-        updatedAt: data?.updatedAt ?? Date.now(),
-        pages: migratePages(data?.pages || [], currentVersion),
-        elements: elements,
-        assets: assets,
-        background: data.background ?? BACKGROUND_COLORS.gray,
-        appState: migrateAppState(data?.appState, currentVersion),
-        metadata: data?.metadata ?? {},
+        pages: migratePages(data?.pages || []),
+        elements: migrateBookmarks(sortedElements, assets),
+        assets: imageAssets,
+        background: data?.background ?? BACKGROUND_COLORS.gray,
+        // grid is the only setting of the editor saved in the document
+        grid: !!data?.appState?.grid,
     };
 };

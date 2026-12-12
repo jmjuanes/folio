@@ -1,7 +1,7 @@
 import React from "react";
 import {EXPORT_PADDING} from "../constants.ts";
 import {useEditor} from "../contexts/editor.tsx";
-import {exportToDataURL} from "../lib/export.js";
+import {exportToDataURL} from "../lib/export.ts";
 
 export const PAGE_PREVIEW_WIDTH = 140;
 export const PAGE_PREVIEW_HEIGHT = 80;

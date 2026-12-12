@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import { PREFERENCES } from "../constants.ts";
 import type { JSX } from "react";
 
@@ -8,6 +8,8 @@ export type Preferences = {
 
 export type PreferencesProviderProps = {
     preferences: Preferences | null;
+    // called with the preferences that have changed
+    onChange?: (changedPreferences: Preferences) => void;
     children: React.ReactNode;
 };
 
@@ -27,6 +29,9 @@ export const DEFAULT_PREFERENCES = {
     [PREFERENCES.TOOLBAR_ENABLED]: true,
     [PREFERENCES.TOOLBAR_LOCK_TOOL_VISIBLE]: true,
     [PREFERENCES.TOOLBAR_LOCK_TOOL_SIDE]: "right",
+    // editor settings (not saved in the documents)
+    [PREFERENCES.SNAP_TO_ELEMENTS]: false,
+    [PREFERENCES.OBJECT_DIMENSIONS]: false,
     // library preferences
     [PREFERENCES.LIBRARY_ENABLED]: false,
     [PREFERENCES.LIBRARY_EXPORT_ENABLED]: true,
@@ -47,6 +52,17 @@ export const DEFAULT_PREFERENCES = {
 // @private Shared preferences context
 export const UserPreferencesContext = createContext<Preferences | null>(null);
 
+// @private context with the function to update the preferences
+export const UpdatePreferencesContext = createContext<((changedPreferences: Preferences) => void) | null>(null);
+
+// @description get a function to update the preferences of the user
+export const useUpdatePreferences = (): ((changedPreferences: Preferences) => void) => {
+    const onChange = useContext(UpdatePreferencesContext);
+    return useCallback((changedPreferences: Preferences) => {
+        onChange?.(changedPreferences);
+    }, [onChange]);
+};
+
 // @description access only to user preferences
 export const useUserPreferences = (): Preferences => {
     return useContext(UserPreferencesContext) || {};
@@ -66,7 +82,9 @@ export const PreferencesProvider = (props: PreferencesProviderProps): JSX.Elemen
     const userPreferences = props.preferences;
     return (
         <UserPreferencesContext value={userPreferences}>
-            {props.children}
+            <UpdatePreferencesContext value={props.onChange || null}>
+                {props.children}
+            </UpdatePreferencesContext>
         </UserPreferencesContext>
     );
 };

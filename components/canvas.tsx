@@ -18,7 +18,7 @@ import { useTools } from "../contexts/tools.tsx";
 import { useContextMenu } from "../hooks/use-context-menu.tsx";
 import { usePreferences } from "../contexts/preferences.tsx";
 import { useActions } from "../contexts/actions.tsx";
-import { useCursor } from "../hooks/use-cursor.js";
+import { useCursor } from "../hooks/use-cursor.ts";
 import { renderElement } from "./elements/index.jsx";
 import { SvgContainer } from "./svg.tsx";
 import { Grid } from "./grid.tsx";
@@ -459,7 +459,7 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
                 <style type="text/css">
                     {fonts.map(font => `@import url('${font}');`).join("")}
                 </style>
-                {editor.appState.grid && (
+                {editor.grid && (
                     <Grid
                         translateX={editor.page.translateX}
                         translateY={editor.page.translateY}

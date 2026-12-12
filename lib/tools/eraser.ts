@@ -6,7 +6,7 @@ import {
     ERASER_SIZE,
     ERASER_FADE_DELAY,
 } from "../../constants.ts";
-import { getElementNormalizedPosition } from "../elements.js";
+import { getElementNormalizedPosition } from "../elements.ts";
 import { ToolState } from "../tool.ts";
 import type { EditorPointEvent } from "../events.ts";
 

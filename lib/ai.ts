@@ -1,5 +1,5 @@
 import { ELEMENTS } from "../constants.ts";
-import { getElementConfig, createElement } from "./elements.js";
+import { getElementConfig, createElement } from "./elements.ts";
 
 export const parseElementsFromAiResponse = (responseElements: any[]): any[] => {
     return (responseElements ?? [])
@@ -8,7 +8,7 @@ export const parseElementsFromAiResponse = (responseElements: any[]): any[] => {
             if (element?.type && config) {
                 return {
                     ...createElement(element.type),
-                    ...config.initialize(element),
+                    ...(config.initialize?.(element) || {}),
                     ...element,
                 };
             }
