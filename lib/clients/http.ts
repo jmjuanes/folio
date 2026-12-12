@@ -14,7 +14,9 @@ export const createHttpClient: ClientFactory = (options: HttpOptions) => {
     let token: string = "";
     const api = createApiClient(options?.host || "/_api", {
         prepareOptions: (requestOptions: RequestInit) => {
-            (requestOptions.headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
+            // note: the token is not sent in the authorization header, because proxies like the web preview
+            // of Google Cloud Shell or Google IAP use it for their own authentication
+            (requestOptions.headers as Record<string, string>)["X-Folio-Token"] = token;
         },
     });
     return {
