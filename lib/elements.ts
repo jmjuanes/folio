@@ -43,11 +43,103 @@ import {
     isCornerHandler,
     resizeFromFixedCorner,
 } from "./handlers.ts";
+import type { Point } from "./utils/math.ts";
+
+// element of the editor: an element of the document (see lib/document.ts) with all its fields
+// filled, and the state of the editor (selection, edition...)
+export type EditorElement = {
+    id: string;
+    type: string;
+    page: string;
+    name: string;
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    rotation?: number;
+    opacity?: number;
+    locked: boolean;
+    group: string | null;
+    selected: boolean;
+    editing: boolean;
+    creating: boolean;
+    erased?: boolean;
+    // incremented when the element changes, used to refresh the previews of the elements
+    version: number;
+    // other fields of each type of element (text, fillColor, points...)
+    [key: string]: any;
+};
+
+// handler displayed in a selected element to resize or rotate it
+export type ElementHandler = {
+    type: string;
+    x: number;
+    y: number;
+    rotation?: number;
+    offsetX?: number;
+    offsetY?: number;
+};
+
+// event received by the element when it is created or resized
+export type ElementEvent = {
+    dx: number;
+    dy: number;
+    shiftKey?: boolean;
+    originalX?: number;
+    originalY?: number;
+    [key: string]: any;
+};
+
+export type SnapEdge = {
+    edge: string;
+    x?: number;
+    y?: number;
+    points: Point[];
+};
+
+export type ElementBound = {
+    path: string;
+    strokeWidth?: number;
+    strokeDasharray?: number;
+};
+
+// function to snap a position to the grid or to other elements
+export type GetPosition = (value: number, ...args: any[]) => number;
+
+// point of a drawing, relative to the top-left corner of the element
+export type DrawPoint = {
+    x: number;
+    y: number;
+};
+
+// configuration of each type of element
+export type ElementConfig = {
+    displayName: string;
+    initialize?: (values: any) => Record<string, any>;
+    getHandlers?: (element: EditorElement) => ElementHandler[];
+    getBounds?: (element: EditorElement) => ElementBound[];
+    getBoundingRectangle?: (element: EditorElement) => Point[];
+    getSnapEdges?: (element: EditorElement) => SnapEdge[];
+    getSnapPoints?: (element: EditorElement, snapEdge: SnapEdge) => Point[] | undefined;
+    getMinimumSize?: (element: EditorElement) => [number, number];
+    getUpdatedFields?: (element: EditorElement, snapshot?: EditorElement) => string[];
+    isValueAllowed?: (key: string, value: any) => boolean;
+    onCreateStart?: (element: EditorElement, event: ElementEvent) => void;
+    onCreateMove?: (element: EditorElement, event: ElementEvent, getPosition: GetPosition) => void;
+    onCreateEnd?: (element: EditorElement, event?: ElementEvent | null) => void;
+    onResizeStart?: (element: EditorElement, handler: string, snapshot: EditorElement, event: ElementEvent) => void;
+    onResize?: (element: EditorElement, handler: string, snapshot: EditorElement, event: ElementEvent, getPosition: GetPosition) => void;
+    onResizeEnd?: (element: EditorElement, handler: string, snapshot: EditorElement, event: ElementEvent | null) => void;
+    onDrag?: (element: EditorElement, snapshot: EditorElement, event: ElementEvent | null) => void;
+    onDuplicate?: (element: EditorElement, dx?: number, dy?: number) => void;
+    onUpdate?: (element: EditorElement, changedKeys: Set<string>) => void;
+};
+
 
 // Generate default handlers
-const getDefaultElementHandlers = element => {
+const getDefaultElementHandlers = (element: EditorElement): ElementHandler[] => {
     const rectangle = getRectangle([ element.x1, element.y1 ], [ element.x2, element.y2 ], element.rotation || 0);
-    const center = [ (element.x1 + element.x2) / 2, (element.y1 + element.y2) / 2 ];
+    const center: Point = [ (element.x1 + element.x2) / 2, (element.y1 + element.y2) / 2 ];
     const originalPoints = rotatePoints([ [ element.x1, element.y1 ], [ element.x2, element.y2 ] ], center, -(element.rotation || 0));
     const diff = originalPoints[0][1] - originalPoints[1][1];
     return [
@@ -107,11 +199,11 @@ const getDefaultElementHandlers = element => {
 };
 
 // Tiny utility to prevent having empty strokes
-const checkStrokeStyleValue = initialValue => {
+const checkStrokeStyleValue = (initialValue: string): string => {
     return initialValue === STROKES.NONE ? STROKES.SOLID : initialValue;
 };
 
-export const elementsConfig = {
+export const elementsConfig: Record<string, ElementConfig> = {
     [ELEMENTS.SHAPE]: {
         displayName: "Shape",
         getHandlers: element => getDefaultElementHandlers(element),
@@ -272,7 +364,7 @@ export const elementsConfig = {
                 const center = (typeof element.xCenter === "number") ? [element.xCenter, element.yCenter] : null;
                 // 2.1. Add default bound connecting the two nodes of the arrow
                 bounds.push({
-                    path: getCurvePath([[element.x1, element.y1], [element.x2, element.y2]], center),
+                    path: getCurvePath([[element.x1, element.y1], [element.x2, element.y2]], center as any),
                 });
                 // 2.2. Add lines to connect the control point with the start and end nodes
                 if (center && !element.locked) {
@@ -290,7 +382,7 @@ export const elementsConfig = {
             return bounds;
         },
         getBoundingRectangle: el => {
-            let points = [];
+            let points: Point[] = [];
             if (typeof el.xCenter === "number") {
                 points = [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9].map(t => {
                     return getPointInQuadraticCurve([el.x1, el.y1], [el.xCenter, el.yCenter], [el.x2, el.y2], t);
@@ -386,7 +478,7 @@ export const elementsConfig = {
         },
         onResizeEnd: (element, handler, snapshot, event) => {
             if (handler === HANDLERS.NODE_MIDDLE) {
-                const center = [element.xCenter, element.yCenter];
+                const center: Point = [element.xCenter, element.yCenter];
                 if (getPointDistanceToLine(center, [[element.x1, element.y1], [element.x2, element.y2]]) < GRID_SIZE) {
                     element.xCenter = null;
                     element.yCenter = null;
@@ -412,14 +504,11 @@ export const elementsConfig = {
     [ELEMENTS.TEXT]: {
         displayName: "Text",
         getHandlers: element => getDefaultElementHandlers(element),
-        getUpdatedFields: () => {
-            return [ "textSize", "textWidth", "textHeight", "x1", "x2", "y1", "y2" ];
-        },
         initialize: values => {
             // We need to measure the height of an empty text to calculate the height of the element
             const textSize = values?.textSize ?? DEFAULTS.TEXT_SIZE;
             const textFont = values?.textFont ?? DEFAULTS.TEXT_FONT;
-            const [ textWidth, textHeight ] = measureText(" ", textSize, textFont);
+            const [ textWidth, textHeight ] = measureText(" ", textSize, textFont, "auto");
             return ({
                 [FIELDS.OPACITY]: DEFAULTS.OPACITY,
                 [FIELDS.ROTATION]: DEFAULTS.ROTATION,
@@ -541,8 +630,8 @@ export const elementsConfig = {
         },
         onCreateStart: (element, event) => {
             element.points.push({
-                x: event.originalX - element.x1,
-                y: event.originalY - element.y1,
+                x: (event.originalX ?? 0) - element.x1,
+                y: (event.originalY ?? 0) - element.y1,
             });
         },
         onCreateMove: (element, event) => {
@@ -560,17 +649,17 @@ export const elementsConfig = {
             const initialX = element.x1;
             const initialY = element.y1;
             // Calculate the min and max points increment
-            const minX = Math.min.apply(null, element.points.map(point => point.x));
-            const maxX = Math.max.apply(null, element.points.map(point => point.x));
-            const minY = Math.min.apply(null, element.points.map(point => point.y));
-            const maxY = Math.max.apply(null, element.points.map(point => point.y));
+            const minX = Math.min.apply(null, element.points.map((point: DrawPoint) => point.x));
+            const maxX = Math.max.apply(null, element.points.map((point: DrawPoint) => point.x));
+            const minY = Math.min.apply(null, element.points.map((point: DrawPoint) => point.y));
+            const maxY = Math.max.apply(null, element.points.map((point: DrawPoint) => point.y));
             // Update element position
             element.x1 = Math.floor((initialX + minX - DRAWING_OFFSET)); //  / GRID_SIZE) * GRID_SIZE;
             element.y1 = Math.floor((initialY + minY - DRAWING_OFFSET)) // / GRID_SIZE) * GRID_SIZE;
             element.x2 = Math.ceil((initialX + maxX + DRAWING_OFFSET)); // / GRID_SIZE) * GRID_SIZE;
             element.y2 = Math.ceil((initialY + maxY + DRAWING_OFFSET)); // / GRID_SIZE) * GRID_SIZE;
             // Translate to (x1,y1)
-            element.points = element.points.map(point => {
+            element.points = element.points.map((point: DrawPoint) => {
                 return {
                     x: initialX - element.x1 + point.x,
                     y: initialY - element.y1 + point.y,
@@ -595,7 +684,7 @@ export const elementsConfig = {
         getSnapEdges: () => [],
         initialize: values => ({
             [FIELDS.NOTE_COLOR]: values?.[FIELDS.NOTE_COLOR] ?? DEFAULTS.NOTE_COLOR,
-            [FIELDS.NOTE_TEXT]: "",
+            [FIELDS.TEXT]: "",
         }),
         onCreateMove: element => {
             element.x1 = element.x2;
@@ -612,7 +701,7 @@ export const elementsConfig = {
         displayName: "Bookmark",
         getSnapEdges: () => [],
         initialize: () => ({
-            [FIELDS.ASSET_ID]: "",
+            [FIELDS.URL]: "",
             [FIELDS.OPACITY]: OPACITY_DEFAULT,
         }),
         onCreateEnd: element => {
@@ -641,17 +730,18 @@ export const elementsConfig = {
     },
 };
 
-export const getElementConfig = element => {
-    return elementsConfig[element.type];
+export const getElementConfig = (element: { type?: string } | null | undefined): ElementConfig | undefined => {
+    return elementsConfig[element?.type || ""];
 };
 
 // Tiny utility to generate an element ID
-export const generateElementId = () => {
+export const generateElementId = (): string => {
     return `el::${uid(20)}`;
 };
 
-// Create a new element
-export const createElement = elementType => {
+// @description create a new element of the provided type, with the common fields of all elements
+// note: the fields of each type are generated with the initialize method of its configuration
+export const createElement = (elementType: string): EditorElement => {
     return {
         [FIELDS.VERSION]: 0,
         [FIELDS.TYPE]: elementType,
@@ -665,37 +755,28 @@ export const createElement = elementType => {
         [FIELDS.CREATING]: false,
         [FIELDS.EDITING]: false,
         [FIELDS.LOCKED]: false,
-        [FIELDS.ORDER]: 0,
         [FIELDS.GROUP]: null,
-    };
-};
-
-// @deprecated Please use createElement instead
-export const createNewElement = elementType => {
-    return createElement(elementType);
-};
-
-export const exportElementSvg = element => {
-    return document.querySelector(`g[data-element="${element.id}"]`)?.cloneNode?.(true);
+    } as EditorElement;
 };
 
 // @description Measure text with the configuration of the provided element
-export const measureTextInElement = (element, text, maxWidth = `${TEXT_BOX_MIN_WIDTH}px`) => {
+export const measureTextInElement = (element: EditorElement, text: string, maxWidth: string = `${TEXT_BOX_MIN_WIDTH}px`): number[] => {
     return measureText(text || element.text || " ", element.textSize ?? 0, element.textFont ?? "", maxWidth);
 };
 
 // @public get snapping edges from elements
-export const getElementsSnappingEdges = (elements = []) => {
-    const edges = [];
+export const getElementsSnappingEdges = (elements: EditorElement[] = []): SnapEdge[] => {
+    const edges: SnapEdge[] = [];
     elements.forEach(el => {
         // Selected or creating elements are excluded
         if (el.selected || el.creating) {
             return;
         }
-        let newEdges = [];
+        let newEdges: SnapEdge[] = [];
         // 1. Check if this funcition has a special function to obtain snap edges
-        if (typeof elementsConfig[el.type].getSnapEdges === "function") {
-            newEdges = elementsConfig[el.type].getSnapEdges(el);
+        const getSnapEdges = elementsConfig[el.type]?.getSnapEdges;
+        if (typeof getSnapEdges === "function") {
+            newEdges = getSnapEdges(el);
         }
         // 2. If not, generate default snap edges
         else {
@@ -712,7 +793,8 @@ export const getElementsSnappingEdges = (elements = []) => {
         }
         // 3. Merge new edges with the current added edges
         newEdges.forEach(item => {
-            const edge = edges.find(e => e.edge === item.edge && e[e.edge] === item[e.edge]);
+            const key = item.edge === SNAP_EDGE_X ? "x" : "y";
+            const edge = edges.find(e => e.edge === item.edge && e[key] === item[key]);
             if (edge) {
                 edge.points = [...edge.points, ...item.points];
             }
@@ -726,23 +808,24 @@ export const getElementsSnappingEdges = (elements = []) => {
 };
 
 // @public get snapping points from provided element and snap edge
-export const getElementSnappingPoints = (element, snapEdge) => {
+export const getElementSnappingPoints = (element: EditorElement, snapEdge: SnapEdge): Point[] | undefined => {
     if (element?.type) {
-        if (typeof elementsConfig[element.type].getSnapPoints === "function") {
-            return elementsConfig[element.type].getSnapPoints(element, snapEdge);
+        const getSnapPoints = elementsConfig[element.type]?.getSnapPoints;
+        if (typeof getSnapPoints === "function") {
+            return getSnapPoints(element, snapEdge);
         }
     }
     // Other case, return default points
     if (snapEdge.edge === SNAP_EDGE_X) {
         return [
-            [snapEdge.x, element.y1],
-            [snapEdge.x, element.y2],
+            [snapEdge.x as number, element.y1],
+            [snapEdge.x as number, element.y2],
         ];
     }
     if (snapEdge.edge === SNAP_EDGE_Y) {
         return [
-            [element.x1, snapEdge.y],
-            [element.x2, snapEdge.y],
+            [element.x1, snapEdge.y as number],
+            [element.x2, snapEdge.y as number],
         ];
     }
     // wat?
@@ -750,12 +833,12 @@ export const getElementSnappingPoints = (element, snapEdge) => {
 };
 
 // @public generate display name for the provided element
-export const getElementDisplayName = element => {
-    return getElementConfig(element).displayName;
+export const getElementDisplayName = (element: { type?: string }): string => {
+    return getElementConfig(element)?.displayName || "";
 };
 
 // calculate the size of an element
-export const getElementSize = (element) => {
+export const getElementSize = (element: { x1: number; y1: number; x2: number; y2: number; rotation?: number }): number[] => {
     // check if the element has no rotation applied
     if (!element.rotation || element.rotation === 0) {
         return [
@@ -767,9 +850,9 @@ export const getElementSize = (element) => {
     }
     const cx = (element.x1 + element.x2) / 2;
     const cy = (element.y1 + element.y2) / 2;
-    const points = [
+    const points: Point[] = [
         [element.x1, element.y1],
-        [element.x2, element.y2]
+        [element.x2, element.y2],
     ];
     const unrotatedPoints = rotatePoints(points, [cx, cy], (-1) * (element.rotation || 0));
     return [
@@ -781,9 +864,9 @@ export const getElementSize = (element) => {
 };
 
 // @public get the bounds of this element
-export const getElementBounds = (el) => {
+export const getElementBounds = (el: EditorElement): ElementBound[] => {
     const elementConfig = getElementConfig(el);
-    if (typeof elementConfig.getBounds === "function") {
+    if (typeof elementConfig?.getBounds === "function") {
         return elementConfig.getBounds(el);
     }
     // if not, we assume that the element is a rectangle
@@ -801,10 +884,10 @@ export const getElementBounds = (el) => {
 };
 
 // @public get the bounds of the provided elements
-export const getElementsBoundingRectangle = (elements = []) => {
+export const getElementsBoundingRectangle = (elements: EditorElement[] = []): Point[] => {
     const bounds = elements.map(el => {
         const elementConfig = getElementConfig(el);
-        if (typeof elementConfig.getBoundingRectangle === "function") {
+        if (typeof elementConfig?.getBoundingRectangle === "function") {
             return elementConfig.getBoundingRectangle(el);
         }
         // get the rectangle generated by the element points
@@ -815,7 +898,7 @@ export const getElementsBoundingRectangle = (elements = []) => {
 
 // normalize element coordinates so x1,y1 is the top-left corner and x2,y2 the bottom-right corner
 // it is used usually when we finish creating an element
-export const getElementNormalizedPosition = (element) => {
+export const getElementNormalizedPosition = (element: { x1: number; y1: number; x2: number; y2: number }) => {
     return {
         x1: Math.min(element.x1, element.x2),
         x2: Math.max(element.x1, element.x2),
@@ -825,9 +908,9 @@ export const getElementNormalizedPosition = (element) => {
 };
 
 // allow to get the minimum size of an element based on its type
-export const getElementMinimumSize = element => {
+export const getElementMinimumSize = (element: EditorElement): [number, number] => {
     const elementConfig = getElementConfig(element);
-    if (typeof elementConfig.getMinimumSize === "function") {
+    if (typeof elementConfig?.getMinimumSize === "function") {
         return elementConfig.getMinimumSize(element);
     }
     // default minimum size
