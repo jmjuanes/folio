@@ -6,12 +6,14 @@ import {
     OBJECT_DIMENSIONS_FILL_COLOR,
     OBJECT_DIMENSIONS_TEXT_COLOR,
     OBJECT_DIMENSIONS_TEXT_SIZE,
+    PREFERENCES,
 } from "../constants.ts";
 import {
     getElementSize,
     getElementsBoundingRectangle,
-} from "../lib/elements.js";
+} from "../lib/elements.ts";
 import { useEditor } from "../contexts/editor.tsx";
+import { usePreferences } from "../contexts/preferences.tsx";
 import { getRectangle } from "../lib/utils/math.ts";
 
 export type DimensionLabel = {
@@ -40,8 +42,9 @@ const getBottomRightPoint = (points: number[][]): number[] => {
 
 export const useDimensions = (): DimensionLabel[] => {
     const editor = useEditor();
+    const preferences = usePreferences();
     const dimensions: DimensionLabel[] = [];
-    if (editor?.appState?.objectDimensions) {
+    if (preferences[PREFERENCES.OBJECT_DIMENSIONS]) {
         const activeTool = editor.getCurrentTool();
         if (activeTool?.id === TOOLS.SELECT) {
             const selectedElements = editor.getSelection();

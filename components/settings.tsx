@@ -8,10 +8,9 @@ import { useEditor } from "../contexts/editor.tsx";
 import type { ReactNode, JSX } from "react";
 
 // settings fields
+// note: snap to elements and object dimensions are preferences of the user (see components/preferences.tsx)
 const FIELDS = {
-    GRID: "appState.grid",
-    SNAP_TO_ELEMENTS: "appState.snapToElements",
-    OBJECT_DIMENSIONS: "appState.objectDimensions",
+    GRID: "grid",
     BACKGROUND: "background",
 };
 
@@ -22,19 +21,6 @@ const sections = {
         type: FORM_OPTIONS.CHECKBOX,
     },
     "SEPARATOR_0": {
-        type: "separator",
-    },
-    [FIELDS.SNAP_TO_ELEMENTS]: {
-        title: "Snap to Elements",
-        type: FORM_OPTIONS.CHECKBOX,
-        helper: "Show guides to easily align elements.",
-    },
-    [FIELDS.OBJECT_DIMENSIONS]: {
-        title: "Show Object Dimensions",
-        type: FORM_OPTIONS.CHECKBOX,
-        helper: "Show dimensions of selection.",
-    },
-    "SEPARATOR_1": {
         type: "separator",
     },
     [FIELDS.BACKGROUND]: {

@@ -4,6 +4,7 @@ import {
     ELEMENTS,
     SNAP_EDGE_X,
     SNAP_EDGE_Y,
+    PREFERENCES,
 } from "../../../constants.ts";
 import { getSnappedCoordinate } from "../utils/element.ts";
 import { ToolState } from "../../tool.ts";
@@ -12,7 +13,7 @@ import {
     getElementsSnappingEdges,
     getElementSnappingPoints,
     getElementsBoundingRectangle,
-} from "../../elements.js";
+} from "../../elements.ts";
 
 import type { EditorPointEvent } from "../../events.ts";
 
@@ -25,7 +26,7 @@ export class SelectDraggingState extends ToolState {
     private activeSnapEdges: any[] = [];
 
     private getSnappedCoordinate(value: number, edge: string, size: number, includeCenter: boolean): number {
-        return getSnappedCoordinate(value, !!this.editor.appState?.grid, !!this.editor.appState?.snapToElements, this.snapEdges, this.activeSnapEdges, edge, size, includeCenter);
+        return getSnappedCoordinate(value, !!this.editor.grid, !!this.editor.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS], this.snapEdges, this.activeSnapEdges, edge, size, includeCenter);
     }
 
     onEnter(params: any) {
@@ -38,7 +39,7 @@ export class SelectDraggingState extends ToolState {
         this.elementPrevSelected = params.elementPrevSelected;
         this.snapshot = selectedElements.map((element: any) => Object.assign({}, element));
         this.snapshotBounds = getElementsBoundingRectangle(selectedElements);
-        this.snapEdges = this.editor?.appState?.snapToElements ? getElementsSnappingEdges(notSelectedElements) : [];
+        this.snapEdges = this.editor?.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS] ? getElementsSnappingEdges(notSelectedElements) : [];
         this.activeSnapEdges = [];
 
         // reset visible snaps
@@ -63,12 +64,12 @@ export class SelectDraggingState extends ToolState {
             element.y1 = originalElement.y1 + dy;
             element.x2 = originalElement.x2 + dx;
             element.y2 = originalElement.y2 + dy;
-            getElementConfig(element).onDrag?.(element, originalElement, null);
+            getElementConfig(element)?.onDrag?.(element, originalElement, null);
         });
 
         // manipulate visible snaps
         this.editor.setSnaps([]);
-        if (this.editor?.appState?.snapToElements && this.activeSnapEdges.length > 0) {
+        if (this.editor?.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS] && this.activeSnapEdges.length > 0) {
             let boundElement = selectedElements[0];
             if (selectedElements.length > 1) {
                 const bounds = getElementsBoundingRectangle(selectedElements);
@@ -128,7 +129,7 @@ export class SelectDraggingState extends ToolState {
                     const updatedFields = new Set(["x1", "x2", "y1", "y2", "rotation", "version"]);
                     // We need to check the fields that the element has updated internally
                     const elementConfig = getElementConfig(element);
-                    if (typeof elementConfig.getUpdatedFields === "function") {
+                    if (typeof elementConfig?.getUpdatedFields === "function") {
                         (elementConfig.getUpdatedFields(element, this.snapshot[index]) || []).forEach(key => {
                             updatedFields.add(key);
                         });

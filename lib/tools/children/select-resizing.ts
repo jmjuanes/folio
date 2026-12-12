@@ -4,6 +4,7 @@ import {
     HANDLERS,
     SNAP_EDGE_X,
     SNAP_EDGE_Y,
+    PREFERENCES,
 } from "../../../constants.ts";
 import { ToolState } from "../../tool.ts";
 import {
@@ -12,7 +13,7 @@ import {
     getElementSize,
     getElementSnappingPoints,
     getElementsSnappingEdges,
-} from "../../elements.js";
+} from "../../elements.ts";
 import { getSnappedCoordinate } from "../utils/element.ts";
 import {
     isNodeHandler,
@@ -39,7 +40,7 @@ export class SelectResizingState extends ToolState {
     public activeSnapEdges: any[] = [];
 
     private getPosition(value: number, edge: string | null): number {
-        return getSnappedCoordinate(value, !!this.editor.appState?.grid, !!this.editor.appState?.snapToElements, this.snapEdges, this.activeSnapEdges, edge, 0, false);
+        return getSnappedCoordinate(value, !!this.editor.grid, !!this.editor.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS], this.snapEdges, this.activeSnapEdges, edge, 0, false);
     }
 
     onEnter(params: any) {
@@ -51,14 +52,14 @@ export class SelectResizingState extends ToolState {
         this.resized = false;
         this.handler = params.handler;
         this.snapshot = selectedElements.map((element: any) => Object.assign({}, element));
-        this.snapEdges = this.editor?.appState?.snapToElements ? getElementsSnappingEdges(notSelectedElements) : [];
+        this.snapEdges = this.editor?.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS] ? getElementsSnappingEdges(notSelectedElements) : [];
         this.activeSnapEdges = [];
 
         // execute onResizeStart handler in all selected elements
         selectedElements.forEach((element: any, index: number) => {
             const elementConfig = getElementConfig(element);
-            if (typeof elementConfig.onResizeStart === "function") {
-                elementConfig.onResizeStart(element, this.handler, this.snapshot[index], params?.event);
+            if (typeof elementConfig?.onResizeStart === "function") {
+                elementConfig.onResizeStart(element, this.handler as string, this.snapshot[index], params?.event);
             }
         });
 
@@ -194,7 +195,7 @@ export class SelectResizingState extends ToolState {
 
         // Set visible snap edges
         this.editor.setSnaps([]);
-        if (this.editor?.appState?.snapToElements && this.activeSnapEdges.length > 0) {
+        if (this.editor?.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS] && this.activeSnapEdges.length > 0) {
             this.editor.setSnaps(this.activeSnapEdges.map(snapEdge => ({
                 ...snapEdge,
                 points: [
@@ -211,8 +212,8 @@ export class SelectResizingState extends ToolState {
             // execute onResizeEnd listener in all elements
             selectedElements.forEach((element: any, index: number) => {
                 const elementConfig = getElementConfig(element);
-                if (typeof elementConfig.onResizeEnd === "function") {
-                    elementConfig.onResizeEnd(element, this.handler, this.snapshot[index], event);
+                if (typeof elementConfig?.onResizeEnd === "function") {
+                    elementConfig.onResizeEnd(element, this.handler as string, this.snapshot[index], event);
                 }
             });
             // update version in all elements of the selection
@@ -226,7 +227,7 @@ export class SelectResizingState extends ToolState {
                     const updatedFields = new Set(["x1", "x2", "y1", "y2", "rotation", "version"]);
                     // We need to check the fields that the element has updated internally
                     const elementConfig = getElementConfig(element);
-                    if (typeof elementConfig.getUpdatedFields === "function") {
+                    if (typeof elementConfig?.getUpdatedFields === "function") {
                         (elementConfig.getUpdatedFields(element, this.snapshot[index]) || []).forEach(key => {
                             updatedFields.add(key);
                         });

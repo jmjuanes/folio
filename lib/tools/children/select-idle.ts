@@ -6,7 +6,7 @@ import {
 } from "../../../constants.ts";
 import { isArrowKey } from "../../utils/keys.js";
 import { isInputTarget } from "../../utils/events.js";
-import { getElementConfig } from "../../elements.js";
+import { getElementConfig } from "../../elements.ts";
 import { ToolState } from "../../tool.ts";
 import { removeTextElement, getSnappedCoordinate } from "../utils/element.ts";
 
@@ -17,7 +17,7 @@ export class SelectIdleState extends ToolState {
     private activeElement: any | null = null;
 
     private getSnappedCoordinate(value: number): number {
-        return getSnappedCoordinate(value, !!this.editor.appState?.grid);
+        return getSnappedCoordinate(value, !!this.editor.grid);
     }
 
     onEnter(params: any = {}) {
@@ -84,7 +84,7 @@ export class SelectIdleState extends ToolState {
                     const elementConfig = getElementConfig(element);
                     const field1 = `${dir}1`, field2 = `${dir}2`;
                     const fields = [field1, field2];
-                    if (typeof elementConfig.getUpdatedFields === "function") {
+                    if (typeof elementConfig?.getUpdatedFields === "function") {
                         (elementConfig.getUpdatedFields(element) || []).forEach((f: string) => fields.push(f));
                     }
                     // update element positions
@@ -92,7 +92,7 @@ export class SelectIdleState extends ToolState {
                         [field1]: event.shiftKey ? snapshot[field1] + sign : this.getSnappedCoordinate(snapshot[field1] + sign * GRID_SIZE),
                         [field2]: event.shiftKey ? snapshot[field2] + sign : this.getSnappedCoordinate(snapshot[field2] + sign * GRID_SIZE),
                     });
-                    elementConfig.onDrag?.(element, snapshot, null);
+                    elementConfig?.onDrag?.(element, snapshot, null);
                     return {
                         id: element.id,
                         prevValues: Object.fromEntries(fields.map(field => [field, snapshot[field]])),

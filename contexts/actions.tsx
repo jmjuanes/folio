@@ -6,14 +6,14 @@ import { useEditor } from "./editor.tsx";
 import { useLibrary } from "./library.tsx";
 import { useEditorComponents } from "./editor-components.tsx";
 import { Part, useWorkbench } from "./workbench.tsx";
-import { usePreferences } from "./preferences.tsx";
+import { usePreferences, useUpdatePreferences } from "./preferences.tsx";
 import { useConfirm } from "../hooks/use-confirm.tsx";
 import { useSurface, withDismiss } from "./surface.tsx";
 import { useTools } from "./tools.tsx";
 import { usePrompt } from "../hooks/use-prompt.tsx";
 import { getShortcutKey } from "../lib/actions.ts";
 import { exportToFile, exportToClipboard } from "../lib/export.js";
-import { loadFromJson, saveAsJson } from "../lib/json.js";
+import { loadFromJson, saveAsJson } from "../lib/json.ts";
 import { loadLibraryFromJson, saveLibraryAsJson } from "../lib/library.ts";
 import { getKeyFromKeyCode } from "../lib/utils/keys.js";
 import type { LibraryCollection } from "../lib/library.ts";
@@ -94,6 +94,7 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
     const surface = useSurface();
     const workbench = useWorkbench();
     const preferences = usePreferences();
+    const updatePreferences = useUpdatePreferences();
     const { getToolById } = useTools();
     const activeToolId = editor.getCurrentTool()?.id;
     const activeTool = getToolById(activeToolId);
@@ -116,7 +117,7 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                     const openFile = () => {
                         return loadFromJson()
                             .then(data => {
-                                editor.fromJSON(data);
+                                editor.fromJSON(data.document);
                                 editor.dispatchChange();
                                 editor.update();
                             })
@@ -140,7 +141,7 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                 id: ACTIONS.SAVE,
                 shortcut: getShortcutKey("CtrlOrCmd+S"),
                 onSelect: () => {
-                    saveAsJson(editor.toJSON())
+                    saveAsJson(editor.toJSON(), editor.title)
                         .then(() => console.log("Folio file saved"))
                         .catch(error => console.error(error));
                 },
@@ -810,7 +811,7 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                 icon: "grid",
                 category: ActionCategory.SETTINGS,
                 onSelect: () => {
-                    editor.appState.grid = !editor.appState?.grid;
+                    editor.grid = !editor.grid;
                     editor.dispatchChange();
                     editor.update();
                 },
@@ -821,9 +822,10 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                 icon: "magnet",
                 category: ActionCategory.SETTINGS,
                 onSelect: () => {
-                    editor.appState.snapToElements = !editor.appState?.snapToElements;
-                    editor.dispatchChange();
-                    editor.update();
+                    // note: snap to elements is a preference of the user, it is not saved in the document
+                    updatePreferences({
+                        [PREFERENCES.SNAP_TO_ELEMENTS]: !preferences[PREFERENCES.SNAP_TO_ELEMENTS],
+                    });
                 },
             },
             [ACTIONS.TOGGLE_SHOW_DIMENSIONS]: {
@@ -832,9 +834,9 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                 icon: "ruler",
                 category: ActionCategory.SETTINGS,
                 onSelect: () => {
-                    editor.appState.objectDimensions = !editor.appState?.objectDimensions;
-                    editor.dispatchChange();
-                    editor.update();
+                    updatePreferences({
+                        [PREFERENCES.OBJECT_DIMENSIONS]: !preferences[PREFERENCES.OBJECT_DIMENSIONS],
+                    });
                 },
             },
             [ACTIONS.SHOW_KEYBOARD_SHORTCUTS_DIALOG]: {
@@ -937,7 +939,7 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
         }
         // 3. return the default actions
         return defaultActions;
-    }, [editor, props.overrides, preferences, disableEditorActions]);
+    }, [editor, props.overrides, preferences, updatePreferences, disableEditorActions]);
 
     // create a map to quickly access an action by its id
     const actionsMap = React.useMemo(() => {
