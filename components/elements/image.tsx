@@ -1,6 +1,7 @@
 import React from "react";
 import { useAssets } from "../../contexts/assets.jsx";
 import { getElementSize } from "../../lib/elements.ts";
+import { getBoxTransform } from "../../lib/box.ts";
 
 export type ImageElementProps = {
     id: string;
@@ -16,13 +17,12 @@ export type ImageElementProps = {
 };
 
 export const ImageElement = (props: ImageElementProps): React.JSX.Element => {
-    const [ width, height, x, y ] = getElementSize(props);
-    const rotation = props.rotation || 0;
+    const [ width, height ] = getElementSize(props);
     const assets = useAssets() as any;
     const dataUrl = assets[props.assetId]?.src || "";
 
     return (
-        <g transform={`translate(${x},${y}) rotate(${rotation}, ${width / 2}, ${height / 2})`} opacity={props.opacity}>
+        <g transform={getBoxTransform(props)} opacity={props.opacity}>
             <image
                 data-element={props.id}
                 x={0}

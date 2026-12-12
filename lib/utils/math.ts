@@ -1,6 +1,4 @@
 export const PI = Math.PI;
-export const TWO_PI = 2 * Math.PI;
-export const HALF_PI = Math.PI / 2;
 
 export type Point = [ x: number, y: number ];
 export type Segment = [ start: Point, end: Point ];
@@ -210,16 +208,6 @@ export const simplifyPath = (points: Point[], tolerance: number): Point[] => {
         points[0],
         points[points.length - 1],
     ];
-};
-
-// @description rotate the x coordinate
-export const rotateX = (x: number, y: number, center: Point, angle: number): number => {
-    return ((x - center[0]) * Math.cos(angle)) - ((y - center[1]) * Math.sin(angle)) + center[0];
-};
-
-// @description rotate the y coordinate
-export const rotateY = (x: number, y: number, center: Point, angle: number): number => {
-    return ((x - center[0]) * Math.sin(angle)) + ((y - center[1]) * Math.cos(angle)) + center[1];
 };
 
 // Rotate the provided points list
