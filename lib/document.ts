@@ -4,7 +4,6 @@ import {
     ELEMENTS,
     FIELDS,
     FONT_FACES,
-    GRID_SIZE,
     NOTE_MIN_WIDTH,
     NOTE_MIN_HEIGHT,
     STICKER_WIDTH,
@@ -13,7 +12,6 @@ import {
     BOOKMARK_HEIGHT,
     SHAPE_MIN_WIDTH,
     SHAPE_MIN_HEIGHT,
-    TEXT_BOX_MIN_WIDTH,
 } from "../constants.ts";
 import { BACKGROUND_COLORS } from "./utils/colors.ts";
 import { measureText, normalizeAngle } from "./utils/math.ts";
@@ -23,6 +21,7 @@ import {
     getElementConfig,
     getElementDisplayName,
     getElementNormalizedPosition,
+    updateTextElementSize,
 } from "./elements.ts";
 
 // format of the documents saved by folio. It is shared by all the document types (boards, presentations...)
@@ -151,7 +150,8 @@ export type FolioDocument = {
 };
 
 // fields that only exist while the document is open in the editor
-const EDITOR_FIELDS = ["selected", "editing", "creating", "erased", "version", "order"];
+// note: the size of the texts is not saved, it is measured when the document is opened
+const EDITOR_FIELDS = ["selected", "editing", "creating", "erased", "version", "order", "textWidth", "textHeight", "autoWidth"];
 
 // values that are removed when the document is saved, as they are the default value of the field
 // note: design values (colors, fonts, sizes...) are always saved, so changing a default value
@@ -213,23 +213,23 @@ const normalizeElementSize = (element: any): void => {
     }
 };
 
-// measure the text of the element if its size is not provided in the saved element
-// note: the size is saved with the document, so texts are only measured the first time, as the
-// fonts of the editor could not be loaded yet when the document is opened
+// measure the text of the element, as the size of the texts is not saved
+// note: text elements without x2 grow with their content, and text elements with x2 have a fixed width
 const normalizeElementText = (element: any, savedElement: any): void => {
-    if (element.type !== ELEMENTS.TEXT && element.type !== ELEMENTS.SHAPE) {
-        return;
-    }
-    if (typeof savedElement.textWidth !== "number" || typeof savedElement.textHeight !== "number") {
-        const maxWidth = typeof savedElement.x2 === "number" ? Math.abs(savedElement.x2 - element.x1) : TEXT_BOX_MIN_WIDTH;
-        const [textWidth, textHeight] = measureText(element.text || " ", element.textSize, element.textFont, maxWidth + "px");
-        element.textWidth = element.text ? textWidth : GRID_SIZE;
-        element.textHeight = element.text ? textHeight : GRID_SIZE;
-    }
-    // text elements grow with their content
     if (element.type === ELEMENTS.TEXT) {
-        element.x2 = element.x2 ?? element.x1 + Math.max(GRID_SIZE, Math.ceil(element.textWidth));
-        element.y2 = element.y2 ?? element.y1 + Math.max(GRID_SIZE, Math.ceil(element.textHeight / GRID_SIZE) * GRID_SIZE);
+        element.autoWidth = typeof savedElement.x2 !== "number";
+        // note: the saved x1,y1 is the top-left corner of the box without rotation, so the size is
+        // calculated without rotation (other case, the box would be moved to keep the rotated corner)
+        const rotation = element.rotation;
+        Object.assign(element, { x2: element.x2 ?? element.x1, y2: element.y1, rotation: 0 });
+        updateTextElementSize(element, [0, 0]);
+        element.rotation = rotation;
+    }
+    else if (element.type === ELEMENTS.SHAPE) {
+        const width = typeof element.x2 === "number" ? Math.abs(element.x2 - element.x1) : SHAPE_MIN_WIDTH;
+        const [textWidth, textHeight] = measureText(element.text || " ", element.textSize, element.textFont, width + "px");
+        element.textWidth = textWidth;
+        element.textHeight = textHeight;
     }
 };
 
@@ -326,10 +326,12 @@ export const serializeElement = (element: any): Element => {
     if (newElement.textFont) {
         newElement.textFont = getFontKey(newElement.textFont);
     }
-    // the size of an empty text is not needed
-    if (!newElement.text) {
-        delete newElement.textWidth;
-        delete newElement.textHeight;
+    // the height of the texts is calculated from their content, and the width is only saved if it is fixed
+    if (newElement.type === ELEMENTS.TEXT) {
+        delete newElement.y2;
+        if (element.autoWidth !== false) {
+            delete newElement.x2;
+        }
     }
     // drawings that have not been resized do not need the original size
     if (newElement.type === ELEMENTS.DRAW) {

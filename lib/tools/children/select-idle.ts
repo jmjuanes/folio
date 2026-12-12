@@ -108,6 +108,18 @@ export class SelectIdleState extends ToolState {
 
     onDoubleClick(event: EditorPointEvent): void {
         if (!this.editor.page.readonly) {
+            const handler = (event.nativeEvent?.target as HTMLElement)?.dataset?.handler;
+            const selection = this.editor.getSelection();
+            // double click on a handler of the selected element (for example, to reset the width of a text)
+            if (handler && selection.length === 1) {
+                const values = getElementConfig(selection[0])?.onHandlerDoubleClick?.(selection[0], handler);
+                if (values) {
+                    this.editor.updateElements(selection, Object.keys(values), Object.values(values), false);
+                    this.editor.dispatchChange();
+                    this.editor.update();
+                }
+                return;
+            }
             const elementId = (event.nativeEvent?.target as HTMLElement)?.dataset?.element;
             if (elementId) {
                 const element = this.editor.getElement(elementId);

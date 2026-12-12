@@ -82,8 +82,8 @@ export class ElementTool extends ToolState {
             // check also if the tool is not the handdraw
             if (!this.editor.toolLocked && this.elementType !== ELEMENTS.DRAW) {
                 const toolChangeParams: any = {};
-                // terrible hack to enable editing in a text element
-                if (this.element.type === ELEMENTS.TEXT) {
+                // some elements (for example, texts) are edited just after they are created
+                if (config?.editOnCreate) {
                     this.element.editing = true;
                     toolChangeParams.activeElement = this.element;
                 }

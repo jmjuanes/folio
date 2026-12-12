@@ -137,7 +137,8 @@ export const getBalancedDash = (length: number = 0, strokeWidth: number = 0, sty
 };
 
 // Measure text size
-export const measureText = (text: string, textSize: string | number, textFont: string, maxWidth: string): number[] => {
+// note: if wrap is false, the text is not wrapped and the width is the width of the longest line
+export const measureText = (text: string, textSize: string | number, textFont: string, maxWidth: string, wrap: boolean = true): number[] => {
     let width = 0, height = 0;
     if (text.length > 0) {
         if (!measureTextElement.current) {
@@ -160,7 +161,8 @@ export const measureText = (text: string, textSize: string | number, textFont: s
         measureTextElement.current.textContent = text.charAt(text.length - 1) === "\n" ? text + " " : text;
         measureTextElement.current.style.fontFamily = textFont;
         measureTextElement.current.style.fontSize = textSize + "px";
-        measureTextElement.current.style.maxWidth = maxWidth ?? "auto";
+        measureTextElement.current.style.maxWidth = wrap ? (maxWidth ?? "auto") : "none";
+        measureTextElement.current.style.whiteSpace = wrap ? "pre-wrap" : "pre";
         width = measureTextElement.current.offsetWidth; // Set computed width
         height = measureTextElement.current.offsetHeight; // Set computed height
     }

@@ -15,7 +15,13 @@ jest.unstable_mockModule("../elements.ts", () => ({
     getElementsBoundingRectangle: jest.fn(() => {
         return [ [0, 0], [100, 100] ];
     }),
-    measureTextInElement: jest.fn(() => [100, 20]),
+    // each character of the text is measured as 20px width, and each line as 20px height
+    // (see updateTextElementSize in elements.ts)
+    updateTextElementSize: jest.fn((element: any) => {
+        const width = element.autoWidth !== false ? (element.text || "").length * 20 : element.x2 - element.x1;
+        const lines = element.autoWidth !== false ? 1 : Math.ceil((element.text || "").length * 20 / width);
+        Object.assign(element, { textWidth: width, textHeight: lines * 20, x2: element.x1 + width, y2: element.y1 + lines * 20 });
+    }),
     getElementDisplayName: jest.fn((element: any) => element?.type === "note" ? "Note" : ""),
     generateElementId: jest.fn(() => "el::" + Math.random()),
     getElementNormalizedPosition: (element: any) => ({
@@ -61,7 +67,7 @@ jest.unstable_mockModule("uid/secure", () => ({
 
 const { createEditor, getDefaults, convertRegionToEditorCoordinates } = await import("../editor.ts");
 const zoom: any = await import("../zoom.ts");
-const { CHANGES, FIELDS, TOOLS, ZOOM_DEFAULT, PASTE_OFFSET } = await import("../../constants.ts");
+const { CHANGES, FIELDS, TOOLS, ZOOM_DEFAULT, PASTE_OFFSET, TEXT_BOX_MIN_WIDTH } = await import("../../constants.ts");
 
 describe("editor", () => {
     let editor: any = null;
@@ -702,6 +708,14 @@ describe("editor", () => {
             const element = await editor.addTextElement("Hello", 0, 0);
             expect(element).toMatchObject({ type: "text", text: "Hello", x1: -50, x2: 50, y1: -10, y2: 10, textWidth: 100, textHeight: 20 });
             expect(editor.getElements()).toHaveLength(1);
+        });
+
+        it("should wrap long texts", async () => {
+            const element = await editor.addTextElement("A very long text that does not fit in one line", 0, 0);
+            expect(element.autoWidth).toBe(false);
+            expect(element.x2 - element.x1).toBe(TEXT_BOX_MIN_WIDTH);
+            expect(element.x1).toBe(-TEXT_BOX_MIN_WIDTH / 2);
+            expect(element.y2 - element.y1).toBeGreaterThan(20);
         });
 
         it("should add an image element and register its asset", async () => {

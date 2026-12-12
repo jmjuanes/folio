@@ -1,4 +1,15 @@
+import { FONT_FACES } from "../constants.ts";
 import { blobToDataUrl } from "./utils/blob.js";
+
+// @description load the fonts of the editor, so texts are measured with the right font
+// note: the browser only downloads a font when it is used, so we must request them before measuring texts
+export const loadFonts = (): Promise<void> => {
+    if (typeof document === "undefined" || !document.fonts?.load) {
+        return Promise.resolve();
+    }
+    const fonts = Object.values(FONT_FACES).map(font => document.fonts.load(`16px ${font}`));
+    return Promise.all(fonts).then(() => undefined).catch(() => undefined);
+};
 
 // we keep a cache of the imported fonts to avoid fetching them multiple times
 const fontsCache: Record<string, string> = {};

@@ -5,6 +5,7 @@ import { createEditor } from "../lib/editor.ts";
 import { defaultTools } from "../lib/tools/index.ts";
 import { Loading } from "../components/loading.jsx";
 import { promisifyValue } from "../lib/utils/promises.js";
+import { loadFonts } from "../lib/fonts.ts";
 import { usePreferences } from "./preferences.tsx";
 
 export type Editor = any;
@@ -107,8 +108,10 @@ export const EditorProvider = (props: EditorProviderProps): React.JSX.Element =>
     // On mount, import data to create the editor
     // TODO: we would need to handle errors when importing editor data
     useMount(() => {
-        promisifyValue(props.data)
-            .then(initialData => {
+        // note: fonts are loaded before creating the editor, as the size of the texts is measured
+        // when the document is opened
+        Promise.all([promisifyValue(props.data), loadFonts()])
+            .then(([initialData]) => {
                 setEditor(createEditor({
                     data: initialData,
                     tools: props.tools || defaultTools,

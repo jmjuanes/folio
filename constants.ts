@@ -311,6 +311,8 @@ export const FIELDS = {
     TEXT: "text",
     TEXT_WIDTH: "textWidth",
     TEXT_HEIGHT: "textHeight",
+    // text elements: the width grows with the text (it is not saved, the saved texts with x2 have a fixed width)
+    AUTO_WIDTH: "autoWidth",
     TEXT_COLOR: "textColor",
     TEXT_FONT: "textFont",
     TEXT_SIZE: "textSize",

@@ -7,6 +7,7 @@ import {
     normalizeAngle,
     rotatePoints,
     convertDegreesToRadians,
+    measureText,
 } from "../math.ts";
 import type { Point } from "../math.ts";
 
@@ -92,5 +93,26 @@ describe("angles", () => {
         const [point] = rotatePoints([[10, 0]], [0, 0], convertDegreesToRadians(90));
         expect(point[0]).toBeCloseTo(0);
         expect(point[1]).toBeCloseTo(10);
+    });
+});
+
+describe("measureText", () => {
+    const getMeasureElement = () => document.querySelector("pre") as HTMLPreElement;
+
+    it("should return an empty size for empty texts", () => {
+        expect(measureText("", 16, "sans-serif", "100px")).toEqual([0, 0]);
+    });
+
+    it("should wrap the text in the provided width", () => {
+        measureText("Hello", 16, "sans-serif", "100px");
+        expect(getMeasureElement().style.whiteSpace).toBe("pre-wrap");
+        expect(getMeasureElement().style.maxWidth).toBe("100px");
+        expect(getMeasureElement().style.fontSize).toBe("16px");
+    });
+
+    it("should not wrap the text if wrap is disabled", () => {
+        measureText("Hello", 16, "sans-serif", "100px", false);
+        expect(getMeasureElement().style.whiteSpace).toBe("pre");
+        expect(getMeasureElement().style.maxWidth).toBe("none");
     });
 });
