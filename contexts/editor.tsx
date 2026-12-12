@@ -1,15 +1,18 @@
 import React from "react";
 import { useMount, useDebounce } from "react-use";
 import { TOOLS } from "../constants.ts";
-import { createEditor } from "../lib/editor.js";
+import { createEditor } from "../lib/editor.ts";
 import { defaultTools } from "../lib/tools/index.ts";
 import { Loading } from "../components/loading.jsx";
 import { promisifyValue } from "../lib/utils/promises.js";
+import { usePreferences } from "./preferences.tsx";
 
 export type Editor = any;
 
 export type EditorProviderProps = {
     data?: any;
+    // name of the document, only used by the editor (for example, as the name of the exported files)
+    title?: string;
     tools?: any;
     onChange?: (data: any) => void;
     children: React.ReactNode;
@@ -90,6 +93,16 @@ export const EditorProvider = (props: EditorProviderProps): React.JSX.Element =>
             currentPageId.current = editor?.page?.id || null;
         }
     }, [editor, editor?.page?.id, editor?.page?.readonly, editor?.activeTool]);
+
+    // keep the preferences and the title of the document in the editor, as they are not saved in the document
+    // note: preferences are also read by the tools (for example, to snap elements)
+    const preferences = usePreferences();
+    React.useEffect(() => {
+        if (editor) {
+            editor.preferences = preferences;
+            editor.title = props.title || "Untitled";
+        }
+    }, [editor, preferences, props.title]);
 
     // On mount, import data to create the editor
     // TODO: we would need to handle errors when importing editor data

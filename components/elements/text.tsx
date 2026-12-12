@@ -7,7 +7,7 @@ import {
 } from "../../constants.ts";
 import { convertRadiansToDegrees, measureText } from "../../lib/utils/math.ts";
 import { EditableText } from "./editable-text.tsx";
-import { getElementSize } from "../../lib/elements.js";
+import { getElementSize } from "../../lib/elements.ts";
 
 const getTextVerticalPosition = (align: string, height: number, textHeight: number): number => {
     // align text to top

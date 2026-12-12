@@ -279,7 +279,7 @@ const displaySections = {
         },
     },
     [SECTIONS.ACTIONS]: {
-        test: FIELDS.ORDER,
+        test: FIELDS.ID,
         items: {
             layers: {
                 type: FORM_OPTIONS.SELECT,

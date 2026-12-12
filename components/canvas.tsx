@@ -459,7 +459,7 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
                 <style type="text/css">
                     {fonts.map(font => `@import url('${font}');`).join("")}
                 </style>
-                {editor.appState.grid && (
+                {editor.grid && (
                     <Grid
                         translateX={editor.page.translateX}
                         translateY={editor.page.translateY}

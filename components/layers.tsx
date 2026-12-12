@@ -2,7 +2,7 @@ import { useMemo, useCallback, useState, useEffect, Fragment } from "react";
 import classNames from "classnames";
 import { CloseIcon } from "mochicons/react";
 import { useEditor } from "../contexts/editor.tsx";
-import { exportToDataURL } from "../lib/export.js";
+import { exportToDataURL } from "../lib/export.ts";
 import { FIELDS, TOOLS, TRANSPARENT } from "../constants.ts";
 import type { JSX, CSSProperties, PropsWithChildren } from "react";
 

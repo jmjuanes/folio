@@ -1,5 +1,5 @@
 import { ZOOM_MAX, ZOOM_MIN } from "../constants.ts";
-import { getElementsBoundingRectangle } from "./elements.js";
+import { getElementsBoundingRectangle } from "./elements.ts";
 
 export type CameraView = {
     zoom: number;
@@ -48,7 +48,7 @@ export const getTranslateCoordinatesForZoomAtPoint = (value: number, pointX: num
 // @param {Array} elements Array of elements to fit into the viewport
 // @param {number} editor.width Width value of the current editor
 // @param {number} editor.height Height value of the current editor
-export const getZoomToFitElements = (elements = [], width: number, height: number): CameraView => {
+export const getZoomToFitElements = (elements: any[] = [], width: number, height: number): CameraView => {
     const bounds = getElementsBoundingRectangle(elements);
     const boundsWidth = bounds[1][0] - bounds[0][0]; // width of the bounding box
     const boundsHeight = bounds[1][1] - bounds[0][1]; // height of the bounding box

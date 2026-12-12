@@ -1,5 +1,5 @@
 import { ELEMENTS, CHANGES, TOOLS, FIELDS } from "../../constants.ts";
-import { getElementConfig } from "../elements.js";
+import { createElement, getElementConfig } from "../elements.ts";
 import { ToolState } from "../tool.ts";
 import type { EditorPointEvent } from "../events.ts";
 
@@ -24,7 +24,7 @@ export class ElementTool extends ToolState {
 
     onPointerDown(event: EditorPointEvent) {
         // 1. create the new element
-        this.element = this.editor.createElement(this.elementType);
+        this.element = createElement(this.elementType);
         const config = getElementConfig(this.element);
         const editorDefaults = this.editor.getDefaults();
         Object.assign(this.element, {
@@ -51,7 +51,7 @@ export class ElementTool extends ToolState {
             this.element.y2 = event.currentY;
             // 2. call onCreateMove if this element has this callback
             const config = getElementConfig(this.element);
-            if (typeof config.onCreateMove === "function") {
+            if (typeof config?.onCreateMove === "function") {
                 config.onCreateMove(this.element, event, (pos: number) => pos);
             }
         }
@@ -65,7 +65,7 @@ export class ElementTool extends ToolState {
             this.element[FIELDS.VERSION] = 1; // Set as initial version of this element
             // 2. call onCreateEnd if this element has this callback
             const config = getElementConfig(this.element);
-            if (typeof config.onCreateEnd === "function") {
+            if (typeof config?.onCreateEnd === "function") {
                 config.onCreateEnd(this.element, event);
             }
             // 3. we need to patch the history to save the new element values

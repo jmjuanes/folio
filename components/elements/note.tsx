@@ -22,7 +22,7 @@ export type NoteElementProps = {
     y2: number;
     creating?: boolean;
     editing?: boolean;
-    [FIELDS.NOTE_TEXT]: string;
+    [FIELDS.TEXT]: string;
     [FIELDS.NOTE_COLOR]: string;
     onChange?: (keys: string[], values: any[]) => void;
     onPointerDown?: (event: React.PointerEvent<SVGRectElement>) => void;
@@ -60,7 +60,7 @@ export const NoteElement = (props: NoteElementProps): React.JSX.Element => {
                     y={NOTE_PADDING}
                     width={width - 2 * NOTE_PADDING}
                     height={height - 2 * NOTE_PADDING}
-                    text={props[FIELDS.NOTE_TEXT] as string || ""}
+                    text={props[FIELDS.TEXT] as string || ""}
                     textColor={NOTE_TEXT_COLOR}
                     textFont={NOTE_TEXT_FONT}
                     textAlign={NOTE_TEXT_ALIGN as "left" | "center" | "right"}
@@ -68,7 +68,7 @@ export const NoteElement = (props: NoteElementProps): React.JSX.Element => {
                     onChange={event => {
                         const text = event.target.value || "";
                         const textHeight = measureText(text || " ", NOTE_TEXT_SIZE, NOTE_TEXT_FONT, (NOTE_MIN_WIDTH - 2 * NOTE_PADDING) + "px")[1];
-                        const keys = [FIELDS.NOTE_TEXT, "y2"];
+                        const keys = [FIELDS.TEXT, "y2"];
                         const values = [text, props.y1 + Math.max(NOTE_MIN_HEIGHT, textHeight + 2 * NOTE_PADDING)];
                         return props.onChange?.(keys, values);
                     }}

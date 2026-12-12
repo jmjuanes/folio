@@ -14,7 +14,7 @@ import {
     getPointsDistance,
     convertRadiansToDegrees,
 } from "../../lib/utils/math.ts";
-import { getElementSize } from "../../lib/elements.js";
+import { getElementSize } from "../../lib/elements.ts";
 import type { Point } from "../../lib/utils/math.ts";
 
 export type DrawPoint = { x: number, y: number };

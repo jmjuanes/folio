@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { loadFromJson, saveAsJson } from "../lib/json.js";
+import { loadFromJson, saveAsJson } from "../lib/json.ts";
 import { useStorage } from "../contexts/storage.tsx";
 import { useNavigate } from "../contexts/router.tsx";
 import { getModuleUrl } from "../lib/modules.ts";
@@ -42,9 +42,9 @@ export const useApp = (): App => {
         },
         importDocument: async () => {
             try {
-                const documentFromJson = await loadFromJson()
-                if (documentFromJson) {
-                    createNewDocument(documentFromJson, documentFromJson.title);
+                const imported = await loadFromJson();
+                if (imported?.document) {
+                    createNewDocument(imported.document, imported.title);
                 }
             }
             catch (error) {
@@ -71,7 +71,7 @@ export const useApp = (): App => {
         downloadDocument: async (id: string) => {
             const value = await storage.getDocument(id);
             // note: the name of the document is used as the title of the exported file
-            await saveAsJson({ ...value, title: getDocumentName(id) });
+            await saveAsJson(value, getDocumentName(id));
         },
         deleteDocument: (id: string) => {
             return storage.deleteDocument(id);

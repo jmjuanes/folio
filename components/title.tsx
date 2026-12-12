@@ -1,10 +1,15 @@
 import React from "react";
 import classNames from "classnames";
-import { useEditor } from "../contexts/editor.tsx";
 
-export const Title = (): React.JSX.Element => {
-    const editor = useEditor();
-    const title = editor.title || "Untitled";
+export type TitleProps = {
+    title?: string;
+    onChange?: (newTitle: string) => void;
+};
+
+// @description editable title of the document
+// note: the name of the document is saved in the metadata of the document, not in the document
+export const Title = (props: TitleProps): React.JSX.Element => {
+    const title = props.title || "Untitled";
     const inputRef = React.useRef<HTMLInputElement>(null);
     const [editing, setEditing] = React.useState<Boolean>(false);
     const editable = true; // TODO: check editor if data is editable
@@ -24,11 +29,10 @@ export const Title = (): React.JSX.Element => {
     // handle title change
     const handleChange = React.useCallback((newTitle: string) => {
         // Prevent dispatching a new update if the new title is the same as the prev title
-        if (newTitle !== editor.title) {
-            editor.title = newTitle;
-            editor.dispatchChange();
+        if (newTitle !== title) {
+            props.onChange?.(newTitle);
         }
-    }, [editor]);
+    }, [title, props.onChange]);
 
     return (
         <div className="flex max-w-56">

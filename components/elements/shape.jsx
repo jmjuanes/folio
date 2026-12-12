@@ -24,7 +24,7 @@ import {
     getPolygonHatchPath,
     getEllipseHatchPath,
 } from "../../lib/utils/paths.js";
-import { getElementSize } from "../../lib/elements.js";
+import { getElementSize } from "../../lib/elements.ts";
 
 const HatchFill = props => {
     const lines = React.useMemo(() => {

@@ -7,7 +7,7 @@ import { TextElement } from "./text.tsx";
 import { ShapeElement } from "./shape.jsx";
 import { ImageElement } from "./image.tsx";
 import { NoteElement } from "./note.tsx";
-import { BookmarkElement } from "./bookmark.jsx";
+import { BookmarkElement } from "./bookmark.tsx";
 import { StickerElement } from "./sticker.tsx";
 
 const ElementContainer = props => (

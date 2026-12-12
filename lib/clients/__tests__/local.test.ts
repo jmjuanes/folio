@@ -63,11 +63,11 @@ describe("createLocalClient", () => {
         });
     });
 
-    it("should merge the value and the metadata when updating a document", async () => {
+    it("should replace the value and merge the metadata when updating a document", async () => {
         const client = await createClient();
         await client.create("doc1", { value: { title: "Doc 1", elements: [] }, metadata: { name: "Doc 1", type: "board" } });
         await client.update("doc1", { value: { title: "Doc 2" }, metadata: { name: "Doc 2" } });
-        expect(db.get("doc1")).toEqual({ title: "Doc 2", elements: [] });
+        expect(db.get("doc1")).toEqual({ title: "Doc 2" });
         expect(db.get("metadata:doc1")).toEqual({ name: "Doc 2", type: "board" });
     });
 

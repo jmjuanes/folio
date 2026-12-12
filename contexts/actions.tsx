@@ -12,7 +12,7 @@ import { useSurface, withDismiss } from "./surface.tsx";
 import { useTools } from "./tools.tsx";
 import { usePrompt } from "../hooks/use-prompt.tsx";
 import { getShortcutKey } from "../lib/actions.ts";
-import { exportToFile, exportToClipboard } from "../lib/export.js";
+import { exportToFile, exportToClipboard } from "../lib/export.ts";
 import { loadFromJson, saveAsJson } from "../lib/json.ts";
 import { loadLibraryFromJson, saveLibraryAsJson } from "../lib/library.ts";
 import { getKeyFromKeyCode } from "../lib/utils/keys.js";

@@ -1,6 +1,6 @@
 import { jest } from "@jest/globals";
 
-jest.unstable_mockModule("../elements.js", () => ({
+jest.unstable_mockModule("../elements.ts", () => ({
     getElementConfig: () => null,
     createElement: () => ({
         id: ""
@@ -10,11 +10,12 @@ jest.unstable_mockModule("../elements.js", () => ({
     }),
     measureTextInElement: jest.fn(),
     getElementDisplayName: jest.fn(),
+    generateElementId: jest.fn(() => "el::" + Math.random()),
 }));
-jest.unstable_mockModule("../export.js", () => ({
+jest.unstable_mockModule("../export.ts", () => ({
     exportToDataURL: jest.fn(),
 }));
-jest.unstable_mockModule("../migrate.js", () => ({
+jest.unstable_mockModule("../migrate.ts", () => ({
     migrateElements: jest.fn(),
 }));
 jest.unstable_mockModule("../zoom.ts", () => ({
@@ -22,23 +23,19 @@ jest.unstable_mockModule("../zoom.ts", () => ({
     getTranslateCoordinatesForNewZoom: jest.fn(),
     parseZoomValue: jest.fn(),
 }));
-// jest.unstable_mockModule("../library.js", () => ({
-//     getLibraryStateFromInitialData: jest.fn(),
-//     createLibraryComponent: jest.fn(),
-// }));
-
 jest.unstable_mockModule("browser-fs-access", () => ({
     fileOpen: jest.fn(),
     fileSave: jest.fn(),
 }));
+let lastId = 0;
 jest.unstable_mockModule("uid/secure", () => ({
-    uid: () => "id" + Math.floor(Math.random() * 1000).toString(6),
+    uid: () => "id" + (lastId++),
 }));
 
-const { createEditor } = await import("../editor.js");
+const { createEditor } = await import("../editor.ts");
 
 describe("editor", () => {
-    let editor = null;
+    let editor: any = null;
 
     beforeEach(() => {
         editor = createEditor({});
@@ -51,197 +48,189 @@ describe("editor", () => {
         });
     });
 
+    // get the ids of the elements of the current page, in their order
+    const getIds = () => editor.getElements().map((el: any) => el.id);
+
     describe("layers", () => {
         beforeEach(() => {
             editor.elements = [
-                {id: "el0", initialOrder: 0, order: 0, selected: false, page: editor.page.id},
-                {id: "el1", initialOrder: 1, order: 1, selected: false, page: editor.page.id},
-                {id: "el2", initialOrder: 2, order: 2, selected: false, page: editor.page.id},
-                {id: "el3", initialOrder: 3, order: 3, selected: false, page: editor.page.id},
+                {id: "el0", selected: false, page: editor.page.id},
+                {id: "el1", selected: false, page: editor.page.id},
+                {id: "el2", selected: false, page: editor.page.id},
+                {id: "el3", selected: false, page: editor.page.id},
             ];
         });
 
         it("should bring a single element forward", () => {
-            const element = editor.getElements()[1];
-            const expectedOrder = ["el0", "el2", "el1", "el3"];
-            editor.bringElementsForward([element]);
-
-            expect(element.order).toEqual(element.initialOrder + 1);
-            editor.getElements().forEach((el, index) => {
-                expect(el.order).toEqual(index);
-                expect(el.id).toEqual(expectedOrder[index]);
-            });
+            editor.bringElementsForward([editor.getElements()[1]]);
+            expect(getIds()).toEqual(["el0", "el2", "el1", "el3"]);
         });
 
         it("should bring a selection forward", () => {
-            const elements = [
-                editor.getElements()[1],
-                editor.getElements()[2],
-            ];
-            const expectedOrder = ["el0", "el3", "el1", "el2"];
-            editor.bringElementsForward(elements);
-
-            elements.forEach(el => {
-                expect(el.order).toEqual(el.initialOrder + 1);
-            });
-            editor.getElements().forEach((el, index) => {
-                expect(el.order).toEqual(index);
-                expect(el.id).toEqual(expectedOrder[index]);
-            });
+            editor.bringElementsForward([editor.getElements()[1], editor.getElements()[2]]);
+            expect(getIds()).toEqual(["el0", "el3", "el1", "el2"]);
         });
 
         it("should bring a non-consecutive selection forward", () => {
-            const elements = [
-                editor.getElements()[0],
-                editor.getElements()[2],
-            ];
-            const expectedOrder = ["el1", "el0", "el3", "el2"];
-            editor.bringElementsForward(elements);
-
-            elements.forEach(el => {
-                expect(el.order).toEqual(el.initialOrder + 1);
-            });
-            editor.getElements().forEach((el, index) => {
-                expect(el.order).toEqual(index);
-                expect(el.id).toEqual(expectedOrder[index]);
-            });
+            editor.bringElementsForward([editor.getElements()[0], editor.getElements()[2]]);
+            expect(getIds()).toEqual(["el1", "el0", "el3", "el2"]);
         });
 
         it("should keep order when all selected elements are already in front", () => {
-            const elements = [
-                editor.getElements()[2],
-                editor.getElements()[3],
-            ];
-            editor.bringElementsForward(elements);
-
-            editor.getElements().forEach(el => {
-                expect(el.order).toEqual(el.initialOrder);
-            });
+            editor.bringElementsForward([editor.getElements()[2], editor.getElements()[3]]);
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
+            expect(editor.page.history).toHaveLength(0);
         });
 
         it("should send a single element backward", () => {
-            const element = editor.getElements()[2];
-            const expectedOrder = ["el0", "el2", "el1", "el3"];
-            editor.sendElementsBackward([element]);
-
-            expect(element.order).toEqual(element.initialOrder - 1);
-            editor.getElements().forEach((el, index) => {
-                expect(el.order).toEqual(index);
-                expect(el.id).toEqual(expectedOrder[index]);
-            });
+            editor.sendElementsBackward([editor.getElements()[2]]);
+            expect(getIds()).toEqual(["el0", "el2", "el1", "el3"]);
         });
 
         it("should send a selection backward", () => {
-            const elements = [
-                editor.getElements()[1],
-                editor.getElements()[2],
-            ];
-            const expectedOrder = ["el1", "el2", "el0", "el3"];
-            editor.sendElementsBackward(elements);
-
-            elements.forEach(el => {
-                expect(el.order).toEqual(el.initialOrder - 1);
-            });
-            editor.getElements().forEach((el, index) => {
-                expect(el.order).toEqual(index);
-                expect(el.id).toEqual(expectedOrder[index]);
-            });
+            editor.sendElementsBackward([editor.getElements()[1], editor.getElements()[2]]);
+            expect(getIds()).toEqual(["el1", "el2", "el0", "el3"]);
         });
 
         it("should send a non-consecutive selection backward", () => {
-            const elements = [
-                editor.getElements()[1],
-                editor.getElements()[3],
-            ];
-            const expectedOrder = ["el1", "el0", "el3", "el2"];
-            editor.sendElementsBackward(elements);
-
-            elements.forEach(el => {
-                expect(el.order).toEqual(el.initialOrder - 1);
-            });
-            editor.getElements().forEach((el, index) => {
-                expect(el.order).toEqual(index);
-                expect(el.id).toEqual(expectedOrder[index]);
-            });
+            editor.sendElementsBackward([editor.getElements()[1], editor.getElements()[3]]);
+            expect(getIds()).toEqual(["el1", "el0", "el3", "el2"]);
         });
 
         it("should keep order when all selected elements are already in back", () => {
-            const elements = [
-                editor.getElements()[0],
-                editor.getElements()[1],
-            ];
-            editor.sendElementsBackward(elements);
-
-            editor.getElements().forEach(el => {
-                expect(el.order).toEqual(el.initialOrder);
-            });
+            editor.sendElementsBackward([editor.getElements()[0], editor.getElements()[1]]);
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
+            expect(editor.page.history).toHaveLength(0);
         });
 
         it("should bring a single element to front", () => {
-            const element = editor.getElements()[1];
-            const expectedOrder = ["el0", "el2", "el3", "el1"];
-            editor.bringElementsToFront([element]);
+            editor.bringElementsToFront([editor.getElements()[1]]);
+            expect(getIds()).toEqual(["el0", "el2", "el3", "el1"]);
+        });
 
-            expect(element.order).not.toEqual(element.initialOrder);
-            expect(element.order).toEqual(editor.getElements().length - 1);
-            editor.getElements().forEach((el, index) => {
-                expect(el.order).toEqual(index);
-                if (el.initialOrder < element.initialOrder) {
-                    expect(el.order).toEqual(el.initialOrder);
-                }
-                else if (el.initialOrder > element.initialOrder) {
-                    expect(el.order).toEqual(el.initialOrder - 1);
-                }
-            });
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-            });
+        it("should bring a non-consecutive selection to front", () => {
+            editor.bringElementsToFront([editor.getElements()[0], editor.getElements()[2]]);
+            expect(getIds()).toEqual(["el1", "el3", "el0", "el2"]);
         });
 
         it("should send a single element to back", () => {
-            const element = editor.getElements()[2];
-            const expectedOrder = ["el2", "el0", "el1", "el3"];
-            editor.sendElementsToBack([element]);
-
-            expect(element.order).not.toEqual(element.initialOrder);
-            expect(element.order).toEqual(0);
-            editor.getElements().forEach((el, index) => {
-                expect(el.order).toEqual(index);
-                if (el.initialOrder < element.initialOrder) {
-                    expect(el.order).toEqual(el.initialOrder + 1);
-                }
-                else if (el.initialOrder > element.initialOrder) {
-                    expect(el.order).toEqual(el.initialOrder);
-                }
-            });
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-            });
+            editor.sendElementsToBack([editor.getElements()[2]]);
+            expect(getIds()).toEqual(["el2", "el0", "el1", "el3"]);
         });
 
         it("should keep current order when bring all elements to front", () => {
             editor.bringElementsToFront([...editor.getElements()]);
-            editor.getElements().forEach(el => {
-                expect(el.order).toEqual(el.initialOrder);
-            });
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
         });
 
         it("should keep current order when send all elements to back", () => {
             editor.sendElementsToBack([...editor.getElements()]);
-            editor.getElements().forEach(el => {
-                expect(el.order).toEqual(el.initialOrder);
-            });
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
+        });
+
+        it("should not move elements of other pages", () => {
+            editor.elements.splice(1, 0, {id: "other", page: "otherPage"});
+            editor.bringElementsToFront([editor.getElements()[0]]);
+            expect(getIds()).toEqual(["el1", "el2", "el3", "el0"]);
+            expect(editor.elements[1].id).toEqual("other");
+        });
+
+        it("should undo and redo order changes", () => {
+            editor.bringElementsForward([editor.getElements()[1]]);
+            editor.sendElementsToBack([editor.getElements()[3]]);
+            expect(getIds()).toEqual(["el3", "el0", "el2", "el1"]);
+            editor.undo();
+            expect(getIds()).toEqual(["el0", "el2", "el1", "el3"]);
+            editor.undo();
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
+            editor.redo();
+            editor.redo();
+            expect(getIds()).toEqual(["el3", "el0", "el2", "el1"]);
+        });
+    });
+
+    describe("history", () => {
+        beforeEach(() => {
+            editor.elements = [
+                {id: "el0", group: null, page: editor.page.id},
+                {id: "el1", group: null, page: editor.page.id},
+                {id: "el2", group: null, page: editor.page.id},
+                {id: "el3", group: null, page: editor.page.id},
+            ];
+        });
+
+        it("should restore removed elements in their position", () => {
+            editor.removeElements([editor.getElements()[0], editor.getElements()[2]]);
+            expect(getIds()).toEqual(["el1", "el3"]);
+            editor.undo();
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
+            editor.redo();
+            expect(getIds()).toEqual(["el1", "el3"]);
+        });
+
+        it("should restore the group of the elements when undoing a remove", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
+            const group = editor.getElements()[1].group;
+            editor.removeElements([editor.getElements()[1]]);
+            expect(editor.getElement("el2").group).toBe(null);
+            editor.undo();
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
+            expect(editor.getElement("el1").group).toEqual(group);
+            expect(editor.getElement("el2").group).toEqual(group);
+        });
+
+        it("should undo and redo groups", () => {
+            editor.groupElements([editor.getElements()[0], editor.getElements()[2]]);
+            expect(getIds()).toEqual(["el1", "el0", "el2", "el3"]);
+            editor.undo();
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
+            expect(editor.getElements().every((el: any) => el.group === null)).toBe(true);
+            editor.redo();
+            expect(getIds()).toEqual(["el1", "el0", "el2", "el3"]);
+            expect(editor.getElement("el0").group).not.toBe(null);
+            expect(editor.getElement("el0").group).toEqual(editor.getElement("el2").group);
+        });
+
+        it("should add new elements at the end and remove them when undoing", () => {
+            editor.addElements([{id: "el4"}]);
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3", "el4"]);
+            editor.undo();
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
+            editor.redo();
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3", "el4"]);
+        });
+
+        it("should insert imported elements after the active group", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
+            editor.page.activeGroup = editor.getElements()[1].group;
+            editor.importElements([{id: "new", x1: 0, y1: 0, x2: 10, y2: 10}]);
+            const newId = editor.getElements()[3].id;
+            expect(getIds()).toEqual(["el0", "el1", "el2", newId, "el3"]);
+            expect(editor.getElements()[3].group).toEqual(editor.page.activeGroup);
+            editor.undo();
+            expect(getIds()).toEqual(["el0", "el1", "el2", "el3"]);
+            editor.redo();
+            expect(getIds()).toEqual(["el0", "el1", "el2", newId, "el3"]);
+        });
+
+        it("should drop the redo changes when a new change is added", () => {
+            editor.bringElementsToFront([editor.getElements()[0]]);
+            editor.undo();
+            editor.sendElementsToBack([editor.getElements()[3]]);
+            expect(editor.page.history).toHaveLength(1);
+            expect(editor.canRedo()).toBe(false);
+            expect(getIds()).toEqual(["el3", "el0", "el1", "el2"]);
         });
     });
 
     describe("groups", () => {
         beforeEach(() => {
             editor.elements = [
-                {id: "el0", order: 0, group: null, page: editor.page.id},
-                {id: "el1", order: 1, group: null, page: editor.page.id},
-                {id: "el2", order: 2, group: null, page: editor.page.id},
-                {id: "el3", order: 3, group: null, page: editor.page.id},
-                {id: "el4", order: 4, group: null, page: editor.page.id},
+                {id: "el0", group: null, page: editor.page.id},
+                {id: "el1", group: null, page: editor.page.id},
+                {id: "el2", group: null, page: editor.page.id},
+                {id: "el3", group: null, page: editor.page.id},
+                {id: "el4", group: null, page: editor.page.id},
             ];
         });
 
@@ -255,17 +244,11 @@ describe("editor", () => {
         it("should change order of grouped elements to make them consecutive", () => {
             editor.groupElements([editor.getElements()[1], editor.getElements()[3]]);
 
-            ["el0", "el2", "el1", "el3", "el4"].forEach((id, index) => {
-                expect(editor.getElements()[index].id).toEqual(id);
-                expect(editor.getElements()[index].order).toEqual(index);
-            });
+            expect(getIds()).toEqual(["el0", "el2", "el1", "el3", "el4"]);
 
             editor.groupElements([editor.getElements()[1], editor.getElements()[4]]);
 
-            ["el0", "el1", "el3", "el2", "el4"].forEach((id, index) => {
-                expect(editor.getElements()[index].id).toEqual(id);
-                expect(editor.getElements()[index].order).toEqual(index);
-            });
+            expect(getIds()).toEqual(["el0", "el1", "el3", "el2", "el4"]);
         });
 
         it("should move the whole group backward", () => {
@@ -273,10 +256,7 @@ describe("editor", () => {
             editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
             editor.sendElementsBackward([editor.getElements()[1], editor.getElements()[2]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should move the whole group forward", () => {
@@ -284,10 +264,7 @@ describe("editor", () => {
             editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
             editor.bringElementsForward([editor.getElements()[1], editor.getElements()[2]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should maintain all elements order in group consecutive when moving an element forward", () => {
@@ -295,10 +272,7 @@ describe("editor", () => {
             editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
             editor.bringElementsForward([editor.getElements()[0]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should maintain all elements order in group consecutive when moving an element backward", () => {
@@ -306,10 +280,7 @@ describe("editor", () => {
             editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
             editor.sendElementsBackward([editor.getElements()[3]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should move the whole group when moving it forward and the next element is another group", () => {
@@ -318,10 +289,7 @@ describe("editor", () => {
             editor.groupElements([editor.getElements()[2], editor.getElements()[3]]);
             editor.bringElementsForward([editor.getElements()[0], editor.getElements()[1]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should move the whole group when moving it backward and the prev element is another group", () => {
@@ -330,10 +298,7 @@ describe("editor", () => {
             editor.groupElements([editor.getElements()[2], editor.getElements()[3]]);
             editor.sendElementsBackward([editor.getElements()[2], editor.getElements()[3]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should move the whole group when moving it to front and the next element is another group", () => {
@@ -342,10 +307,7 @@ describe("editor", () => {
             editor.groupElements([editor.getElements()[3], editor.getElements()[4]]);
             editor.bringElementsToFront([editor.getElements()[0], editor.getElements()[1]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should move the whole group when moving it to back and the prev element is another group", () => {
@@ -354,10 +316,7 @@ describe("editor", () => {
             editor.groupElements([editor.getElements()[3], editor.getElements()[4]]);
             editor.sendElementsToBack([editor.getElements()[3], editor.getElements()[4]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should bring an element forward inside the group", () => {
@@ -366,10 +325,7 @@ describe("editor", () => {
             editor.page.activeGroup = editor.getElements()[1].group;
             editor.bringElementsForward([editor.getElements()[1]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should send an element backward inside the group", () => {
@@ -378,10 +334,7 @@ describe("editor", () => {
             editor.page.activeGroup = editor.getElements()[1].group;
             editor.sendElementsBackward([editor.getElements()[2]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should bring an element forward and send it to the prev order inside the group", () => {
@@ -392,10 +345,7 @@ describe("editor", () => {
             editor.bringElementsForward([element]);
             editor.sendElementsBackward([element]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should keep order when all elements inside the group are already in the front", () => {
@@ -404,10 +354,7 @@ describe("editor", () => {
             editor.page.activeGroup = editor.getElements()[1].group;
             editor.bringElementsForward([editor.getElements()[2]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should keep order when all elements inside the group are already in the back", () => {
@@ -416,10 +363,7 @@ describe("editor", () => {
             editor.page.activeGroup = editor.getElements()[1].group;
             editor.sendElementsBackward([editor.getElements()[1]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should move elements to front inside the active group", () => {
@@ -428,10 +372,7 @@ describe("editor", () => {
             editor.page.activeGroup = editor.getElements()[1].group;
             editor.bringElementsToFront([editor.getElements()[1]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should keep order when elements in group are already in the front", () => {
@@ -440,10 +381,7 @@ describe("editor", () => {
             editor.page.activeGroup = editor.getElements()[1].group;
             editor.bringElementsToFront([editor.getElements()[2], editor.getElements()[3]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should move elements to back inside the active group", () => {
@@ -452,10 +390,7 @@ describe("editor", () => {
             editor.page.activeGroup = editor.getElements()[1].group;
             editor.sendElementsToBack([editor.getElements()[3]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should keep order when elements in group are already in the back", () => {
@@ -464,10 +399,7 @@ describe("editor", () => {
             editor.page.activeGroup = editor.getElements()[1].group;
             editor.sendElementsToBack([editor.getElements()[1], editor.getElements()[2]]);
 
-            editor.getElements().forEach((el, index) => {
-                expect(el.id).toEqual(expectedOrder[index]);
-                expect(el.order).toEqual(index);
-            });
+            expect(getIds()).toEqual(expectedOrder);
         });
 
         it("should keep groups when duplicating elements", () => {
@@ -507,6 +439,16 @@ describe("editor", () => {
             editor.duplicatePage(editor.page);
             expect(editor.pages).toHaveLength(2);
             expect(editor.page.title).not.toEqual(editor.pages[0].title);
+        });
+
+        it("should return the elements of the provided page", () => {
+            editor.elements = [
+                {id: "el0", page: editor.page.id},
+                {id: "el1", page: "otherPageId"},
+                {id: "el2", page: "otherPageId"},
+            ];
+            expect(getIds()).toEqual(["el0"]);
+            expect(editor.getElements("otherPageId").map((el: any) => el.id)).toEqual(["el1", "el2"]);
         });
 
         describe("editor.clearPage", () => {
