@@ -12,7 +12,6 @@ import {
     getCenter,
     getBalancedDash,
     getPointsDistance,
-    convertRadiansToDegrees,
 } from "../../lib/utils/math.ts";
 import { getElementSize } from "../../lib/elements.ts";
 import type { Point } from "../../lib/utils/math.ts";
@@ -53,12 +52,11 @@ export type DrawElementProps = {
 };
 
 export const DrawElement = (props: DrawElementProps): React.JSX.Element => {
-    const rotation = convertRadiansToDegrees(props.rotation || 0);
+    const rotation = props.rotation || 0;
     // const width = Math.abs(props.x2 - props.x1) || 1;
     // const height = Math.abs(props.y2 - props.y1) || 1;
     const [width, height, x, y] = getElementSize(props);
-    const [cx, cy] = getCenter([props.x1, props.y1], [props.x2, props.y2]);
-    const transform = props.creating ? `translate(${props.x1},${props.y1})` : `translate(${x},${y}) rotate(${rotation}, ${cx - x}, ${cy - y})`;
+    const transform = props.creating ? `translate(${props.x1},${props.y1})` : `translate(${x},${y}) rotate(${rotation}, ${width / 2}, ${height / 2})`;
     const drawWidth = props.drawWidth || width;
     const drawHeight = props.drawHeight || height;
     const points = props.points || [];

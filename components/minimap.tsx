@@ -11,7 +11,6 @@ import {
 import { Island } from "./ui/island.tsx";
 import { useEditor } from "../contexts/editor.tsx";
 import { getElementsBoundingRectangle, getElementSize } from "../lib/elements.ts";
-import { convertRadiansToDegrees } from "../lib/utils/math.ts";
 
 // extracted minimap generation to a separated hook
 export const useMinimap = (width: number, height: number) => {
@@ -41,7 +40,7 @@ export const useMinimap = (width: number, height: number) => {
                     y: (y - y1) * ratio,
                     width: elementWidth * ratio,
                     height: elementHeight * ratio,
-                    rotation: convertRadiansToDegrees(element.rotation || 0),
+                    rotation: element.rotation || 0,
                 };
             }) as MinimapElement[],
             visibleX: (((-1) * editor.page.translateX / editor.page.zoom) - x1) * ratio, // update the visible x position
