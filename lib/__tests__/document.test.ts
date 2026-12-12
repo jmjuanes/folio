@@ -145,6 +145,44 @@ describe("normalizeDocument", () => {
     });
 });
 
+describe("normalizeDocument groups", () => {
+    const getElements = (elements: any[]) => normalizeDocument({ pages: [{ id: "p1" }, { id: "p2" }], elements: elements }).elements;
+    const getGroups = (elements: any[]) => getElements(elements).map((el: any) => el.id + ":" + (el.group || "-"));
+
+    it("should keep valid groups", () => {
+        expect(getGroups([
+            { id: "a", type: "shape", group: "g1" },
+            { id: "b", type: "shape", group: "g1" },
+            { id: "c", type: "shape" },
+        ])).toEqual(["a:g1", "b:g1", "c:-"]);
+    });
+
+    it("should move the elements of a group next to the last element of the group", () => {
+        expect(getGroups([
+            { id: "a", type: "shape", group: "g1" },
+            { id: "b", type: "shape" },
+            { id: "c", type: "shape", group: "g1" },
+            { id: "d", type: "shape" },
+        ])).toEqual(["b:-", "a:g1", "c:g1", "d:-"]);
+    });
+
+    it("should remove groups with only one element", () => {
+        expect(getGroups([
+            { id: "a", type: "shape", group: "g1" },
+            { id: "b", type: "shape", group: "g2" },
+            { id: "c", type: "shape", group: "g2" },
+        ])).toEqual(["a:-", "b:g2", "c:g2"]);
+    });
+
+    it("should consider the same group in different pages as different groups", () => {
+        expect(getGroups([
+            { id: "a", type: "shape", page: "p1", group: "g1" },
+            { id: "b", type: "shape", page: "p2", group: "g1" },
+            { id: "c", type: "shape", page: "p2", group: "g1" },
+        ])).toEqual(["a:-", "b:g1", "c:g1"]);
+    });
+});
+
 describe("normalizeElement", () => {
     it("should calculate the size of notes, stickers and bookmarks", () => {
         const note = normalizeElement({ type: "note", x1: 10, y1: 20 }, "p1");

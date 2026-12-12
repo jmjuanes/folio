@@ -13,9 +13,9 @@ export class SelectBrushingState extends ToolState {
     selection: SelectionArea | null = null;
 
     onEnter(event: EditorPointEvent) {
-        // 1. check if there is an active group and we have to reset it
+        // 1. exit the active group
         if (this.editor.page.activeGroup) {
-            this.editor.page.activeGroup = null;
+            this.editor.exitGroup();
             this.editor.update();
         }
         // 2. initialize selection area

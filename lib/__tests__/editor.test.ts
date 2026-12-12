@@ -457,6 +457,135 @@ describe("editor", () => {
             expect(editor.getElements()[2].group).toEqual(editor.getElements()[1].group);
             expect(editor.getElements()[3].group).toEqual(editor.getElements()[1].group);
         });
+
+        it("should include all the elements of the groups of the provided elements", () => {
+            editor.groupElements([editor.getElements()[0], editor.getElements()[1]]);
+            editor.groupElements([editor.getElements()[1], editor.getElements()[3]]);
+            const group = editor.getElement("el0").group;
+            expect(getIds()).toEqual(["el2", "el0", "el1", "el3", "el4"]);
+            expect(editor.getElement("el1").group).toEqual(group);
+            expect(editor.getElement("el3").group).toEqual(group);
+        });
+
+        it("should check if the elements can be grouped", () => {
+            const [el0, el1, el2] = editor.getElements();
+            expect(editor.canGroupElements([el0])).toBe(false);
+            expect(editor.canGroupElements([el0, el1])).toBe(true);
+            editor.groupElements([el0, el1]);
+            expect(editor.canGroupElements([el0, el1])).toBe(false);
+            expect(editor.canGroupElements([el0, el1, el2])).toBe(true);
+            editor.enterGroup(el0.group);
+            expect(editor.canGroupElements([el0, el2])).toBe(false);
+        });
+
+        it("should not group elements while a group is being edited", () => {
+            editor.groupElements([editor.getElements()[0], editor.getElements()[1], editor.getElements()[2]]);
+            const group = editor.getElement("el0").group;
+            editor.enterGroup(group);
+            editor.groupElements([editor.getElement("el0"), editor.getElement("el1")]);
+            expect(editor.getElement("el0").group).toEqual(group);
+            expect(editor.getElement("el2").group).toEqual(group);
+            expect(editor.page.history).toHaveLength(1);
+        });
+
+        it("should not group elements that are already in the same group", () => {
+            editor.groupElements([editor.getElements()[0], editor.getElements()[1]]);
+            const group = editor.getElement("el0").group;
+            editor.groupElements([editor.getElement("el0"), editor.getElement("el1")]);
+            expect(editor.getElement("el0").group).toEqual(group);
+            expect(editor.page.history).toHaveLength(1);
+        });
+
+        it("should ungroup the full group of the provided elements", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2], editor.getElements()[3]]);
+            editor.ungroupElements([editor.getElement("el2")]);
+            expect(editor.getElements().every((el: any) => el.group === null)).toBe(true);
+            editor.undo();
+            expect(editor.getElement("el1").group).not.toBe(null);
+            expect(editor.getElement("el3").group).toEqual(editor.getElement("el1").group);
+        });
+
+        it("should exit the active group when ungrouping it", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
+            editor.enterGroup(editor.getElement("el1").group);
+            editor.ungroupElements([editor.getElement("el1")]);
+            expect(editor.page.activeGroup).toBe(null);
+            expect(editor.getElement("el2").group).toBe(null);
+        });
+
+        it("should remove the group when only one element is left after removing elements", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
+            editor.enterGroup(editor.getElement("el1").group);
+            editor.removeElements([editor.getElement("el1")]);
+            expect(editor.getElement("el2").group).toBe(null);
+            expect(editor.page.activeGroup).toBe(null);
+        });
+
+        it("should keep the group when more than one element is left after removing elements", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2], editor.getElements()[3]]);
+            const group = editor.getElement("el1").group;
+            editor.enterGroup(group);
+            editor.removeElements([editor.getElement("el1")]);
+            expect(editor.getElement("el2").group).toEqual(group);
+            expect(editor.getElement("el3").group).toEqual(group);
+            expect(editor.page.activeGroup).toEqual(group);
+        });
+
+        it("should not keep the group of a single imported element", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
+            const group = editor.getElement("el1").group;
+            editor.importElements([{id: "new", group: group, x1: 0, y1: 0, x2: 10, y2: 10}]);
+            const element = editor.getElements()[5];
+            expect(element.group).toBe(null);
+        });
+
+        it("should generate new groups for the imported elements", () => {
+            editor.importElements([
+                {id: "a", group: "g1", x1: 0, y1: 0, x2: 10, y2: 10},
+                {id: "b", group: "g1", x1: 0, y1: 0, x2: 10, y2: 10},
+                {id: "c", group: "g2", x1: 0, y1: 0, x2: 10, y2: 10},
+            ]);
+            const [a, b, c] = editor.getElements().slice(5);
+            expect(a.group).not.toBe(null);
+            expect(a.group).not.toBe("g1");
+            expect(b.group).toEqual(a.group);
+            expect(c.group).toBe(null);
+        });
+
+        it("should assign the provided group only when importing more than one element", () => {
+            editor.importElements([{id: "a", x1: 0, y1: 0, x2: 10, y2: 10}], null, null, "lib");
+            expect(editor.getElements()[5].group).toBe(null);
+            editor.importElements([{id: "a", x1: 0, y1: 0, x2: 10, y2: 10}, {id: "b", x1: 0, y1: 0, x2: 10, y2: 10}], null, null, "lib");
+            expect(editor.getElements()[6].group).toBe("lib");
+            expect(editor.getElements()[7].group).toBe("lib");
+        });
+
+        it("should return the elements that are selected together with an element", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
+            const ids = (elements: any[]) => elements.map(el => el.id);
+            expect(ids(editor.getGroupElements(editor.getElement("el0")))).toEqual(["el0"]);
+            expect(ids(editor.getGroupElements(editor.getElement("el1")))).toEqual(["el1", "el2"]);
+            editor.enterGroup(editor.getElement("el1").group);
+            expect(ids(editor.getGroupElements(editor.getElement("el1")))).toEqual(["el1"]);
+        });
+
+        it("should enter a group clearing the selection", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
+            editor.setSelection(["el0", "el1"]);
+            editor.enterGroup(editor.getElement("el1").group);
+            expect(editor.page.activeGroup).toEqual(editor.getElement("el1").group);
+            expect(editor.getSelection()).toHaveLength(0);
+        });
+
+        it("should select the full group when exiting it", () => {
+            editor.groupElements([editor.getElements()[1], editor.getElements()[2]]);
+            editor.enterGroup(editor.getElement("el1").group);
+            editor.setSelection(["el1"]);
+            expect(editor.getSelection().map((el: any) => el.id)).toEqual(["el1"]);
+            editor.exitGroup();
+            expect(editor.page.activeGroup).toBe(null);
+            expect(editor.getSelection().map((el: any) => el.id)).toEqual(["el1", "el2"]);
+        });
     });
 
     describe("pages", () => {
@@ -771,9 +900,22 @@ describe("editor", () => {
 
         it("should reset the active group when selecting elements outside of it", () => {
             editor.page.activeGroup = "g1";
-            editor.selectElements([editor.getElement("el2")]);
+            editor.setSelection([editor.getElement("el2")]);
             expect(editor.page.activeGroup).toBe(null);
             expect(getSelectedIds()).toEqual(["el2"]);
+        });
+
+        it("should select the full group when selecting elements inside and outside the active group", () => {
+            editor.page.activeGroup = "g1";
+            editor.setSelection(["el0", "el2"]);
+            expect(editor.page.activeGroup).toBe(null);
+            expect(getSelectedIds()).toEqual(["el0", "el1", "el2"]);
+        });
+
+        it("should select elements individually in the active group with the selection area", () => {
+            editor.page.activeGroup = "g1";
+            editor.setSelectionArea({ x1: -5, y1: -5, x2: 15, y2: 15 });
+            expect(getSelectedIds()).toEqual(["el0"]);
         });
 
         it("should clear the selection", () => {

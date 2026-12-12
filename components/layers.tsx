@@ -66,7 +66,6 @@ export type LayersProps = {
 // @param {object} props React props
 // @param {string} [props.maxHeight] Maximum height of the layers panel
 export const LayersContent = ({ maxHeight = "100vh - 5rem" }: LayersProps): JSX.Element => {
-    // const [activeGroup, setActiveGroup] = React.useState("");
     const editor = useEditor();
     const activeGroup = editor.page.activeGroup || "";
 
@@ -109,7 +108,7 @@ export const LayersContent = ({ maxHeight = "100vh - 5rem" }: LayersProps): JSX.
     // exit the current active group
     const handleCloseActiveGroup = useCallback(() => {
         editor.setCurrentTool(TOOLS.SELECT);
-        editor.page.activeGroup = "";
+        editor.exitGroup();
         editor.update();
     }, [editor]);
 
@@ -126,7 +125,7 @@ export const LayersContent = ({ maxHeight = "100vh - 5rem" }: LayersProps): JSX.
     const handleDoubleClick = useCallback((groupId: string) => {
         if (!editor.page.readonly) {
             editor.setCurrentTool(TOOLS.SELECT);
-            editor.page.activeGroup = groupId;
+            editor.enterGroup(groupId);
             editor.update();
         }
     }, [editor, editor.page, editor.page.readonly]);

@@ -101,19 +101,14 @@ export class SelectDraggingState extends ToolState {
                 const element = this.editor.getElement(elementId);
                 // check if the shift key is pressed. If not, clear the selection and select the element.
                 // If the shift key is pressed, toggle the selection of the element.
+                // note: all the elements of the group of the element are selected or unselected
                 if (!event.shiftKey) {
                     this.editor.clearSelection();
-                    element.selected = true;
                 }
-                else {
-                    element.selected = !this.elementPrevSelected;
-                }
-                // select all elements of this group
-                if (element.group && !this.editor.page.activeGroup) {
-                    this.editor.getElements().forEach((el: any) => {
-                        el.selected = el.group === element.group ? element.selected : el.selected;
-                    });
-                }
+                const selected = !event.shiftKey || !this.elementPrevSelected;
+                this.editor.getGroupElements(element).forEach((el: any) => {
+                    el.selected = selected;
+                });
             }
         }
 

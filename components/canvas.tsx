@@ -154,7 +154,7 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
 
     const handlePaste = useCallback((event: any) => {
         if (!isInputTarget(event) && !editor.page.readonly) {
-            editor.page.activeGroup = null;
+            editor.exitGroup();
             dispatchAction(ACTIONS.PASTE, { event: event });
         }
     }, [editor, dispatchAction]);

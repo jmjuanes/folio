@@ -98,29 +98,25 @@ export const ContextMenuContent = (): React.JSX.Element => {
                             }}
                         />
                     )}
-                    {(!editor.page.activeGroup && selectedElements.length > 1) && (
-                        <React.Fragment>
-                            {selectedElements.some((el: any) => !el.group || el.group !== selectedElements[0].group) && (
-                                <ContextMenuItem
-                                    icon="object-group"
-                                    text="Group"
-                                    shortcut={shortcutsEnabled ? getShortcutByActionId(ACTIONS.GROUP_SELECTION) : ""}
-                                    onClick={() => {
-                                        dispatchAction(ACTIONS.GROUP_SELECTION);
-                                    }}
-                                />
-                            )}
-                            {selectedElements.some((el: any) => !!el.group) && (
-                                <ContextMenuItem
-                                    icon="object-ungroup"
-                                    text="Ungroup"
-                                    shortcut={shortcutsEnabled ? getShortcutByActionId(ACTIONS.UNGROUP_SELECTION) : ""}
-                                    onClick={() => {
-                                        dispatchAction(ACTIONS.UNGROUP_SELECTION);
-                                    }}
-                                />
-                            )}
-                        </React.Fragment>
+                    {editor.canGroupElements(selectedElements) && (
+                        <ContextMenuItem
+                            icon="object-group"
+                            text="Group"
+                            shortcut={shortcutsEnabled ? getShortcutByActionId(ACTIONS.GROUP_SELECTION) : ""}
+                            onClick={() => {
+                                dispatchAction(ACTIONS.GROUP_SELECTION);
+                            }}
+                        />
+                    )}
+                    {selectedElements.some((el: any) => !!el.group) && (
+                        <ContextMenuItem
+                            icon="object-ungroup"
+                            text="Ungroup"
+                            shortcut={shortcutsEnabled ? getShortcutByActionId(ACTIONS.UNGROUP_SELECTION) : ""}
+                            onClick={() => {
+                                dispatchAction(ACTIONS.UNGROUP_SELECTION);
+                            }}
+                        />
                     )}
                     <Menu.Separator />
                 </React.Fragment>
