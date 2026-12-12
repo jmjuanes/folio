@@ -2,6 +2,8 @@ import { HANDLERS } from "../../constants.ts";
 import {
     getBoxCenter,
     getBoxCorners,
+    getBoxTransform,
+    isPointInBox,
     rotateBoxPoints,
     resizeBox,
     getHandlerAnchor,
@@ -56,6 +58,33 @@ describe("getBoxCorners", () => {
         // a 100x50 box rotated 90 degrees around (50, 25)
         const corners = getBoxCorners({ x1: 0, y1: 0, x2: 100, y2: 50, rotation: 90 });
         expectPoints(corners, [[75, -25], [75, 75], [25, 75], [25, -25]]);
+    });
+});
+
+describe("getBoxTransform", () => {
+    it("should move the content to the box and rotate it around its center", () => {
+        expect(getBoxTransform({ x1: 10, y1: 20, x2: 110, y2: 70, rotation: 30 })).toBe("translate(10,20) rotate(30, 50, 25)");
+        expect(getBoxTransform({ x1: 110, y1: 70, x2: 10, y2: 20 })).toBe("translate(10,20) rotate(0, 50, 25)");
+    });
+});
+
+describe("isPointInBox", () => {
+    it("should check if the point is inside a box without rotation", () => {
+        const box = { x1: 0, y1: 0, x2: 100, y2: 50 };
+        expect(isPointInBox(box, [50, 25])).toBe(true);
+        expect(isPointInBox(box, [100, 50])).toBe(true);
+        expect(isPointInBox(box, [101, 25])).toBe(false);
+    });
+
+    it("should use the rotation of the box", () => {
+        // a 100x10 box rotated 90 degrees is a vertical box from (45, -45) to (55, 55)
+        const box = { x1: 0, y1: 0, x2: 100, y2: 10, rotation: 90 };
+        expect(isPointInBox(box, [50, -40])).toBe(true);
+        expect(isPointInBox(box, [90, 5])).toBe(false);
+    });
+
+    it("should support boxes that do not start in the top-left corner", () => {
+        expect(isPointInBox({ x1: 100, y1: 50, x2: 0, y2: 0 }, [50, 25])).toBe(true);
     });
 });
 

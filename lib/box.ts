@@ -50,6 +50,21 @@ export const getBoxCorners = (box: Box): Point[] => {
     return rotateBoxPoints(box, [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]);
 };
 
+// @description get the svg transform to draw the content of the box: the content is drawn from (0, 0)
+// to (width, height), and it is moved to the position of the box and rotated around its center
+export const getBoxTransform = (box: Box): string => {
+    const x = Math.min(box.x1, box.x2), y = Math.min(box.y1, box.y2);
+    const width = Math.abs(box.x2 - box.x1), height = Math.abs(box.y2 - box.y1);
+    return `translate(${x},${y}) rotate(${box.rotation || 0}, ${width / 2}, ${height / 2})`;
+};
+
+// @description check if the point is inside the box, using its rotation
+export const isPointInBox = (box: Box, point: Point): boolean => {
+    // move the point to the coordinates of the box without rotation
+    const [[x, y]] = rotatePoints([point], getBoxCenter(box), (-1) * convertDegreesToRadians(box.rotation || 0));
+    return Math.min(box.x1, box.x2) <= x && x <= Math.max(box.x1, box.x2) && Math.min(box.y1, box.y2) <= y && y <= Math.max(box.y1, box.y2);
+};
+
 // @description change the size of the box, keeping the anchor point in the same position of the screen
 // note: when the box is rotated, changing the size moves the center, so the box must be moved
 // to keep the anchor point in the same place
