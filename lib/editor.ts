@@ -94,7 +94,6 @@ export type Editor = {
     updatedAt: number;
     width: number;
     height: number;
-    state: Record<string, any>;
     tools: EditorTool[];
     activeTool: EditorTool | null;
     toolLocked: boolean;
@@ -341,14 +340,6 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
         ...getEditorStateFromInitialData(options?.data || {}),
         defaults: getDefaults(),
         updatedAt: Date.now(),
-
-        // @description internal editor state
-        state: {
-            tool: TOOLS.SELECT,
-            toolLocked: false,
-            selection: null,
-            snapEdges: null,
-        },
 
         // @description tools registry
         tools: (options?.tools || []).map(Tool => {
