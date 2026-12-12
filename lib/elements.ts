@@ -131,6 +131,8 @@ export type ElementConfig = {
     onDrag?: (element: EditorElement, snapshot: EditorElement, event: ElementEvent | null) => void;
     onDuplicate?: (element: EditorElement, dx?: number, dy?: number) => void;
     onUpdate?: (element: EditorElement, changedKeys: Set<string>) => void;
+    // values to update when a handler of the element is double clicked (null if nothing changes)
+    onHandlerDoubleClick?: (element: EditorElement, handler: string) => Record<string, any> | null;
 };
 
 
@@ -455,9 +457,16 @@ export const elementsConfig: Record<string, ElementConfig> = {
             updateTextElementSize(element);
         },
         onUpdate: (element, changedKeys) => {
-            if (["text", "textSize", "textFont", "textAlign"].some(key => changedKeys.has(key))) {
+            if (["text", "textSize", "textFont", "textAlign", "autoWidth"].some(key => changedKeys.has(key))) {
                 updateTextElementSize(element);
             }
+        },
+        // double clicking the left or right edge makes the text grow with its content again
+        onHandlerDoubleClick: (element, handler) => {
+            if ((handler === HANDLERS.EDGE_LEFT || handler === HANDLERS.EDGE_RIGHT) && element[FIELDS.AUTO_WIDTH] === false) {
+                return { [FIELDS.AUTO_WIDTH]: true };
+            }
+            return null;
         },
         getUpdatedFields: () => {
             return ["textSize", "textWidth", "textHeight", "autoWidth", "x1", "x2", "y1", "y2"];

@@ -321,6 +321,21 @@ describe("text elements", () => {
         expect(element.textSize).toBe(TEXT_SIZE_MAX);
     });
 
+    it("should grow with its content again when the left or right edge is double clicked", () => {
+        const config = getElementConfig({ type: ELEMENTS.TEXT });
+        const element = createText({ autoWidth: false, x2: 300 });
+        expect(config?.onHandlerDoubleClick?.(element, HANDLERS.EDGE_RIGHT)).toEqual({ autoWidth: true });
+        expect(config?.onHandlerDoubleClick?.(element, HANDLERS.EDGE_LEFT)).toEqual({ autoWidth: true });
+        expect(config?.onHandlerDoubleClick?.(element, HANDLERS.CORNER_TOP_LEFT)).toBe(null);
+        expect(config?.onHandlerDoubleClick?.(createText({ autoWidth: true }), HANDLERS.EDGE_RIGHT)).toBe(null);
+    });
+
+    it("should update the size when the width mode changes", () => {
+        const element = createText({ autoWidth: true, x2: 300 });
+        getElementConfig(element)?.onUpdate?.(element, new Set(["autoWidth"]));
+        expect(element.x2).toBe(120);
+    });
+
     it("should not display the handlers of the top and bottom edges", () => {
         const handlers = getElementConfig({ type: ELEMENTS.TEXT })?.getHandlers?.(createText()) || [];
         const types = handlers.map(handler => handler.type);
