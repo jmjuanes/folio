@@ -14,7 +14,7 @@ import {
 } from "../lib/elements.ts";
 import { useEditor } from "../contexts/editor.tsx";
 import { usePreferences } from "../contexts/preferences.tsx";
-import { getRectangle } from "../lib/utils/math.ts";
+import { getBoxCorners } from "../lib/box.ts";
 
 export type DimensionLabel = {
     value: string; // label to be displayed in the dimension badge
@@ -52,7 +52,7 @@ export const useDimensions = (): DimensionLabel[] => {
                 const element = selectedElements[0];
                 if (element.type === ELEMENTS.SHAPE || element.type === ELEMENTS.DRAW || element.type === ELEMENTS.TEXT || element.type === ELEMENTS.IMAGE) {
                     const sizes = getElementSize(element);
-                    const rectangle = getRectangle([element.x1, element.y1], [element.x2, element.y2], element.rotation || 0);
+                    const rectangle = getBoxCorners(element);
                     const bottomRightPoint = getBottomRightPoint(rectangle);
                     dimensions.push({
                         value: `${Math.floor(sizes[0])} x ${Math.floor(sizes[1])}`,

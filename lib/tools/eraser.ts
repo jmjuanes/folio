@@ -1,12 +1,11 @@
 import {
     TOOLS,
-    ELEMENTS,
     ERASER_COLOR,
     ERASER_OPACITY,
     ERASER_SIZE,
     ERASER_FADE_DELAY,
 } from "../../constants.ts";
-import { getElementNormalizedPosition } from "../elements.ts";
+import { isPointInBox } from "../box.ts";
 import { ToolState } from "../tool.ts";
 import type { EditorPointEvent } from "../events.ts";
 
@@ -53,8 +52,7 @@ export class EraserTool extends ToolState {
         this.editor.pointer.addPoint(this.sessionId, x, y);
         this.editor.getElements().forEach((element: any) => {
             if (!element.erased) {
-                const b = element.type === ELEMENTS.ARROW ? getElementNormalizedPosition(element) : element;
-                if (b.x1 <= x && x <= b.x2 && b.y1 <= y && b.y2 >= y) {
+                if (isPointInBox(element, [x, y])) {
                     element.erased = true;
                 }
             }

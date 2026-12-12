@@ -4,7 +4,7 @@ import { AssetsProvider } from "../../contexts/assets.jsx";
 import { ArrowElement } from "./arrow.jsx";
 import { DrawElement } from "./draw.tsx";
 import { TextElement } from "./text.tsx";
-import { ShapeElement } from "./shape.jsx";
+import { ShapeElement } from "./shape.tsx";
 import { ImageElement } from "./image.tsx";
 import { NoteElement } from "./note.tsx";
 import { BookmarkElement } from "./bookmark.tsx";

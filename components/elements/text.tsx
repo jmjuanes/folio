@@ -5,9 +5,10 @@ import {
     TEXT_ALIGNS,
     TEXT_VERTICAL_ALIGNS,
 } from "../../constants.ts";
-import { convertRadiansToDegrees, measureText } from "../../lib/utils/math.ts";
+import { measureText } from "../../lib/utils/math.ts";
 import { EditableText } from "./editable-text.tsx";
 import { getElementSize } from "../../lib/elements.ts";
+import { getBoxTransform } from "../../lib/box.ts";
 
 const getTextVerticalPosition = (align: string, height: number, textHeight: number): number => {
     // align text to top
@@ -52,20 +53,13 @@ export type TextElementProps = {
 
 export const TextElement = (props: TextElementProps): React.JSX.Element => {
     const padding = props.padding ?? 0;
-    const cx = (props.x1 + props.x2) / 2;
-    const cy = (props.y1 + props.y2) / 2;
-    const [ width, height, x, y ] = getElementSize(props);
-    const rotation = convertRadiansToDegrees(props.rotation || 0);
-    // const x = (props.x1 + props.x2) / 2;
-    // const y = (props.y1 + props.y2) / 2;
-    // const width = Math.abs(props.x2 - props.x1) - (2 * padding);
-    // const height = Math.abs(props.y2 - props.y1) - (2 * padding);
+    const [ width, height ] = getElementSize(props);
     const textSize = props.textSize ?? 0;
     const textFont = props.textFont ?? FONT_FACES.SANS;
     const textColor = props.textColor ?? BLACK;
 
     return (
-        <g transform={`translate(${x},${y}) rotate(${rotation}, ${cx - x}, ${cy - y})`}>
+        <g transform={getBoxTransform(props)}>
             {!props.embedded && (!!props.creating || props.editing) && (
                 <rect
                     x={padding}

@@ -1,6 +1,8 @@
 import { describe, it, expect } from "@jest/globals";
 import { VERSION, FONT_FACES } from "../../constants.ts";
-import { migrate, migrateElements, migrateAssets, migratePages } from "../migrate.ts";
+import { migrate, migrateElements, migrateAssets, migratePages, migrateRotatedBox } from "../migrate.ts";
+import { getBoxCorners } from "../box.ts";
+import { rotatePoints } from "../utils/math.ts";
 
 // document saved with the version 15 of folio
 const createDocumentV15 = (): any => ({
@@ -123,5 +125,47 @@ describe("migratePages", () => {
         expect(migratePages([{ id: "p1", title: "A", description: "B", readonly: false, elements: [] }])).toEqual([
             { id: "p1", title: "A" },
         ]);
+    });
+});
+
+describe("migrateRotatedBox", () => {
+    // corners of a 100x50 box at (10, 20) rotated the provided angle (in radians), as they were saved before v16
+    const createRotatedElement = (angle: number): any => {
+        const [p1, p2] = rotatePoints([[10, 20], [110, 70]], [60, 45], angle);
+        return { type: "shape", x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], rotation: angle };
+    };
+
+    it("should convert the rotated corners to the box without rotation and the angle to degrees", () => {
+        const box = migrateRotatedBox(createRotatedElement(Math.PI / 6));
+        expect(box.x1).toBeCloseTo(10);
+        expect(box.y1).toBeCloseTo(20);
+        expect(box.x2).toBeCloseTo(110);
+        expect(box.y2).toBeCloseTo(70);
+        expect(box.rotation).toBe(30);
+    });
+
+    it("should keep the position of the element in the screen", () => {
+        const element = createRotatedElement(Math.PI / 4);
+        const corners = getBoxCorners(migrateRotatedBox(element));
+        // the saved points were the top-left and the bottom-right corners of the rotated element
+        expect(corners[0][0]).toBeCloseTo(element.x1);
+        expect(corners[0][1]).toBeCloseTo(element.y1);
+        expect(corners[2][0]).toBeCloseTo(element.x2);
+        expect(corners[2][1]).toBeCloseTo(element.y2);
+    });
+
+    it("should migrate the rotated elements of a document of the version 15", async () => {
+        const data = createDocumentV15();
+        data.elements.push({ id: "d", page: "p1", order: 2, ...createRotatedElement(Math.PI) });
+        const document: any = await migrate(data);
+        const element = document.elements.find((el: any) => el.id === "d");
+        expect(element.rotation).toBe(180);
+        expect(element.x1).toBeCloseTo(10);
+        expect(element.y2).toBeCloseTo(70);
+    });
+
+    it("should not change elements without rotation", () => {
+        const elements = migrateElements([{ type: "shape", x1: 10, y1: 20, x2: 0, y2: 0, rotation: 0 }], "15");
+        expect(elements[0]).toMatchObject({ x1: 10, y1: 20, x2: 0, y2: 0, rotation: 0 });
     });
 });

@@ -21,7 +21,7 @@ import {
     ARROW_SHAPES,
 } from "../constants.ts";
 import { BACKGROUND_COLORS } from "./utils/colors.ts";
-import { measureText } from "./utils/math.ts";
+import { measureText, rotatePoints, convertRadiansToDegrees, normalizeAngle } from "./utils/math.ts";
 import { loadImage } from "./utils/image.js";
 import type { FolioDocument } from "./document.ts";
 
@@ -148,9 +148,29 @@ export const migrateElements = (elements: any[], version: string | number): any[
                     element[FIELDS.TEXT] = element[DEPRECATED_FIELDS.NOTE_TEXT] ?? element[FIELDS.TEXT] ?? "";
                     delete element[DEPRECATED_FIELDS.NOTE_TEXT];
                 }
+                // the position of rotated elements is the box without rotation, and the rotation is saved in degrees
+                if (element[FIELDS.ROTATION]) {
+                    Object.assign(element, migrateRotatedBox(element));
+                }
         }
         return element;
     });
+};
+
+// @description convert the position of a rotated element saved with an older version
+// note: before v16, x1,y1 and x2,y2 were the corners of the rotated element and the rotation was in radians;
+// now they are the corners of the box without rotation, and the rotation is in degrees
+export const migrateRotatedBox = (element: any): any => {
+    const rotation = element[FIELDS.ROTATION] || 0;
+    const center: [number, number] = [(element.x1 + element.x2) / 2, (element.y1 + element.y2) / 2];
+    const [p1, p2] = rotatePoints([[element.x1, element.y1], [element.x2, element.y2]], center, (-1) * rotation);
+    return {
+        x1: Math.min(p1[0], p2[0]),
+        y1: Math.min(p1[1], p2[1]),
+        x2: Math.max(p1[0], p2[0]),
+        y2: Math.max(p1[1], p2[1]),
+        [FIELDS.ROTATION]: normalizeAngle(Math.round(convertRadiansToDegrees(rotation) * 100) / 100),
+    };
 };
 
 // @description migrate the assets to the latest version

@@ -27,6 +27,8 @@ import {
 } from "./zoom.ts";
 import { PointerManager } from "./pointer.ts";
 import { normalizeDocument, serializeDocument } from "./document.ts";
+import { getBoxCorners } from "./box.ts";
+import { getBoundingRectangle } from "./utils/math.ts";
 import type { EditorElement } from "./elements.ts";
 import type { Asset, FolioDocument } from "./document.ts";
 
@@ -1054,8 +1056,10 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
                 element.editing = false;
                 element.selected = false;
                 if (!element.locked) {
-                    if (element.x1 < selection.x2 && selection.x1 < element.x2) {
-                        if (element.y1 < selection.y2 && selection.y1 < element.y2) {
+                    // note: we use the rectangle that contains the element with its rotation
+                    const [[x1, y1], [x2, y2]] = getBoundingRectangle(getBoxCorners(element));
+                    if (x1 < selection.x2 && selection.x1 < x2) {
+                        if (y1 < selection.y2 && selection.y1 < y2) {
                             element.selected = true;
                             if (element.group && !editor.page.activeGroup) {
                                 groups.add(element.group);

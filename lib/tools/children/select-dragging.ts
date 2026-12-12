@@ -126,7 +126,7 @@ export class SelectDraggingState extends ToolState {
             this.editor.addHistory({
                 type: CHANGES.UPDATE,
                 elements: selectedElements.map((element: any, index: number) => {
-                    const updatedFields = new Set(["x1", "x2", "y1", "y2", "rotation", "version"]);
+                    const updatedFields = new Set(["x1", "x2", "y1", "y2", "version"]);
                     // We need to check the fields that the element has updated internally
                     const elementConfig = getElementConfig(element);
                     if (typeof elementConfig?.getUpdatedFields === "function") {

@@ -11,7 +11,6 @@ import {
 import { useEditor } from "../contexts/editor.tsx";
 import { SvgContainer } from "./svg.tsx";
 import { getElementConfig } from "../lib/elements.ts";
-import { convertRadiansToDegrees } from "../lib/utils/math.ts";
 
 export type HandlerPosition = {
     id?: string;
@@ -72,7 +71,7 @@ export type ResizeHandlerProps = {
 };
 
 export const NodeHandler = (props: NodeHandlerProps): React.JSX.Element => (
-    <g transform={`rotate(${convertRadiansToDegrees(props.rotation ?? 0)}, ${props.x}, ${props.y})`}>
+    <g transform={`rotate(${props.rotation ?? 0}, ${props.x}, ${props.y})`}>
         <circle
             data-handler={props.type}
             cx={props.x + (props.offsetX ?? 0)}
@@ -90,7 +89,7 @@ export const NodeHandler = (props: NodeHandlerProps): React.JSX.Element => (
 );
 
 export const ResizeHandler = (props: ResizeHandlerProps): React.JSX.Element => (
-    <g transform={`rotate(${convertRadiansToDegrees(props.rotation ?? 0)}, ${props.x}, ${props.y})`}>
+    <g transform={`rotate(${props.rotation ?? 0}, ${props.x}, ${props.y})`}>
         <rect
             data-handler={props.type}
             x={props.x - (props.width / props.zoom) / 2}

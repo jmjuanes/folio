@@ -35,14 +35,10 @@ import {
     getPointProjectionToLine,
     getPointInQuadraticCurve,
     getBoundingRectangle,
-    rotatePoints,
-    getRectangle,
 } from "./utils/math.ts";
 import { getCurvePath, getConnectorPath } from "./utils/paths.js";
-import {
-    isCornerHandler,
-    resizeFromFixedCorner,
-} from "./handlers.ts";
+import { isCornerHandler } from "./handlers.ts";
+import { getBoxCorners, getHandlerAnchor, resizeBox, rotateBoxPoints } from "./box.ts";
 import type { Point } from "./utils/math.ts";
 
 // element of the editor: an element of the document (see lib/document.ts) with all its fields
@@ -56,6 +52,7 @@ export type EditorElement = {
     y1: number;
     x2: number;
     y2: number;
+    // rotation in degrees (clockwise) around the center of the element
     rotation?: number;
     opacity?: number;
     locked: boolean;
@@ -136,65 +133,28 @@ export type ElementConfig = {
 };
 
 
-// Generate default handlers
+// @description generate the handlers to resize and rotate an element
+// note: the handlers are placed in the corners and in the middle of the edges of the rotated box
 const getDefaultElementHandlers = (element: EditorElement): ElementHandler[] => {
-    const rectangle = getRectangle([ element.x1, element.y1 ], [ element.x2, element.y2 ], element.rotation || 0);
-    const center: Point = [ (element.x1 + element.x2) / 2, (element.y1 + element.y2) / 2 ];
-    const originalPoints = rotatePoints([ [ element.x1, element.y1 ], [ element.x2, element.y2 ] ], center, -(element.rotation || 0));
-    const diff = originalPoints[0][1] - originalPoints[1][1];
+    const [x1, x2] = [Math.min(element.x1, element.x2), Math.max(element.x1, element.x2)];
+    const [y1, y2] = [Math.min(element.y1, element.y2), Math.max(element.y1, element.y2)];
+    const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+    const rotation = element.rotation || 0;
+    const points = rotateBoxPoints(element, [
+        [cx, y1], [cx, y2], [x1, cy], [x2, cy],
+        [x1, y1], [x2, y1], [x1, y2], [x2, y2],
+    ]);
     return [
-        {
-            type: HANDLERS.EDGE_TOP,
-            x: (rectangle[0][0] + rectangle[1][0]) / 2,
-            y: (rectangle[0][1] + rectangle[1][1]) / 2,
-            rotation: element.rotation || 0,
-        },
-        {
-            type: HANDLERS.EDGE_BOTTOM,
-            x: (rectangle[2][0] + rectangle[3][0]) / 2,
-            y: (rectangle[2][1] + rectangle[3][1]) / 2,
-            rotation: element.rotation || 0,
-        },
-        {
-            type: HANDLERS.EDGE_LEFT,
-            x: (rectangle[0][0] + rectangle[3][0]) / 2,
-            y: (rectangle[0][1] + rectangle[3][1]) / 2,
-            rotation: element.rotation || 0,
-        },
-        {
-            type: HANDLERS.EDGE_RIGHT,
-            x: (rectangle[1][0] + rectangle[2][0]) / 2,
-            y: (rectangle[1][1] + rectangle[2][1]) / 2,
-            rotation: element.rotation || 0,
-        },
-        {
-            type: HANDLERS.CORNER_TOP_LEFT,
-            x: rectangle[0][0],
-            y: rectangle[0][1],
-        },
-        {
-            type: HANDLERS.CORNER_TOP_RIGHT,
-            x: rectangle[1][0],
-            y: rectangle[1][1],
-        },
-        {
-            type: HANDLERS.CORNER_BOTTOM_LEFT,
-            x: rectangle[3][0],
-            y: rectangle[3][1],
-        },
-        {
-            type: HANDLERS.CORNER_BOTTOM_RIGHT,
-            x: rectangle[2][0],
-            y: rectangle[2][1],
-        },
-        {
-            type: HANDLERS.ROTATION,
-            x: (rectangle[0][0] + rectangle[1][0]) / 2,
-            y: (rectangle[0][1] + rectangle[1][1]) / 2,
-            offsetX: 0,
-            offsetY: diff <= 0 ? -30 : +30,
-            rotation: element.rotation || 0,
-        },
+        { type: HANDLERS.EDGE_TOP, x: points[0][0], y: points[0][1], rotation: rotation },
+        { type: HANDLERS.EDGE_BOTTOM, x: points[1][0], y: points[1][1], rotation: rotation },
+        { type: HANDLERS.EDGE_LEFT, x: points[2][0], y: points[2][1], rotation: rotation },
+        { type: HANDLERS.EDGE_RIGHT, x: points[3][0], y: points[3][1], rotation: rotation },
+        { type: HANDLERS.CORNER_TOP_LEFT, x: points[4][0], y: points[4][1], rotation: rotation },
+        { type: HANDLERS.CORNER_TOP_RIGHT, x: points[5][0], y: points[5][1], rotation: rotation },
+        { type: HANDLERS.CORNER_BOTTOM_LEFT, x: points[6][0], y: points[6][1], rotation: rotation },
+        { type: HANDLERS.CORNER_BOTTOM_RIGHT, x: points[7][0], y: points[7][1], rotation: rotation },
+        // the rotation handler is displayed over the top edge
+        { type: HANDLERS.ROTATION, x: points[0][0], y: points[0][1], offsetX: 0, offsetY: -30, rotation: rotation },
     ];
 };
 
@@ -249,7 +209,7 @@ export const elementsConfig: Record<string, ElementConfig> = {
                 element.y2 = element.y1 + SHAPE_MIN_HEIGHT;
             }
         },
-        onResize: (element, handler, snapshot, event) => {
+        onResize: (element, handler) => {
             if (element.text) {
                 const [ width, height ] = getElementSize(element);
                 const [ textWidth, textHeight ] = measureText(element.text || " ", element.textSize, element.textFont, width + "px");
@@ -257,50 +217,12 @@ export const elementsConfig: Record<string, ElementConfig> = {
                 element.textHeight = textHeight;
                 // 1. fix width and prevent text overflow
                 if (width <= element.textWidth) {
-                    const realHeight = Math.max(height, element.textHeight);
-                    if (handler === HANDLERS.EDGE_LEFT || handler === HANDLERS.CORNER_TOP_LEFT) {
-                        const p = resizeFromFixedCorner([ element.x2, element.y2 ], element.textWidth, realHeight, snapshot.rotation || 0, "bottom-right");
-                        element.x1 = p[0];
-                        element.y1 = p[1];
-                    }
-                    else if (handler === HANDLERS.EDGE_RIGHT || handler === HANDLERS.CORNER_BOTTOM_RIGHT) {
-                        const p = resizeFromFixedCorner([ element.x1, element.y1 ], element.textWidth, realHeight, snapshot.rotation || 0, "top-left");
-                        element.x2 = p[0];
-                        element.y2 = p[1];
-                    }
-                    else if (handler === HANDLERS.CORNER_TOP_RIGHT || handler === HANDLERS.CORNER_BOTTOM_LEFT) {
-                        const rect = getRectangle([ element.x1, element.y1 ], [ element.x2, element.y2 ], snapshot.rotation || 0);
-                        if (handler === HANDLERS.CORNER_TOP_RIGHT) {
-                            const p = resizeFromFixedCorner(rect[3], element.textWidth, realHeight, snapshot.rotation || 0, "bottom-left");
-                            const newRectangle = getRectangle(rect[3], p, snapshot.rotation || 0);
-                            element.x1 = newRectangle[3][0];
-                            element.y1 = newRectangle[3][1];
-                            element.x2 = newRectangle[1][0];
-                            element.y2 = newRectangle[1][1];
-                        }
-                        else if (handler === HANDLERS.CORNER_BOTTOM_LEFT) {
-                            const p = resizeFromFixedCorner(rect[1], element.textWidth, realHeight, snapshot.rotation || 0, "top-right");
-                            const newRectangle = getRectangle(rect[1], p, snapshot.rotation || 0);
-                            element.x1 = newRectangle[3][0];
-                            element.y1 = newRectangle[3][1];
-                            element.x2 = newRectangle[1][0];
-                            element.y2 = newRectangle[1][1];
-                        }
-                    }
+                    Object.assign(element, resizeBox(element, element.textWidth, Math.max(height, element.textHeight), getHandlerAnchor(handler)));
                 }
                 // 2. fix height and prevent text overflow
-                if (height < element.textHeight) {
-                    const realWidth = Math.max(width, element.textWidth);
-                    if (handler === HANDLERS.EDGE_TOP || handler === HANDLERS.CORNER_TOP_LEFT || handler === HANDLERS.CORNER_TOP_RIGHT || handler === HANDLERS.EDGE_LEFT) {
-                        const p = resizeFromFixedCorner([ element.x2, element.y2 ], realWidth, element.textHeight, snapshot.rotation || 0, "bottom-right");
-                        element.x1 = p[0];
-                        element.y1 = p[1];
-                    }
-                    else if (handler === HANDLERS.EDGE_BOTTOM || handler === HANDLERS.CORNER_BOTTOM_LEFT || handler === HANDLERS.CORNER_BOTTOM_RIGHT || handler === HANDLERS.EDGE_RIGHT) {
-                        const p = resizeFromFixedCorner([ element.x1, element.y1 ], realWidth, element.textHeight, snapshot.rotation || 0, "top-left");
-                        element.x2 = p[0];
-                        element.y2 = p[1];
-                    }
+                const [ newWidth, newHeight ] = getElementSize(element);
+                if (newHeight < element.textHeight) {
+                    Object.assign(element, resizeBox(element, Math.max(newWidth, element.textWidth), element.textHeight, getHandlerAnchor(handler)));
                 }
             }
         },
@@ -313,11 +235,9 @@ export const elementsConfig: Record<string, ElementConfig> = {
                     element.textWidth = textWidth;
                     element.textHeight = textHeight;
                 }
-                // 2. fix the height of the text element
+                // 2. fix the height of the shape, keeping the top-left corner
                 if (height < element.textHeight) {
-                    const newPoint = resizeFromFixedCorner([ element.x1, element.y1 ], width, element.textHeight, element.rotation || 0, "top-left");
-                    element.x2 = newPoint[0];
-                    element.y2 = newPoint[1];
+                    Object.assign(element, resizeBox(element, width, element.textHeight, [0, 0]));
                 }
             }
         },
@@ -546,18 +466,18 @@ export const elementsConfig: Record<string, ElementConfig> = {
                     element.textWidth = textWidth;
                     element.textHeight = textHeight;
                 }
-                // fix the height of the text element
+                // fix the height of the text element, keeping the top-left corner
                 const height = Math.ceil(element.textHeight / GRID_SIZE) * GRID_SIZE;
-                const newPoint = resizeFromFixedCorner([ element.x1, element.y1 ], width, height, element.rotation || 0, "top-left");
-                element.x2 = newPoint[0];
-                element.y2 = newPoint[1];
+                Object.assign(element, resizeBox(element, width, height, [0, 0]));
             }
         },
         getUpdatedFields: element => {
             return ["textSize", "textWidth", "textHeight", "x1", "x2", "y1", "y2"];
         },
-        onResize: (element, handler, snapshot, event) => {
+        onResize: (element, handler) => {
             const [ width, height ] = getElementSize(element);
+            // note: when the text is resized, the element keeps the opposite corner or edge of the handler
+            const anchor = getHandlerAnchor(handler);
             if (isCornerHandler(handler) || handler === HANDLERS.EDGE_BOTTOM || handler === HANDLERS.EDGE_TOP) {
                 let textSize = TEXT_SIZE_MIN;
                 while (textSize <= TEXT_SIZE_MAX) {
@@ -570,42 +490,22 @@ export const elementsConfig: Record<string, ElementConfig> = {
                     element.textHeight = size[1];
                     textSize = textSize + TEXT_SIZE_STEP;
                 }
-                // terrible hack to ensure that the text size is not too big for the box
+                // ensure that the text is not bigger than the box
                 if (element.textHeight > height) {
-                    if (handler === HANDLERS.EDGE_BOTTOM || handler === HANDLERS.CORNER_BOTTOM_LEFT || handler === HANDLERS.CORNER_BOTTOM_RIGHT) {
-                        const p = resizeFromFixedCorner([ element.x1, element.y1 ], width, element.textHeight, snapshot.rotation || 0, "top-left");
-                        element.x2 = p[0];
-                        element.y2 = p[1];
-                    }
-                    else {
-                        const p = resizeFromFixedCorner([ element.x2, element.y2 ], width, element.textHeight, snapshot.rotation || 0, "bottom-right");
-                        element.x1 = p[0];
-                        element.y1 = p[1];
-                    }
+                    Object.assign(element, resizeBox(element, width, element.textHeight, anchor));
                 }
             }
             else if (handler === HANDLERS.EDGE_LEFT || handler === HANDLERS.EDGE_RIGHT) {
                 const size = measureText(element.text || " ", element.textSize, element.textFont, width + "px");
                 element.textWidth = size[0];
                 element.textHeight = size[1];
-                const newPoint = resizeFromFixedCorner([ element.x1, element.y1 ], width, element.textHeight, snapshot.rotation || 0, "top-left");
-                element.x2 = newPoint[0];
-                element.y2 = newPoint[1];
+                Object.assign(element, resizeBox(element, width, element.textHeight, anchor));
             }
-            // this is a terrible hack to prevent having 0px text elements
+            // prevent having text elements smaller than the text
             if (isCornerHandler(handler) || handler === HANDLERS.EDGE_LEFT || handler === HANDLERS.EDGE_RIGHT) {
                 const [ newWidth, newHeight ] = getElementSize(element);
                 if (newWidth < element.textWidth) {
-                    if (handler === HANDLERS.EDGE_LEFT || handler === HANDLERS.CORNER_TOP_LEFT || handler === HANDLERS.CORNER_BOTTOM_LEFT) {
-                        const p = resizeFromFixedCorner([ element.x2, element.y2 ], element.textWidth, newHeight, snapshot.rotation || 0, "bottom-right");
-                        element.x1 = p[0];
-                        element.y1 = p[1];
-                    }
-                    else {
-                        const p = resizeFromFixedCorner([ element.x1, element.y1 ], element.textWidth, newHeight, snapshot.rotation || 0, "top-left");
-                        element.x2 = p[0];
-                        element.y2 = p[1];
-                    }
+                    Object.assign(element, resizeBox(element, element.textWidth, newHeight, anchor));
                 }
             }
         },
@@ -778,15 +678,16 @@ export const getElementsSnappingEdges = (elements: EditorElement[] = []): SnapEd
         if (typeof getSnapEdges === "function") {
             newEdges = getSnapEdges(el);
         }
-        // 2. If not, generate default snap edges
+        // 2. If not, generate default snap edges, using the rectangle that contains the rotated element
         else {
-            const centerX = (el.x1 + el.x2) / 2;
-            const centerY = (el.y1 + el.y2) / 2;
+            const [[x1, y1], [x2, y2]] = getBoundingRectangle(getBoxCorners(el));
+            const centerX = (x1 + x2) / 2;
+            const centerY = (y1 + y2) / 2;
             newEdges = [
-                {edge: SNAP_EDGE_X, x: el.x1, points: [[el.x1, el.y1], [el.x1, el.y2]]},
-                {edge: SNAP_EDGE_X, x: el.x2, points: [[el.x2, el.y1], [el.x2, el.y2]]},
-                {edge: SNAP_EDGE_Y, y: el.y1, points: [[el.x1, el.y1], [el.x2, el.y1]]},
-                {edge: SNAP_EDGE_Y, y: el.y2, points: [[el.x1, el.y2], [el.x2, el.y2]]},
+                {edge: SNAP_EDGE_X, x: x1, points: [[x1, y1], [x1, y2]]},
+                {edge: SNAP_EDGE_X, x: x2, points: [[x2, y1], [x2, y2]]},
+                {edge: SNAP_EDGE_Y, y: y1, points: [[x1, y1], [x2, y1]]},
+                {edge: SNAP_EDGE_Y, y: y2, points: [[x1, y2], [x2, y2]]},
                 {edge: SNAP_EDGE_X, x: centerX, points: [[centerX, centerY]]},
                 {edge: SNAP_EDGE_Y, y: centerY, points: [[centerX, centerY]]},
             ];
@@ -837,29 +738,14 @@ export const getElementDisplayName = (element: { type?: string }): string => {
     return getElementConfig(element)?.displayName || "";
 };
 
-// calculate the size of an element
-export const getElementSize = (element: { x1: number; y1: number; x2: number; y2: number; rotation?: number }): number[] => {
-    // check if the element has no rotation applied
-    if (!element.rotation || element.rotation === 0) {
-        return [
-            Math.abs(element.x2 - element.x1),
-            Math.abs(element.y2 - element.y1),
-            Math.min(element.x1, element.x2),
-            Math.min(element.y1, element.y2),
-        ];
-    }
-    const cx = (element.x1 + element.x2) / 2;
-    const cy = (element.y1 + element.y2) / 2;
-    const points: Point[] = [
-        [element.x1, element.y1],
-        [element.x2, element.y2],
-    ];
-    const unrotatedPoints = rotatePoints(points, [cx, cy], (-1) * (element.rotation || 0));
+// @description get the size of the element and the position of its top-left corner (without rotation)
+// note: the box of the element is not rotated, so the size does not depend on the rotation
+export const getElementSize = (element: { x1: number; y1: number; x2: number; y2: number }): number[] => {
     return [
-        Math.abs(unrotatedPoints[1][0] - unrotatedPoints[0][0]),
-        Math.abs(unrotatedPoints[1][1] - unrotatedPoints[0][1]),
-        Math.min(unrotatedPoints[0][0], unrotatedPoints[1][0]),
-        Math.min(unrotatedPoints[0][1], unrotatedPoints[1][1]),
+        Math.abs(element.x2 - element.x1),
+        Math.abs(element.y2 - element.y1),
+        Math.min(element.x1, element.x2),
+        Math.min(element.y1, element.y2),
     ];
 };
 
@@ -870,7 +756,7 @@ export const getElementBounds = (el: EditorElement): ElementBound[] => {
         return elementConfig.getBounds(el);
     }
     // if not, we assume that the element is a rectangle
-    const rectangle = getRectangle([ el.x1, el.y1 ], [ el.x2, el.y2 ], el.rotation || 0);
+    const rectangle = getBoxCorners(el);
     const lines = [
         [[ rectangle[0][0], rectangle[0][1] ], [ rectangle[1][0], rectangle[1][1] ]],
         [[ rectangle[1][0], rectangle[1][1] ], [ rectangle[2][0], rectangle[2][1] ]],
@@ -890,8 +776,8 @@ export const getElementsBoundingRectangle = (elements: EditorElement[] = []): Po
         if (typeof elementConfig?.getBoundingRectangle === "function") {
             return elementConfig.getBoundingRectangle(el);
         }
-        // get the rectangle generated by the element points
-        return getRectangle([ el.x1, el.y1 ], [ el.x2, el.y2 ], el.rotation || 0);
+        // get the corners of the rotated box of the element
+        return getBoxCorners(el);
     });
     return getBoundingRectangle(bounds.flat());
 };

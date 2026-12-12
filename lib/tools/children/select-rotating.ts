@@ -1,6 +1,6 @@
 import { FIELDS, CHANGES } from "../../../constants.ts";
 import { ToolState } from "../../tool.ts";
-import { clampAngle, snapAngle, rotatePoints } from "../../utils/math.ts";
+import { snapAngle, normalizeAngle, convertRadiansToDegrees } from "../../utils/math.ts";
 import type { EditorPointEvent } from "../../events.ts";
 
 export class SelectRotatingState extends ToolState {
@@ -20,18 +20,13 @@ export class SelectRotatingState extends ToolState {
             const element = this.editor.getElement(this.snapshot[0].id);
             const cx = (this.snapshot[0].x1 + this.snapshot[0].x2) / 2;
             const cy = (this.snapshot[0].y1 + this.snapshot[0].y2) / 2;
-            const prevAngle = Math.atan2(event.originalY - cy, event.originalX - cx) + Math.PI / 2;
-            const currentAngle = Math.atan2((event.currentY ?? cy) - cy, (event.currentX ?? cx) - cx) + Math.PI / 2;
-            const deltaAngle = clampAngle(event.shiftKey ? snapAngle(currentAngle - prevAngle) : currentAngle - prevAngle);
-            const newPoints = rotatePoints([
-                [this.snapshot[0].x1, this.snapshot[0].y1],
-                [this.snapshot[0].x2, this.snapshot[0].y2],
-            ], [cx, cy], deltaAngle);
-            element.x1 = newPoints[0][0];
-            element.y1 = newPoints[0][1];
-            element.x2 = newPoints[1][0];
-            element.y2 = newPoints[1][1];
-            element.rotation = clampAngle((this.snapshot[0].rotation || 0) + deltaAngle);
+            // angle between the center of the element and the pointer, at the start and now
+            const prevAngle = Math.atan2(event.originalY - cy, event.originalX - cx);
+            const currentAngle = Math.atan2((event.currentY ?? cy) - cy, (event.currentX ?? cx) - cx);
+            const angle = (this.snapshot[0].rotation || 0) + convertRadiansToDegrees(currentAngle - prevAngle);
+            // note: only the rotation changes, the box of the element is rotated around its center
+            // and the angle is rounded to two decimals to keep the saved values readable
+            element.rotation = normalizeAngle(event.shiftKey ? snapAngle(angle) : Math.round(angle * 100) / 100);
         }
     }
 
@@ -47,7 +42,7 @@ export class SelectRotatingState extends ToolState {
             this.editor.addHistory({
                 type: CHANGES.UPDATE,
                 elements: selectedElements.map((element: any, index: number) => {
-                    const keys = ["x1", "x2", "y1", "y2", "rotation", "version"];
+                    const keys = ["rotation", "version"];
                     return {
                         id: element.id,
                         prevValues: Object.fromEntries(keys.map(k => [k, this.snapshot[index][k]])),

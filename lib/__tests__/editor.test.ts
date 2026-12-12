@@ -18,6 +18,12 @@ jest.unstable_mockModule("../elements.ts", () => ({
     measureTextInElement: jest.fn(() => [100, 20]),
     getElementDisplayName: jest.fn((element: any) => element?.type === "note" ? "Note" : ""),
     generateElementId: jest.fn(() => "el::" + Math.random()),
+    getElementNormalizedPosition: (element: any) => ({
+        x1: Math.min(element.x1, element.x2),
+        x2: Math.max(element.x1, element.x2),
+        y1: Math.min(element.y1, element.y2),
+        y2: Math.max(element.y1, element.y2),
+    }),
 }));
 const clipboard = { content: "" };
 jest.unstable_mockModule("../utils/clipboard.js", () => ({
@@ -738,6 +744,15 @@ describe("editor", () => {
             expect(getSelectedIds()).toEqual(["el0", "el1"]);
             editor.setSelectionArea({ x1: 45, y1: 45, x2: 70, y2: 70 });
             expect(getSelectedIds()).toEqual(["el2"]);
+        });
+
+        it("should use the rotated box of the elements in the selection area", () => {
+            // a 100x10 box rotated 90 degrees is a vertical box from (45, -45) to (55, 55)
+            editor.elements = [{id: "rotated", page: editor.page.id, group: null, x1: 0, y1: 0, x2: 100, y2: 10, rotation: 90}];
+            editor.setSelectionArea({ x1: 40, y1: -50, x2: 60, y2: -40 });
+            expect(getSelectedIds()).toEqual(["rotated"]);
+            editor.setSelectionArea({ x1: 80, y1: 0, x2: 120, y2: 10 });
+            expect(getSelectedIds()).toEqual([]);
         });
 
         it("should reset the active group when selecting elements outside of it", () => {
