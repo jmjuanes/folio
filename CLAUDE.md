@@ -3,7 +3,7 @@
 Folio is a minimal digital whiteboard built with React and TypeScript. The same codebase produces two installations, selected at build time with a **profile**:
 
 - **Folio Lite** (`profiles/lite.ts`): public version hosted at folio.josemi.xyz. Documents live in the IndexedDB of the browser.
-- **Folio Studio** (`profiles/studio.ts`): self-hosted with Docker, with a small Node.js backend (`server.ts`) that stores multiple documents.
+- **Folio Studio** (`profiles/studio.ts`): self-hosted with Docker, with a small Node.js backend (`studio.ts`) that stores multiple documents.
 
 ## Rules
 
@@ -11,7 +11,6 @@ Folio is a minimal digital whiteboard built with React and TypeScript. The same 
 - **Code, comments and documentation are always written in English.**
 - **Keep the existing code style.** Prefer small and simple functions over abstractions. Read nearby code before writing new code.
 - Ignore the legacy folders `apps/` and `ai/`: they are old code and are excluded from the build and the typecheck. Do not import from them.
-- Do not touch `Dockerfile` or `docker/` unless asked: Studio deployment will be reworked separately.
 
 ## Code style
 
@@ -30,7 +29,8 @@ yarn dev              # dev server (webpack) with the development profile, http:
 yarn dev:lite         # dev server with the lite profile
 yarn dev:studio       # dev server with the studio profile (server api mocked in scripts/__stubs/)
 yarn build:studio     # production build of Folio Studio into www/
-yarn start:server     # run the Folio server (server.ts)
+yarn start:studio     # run the Folio Studio server (studio.ts)
+yarn build:docker     # build the Docker image of Folio Studio (folio-studio)
 yarn build:lite       # production build of Folio Lite into www/
 yarn test             # jest tests (files in __tests__ folders)
 yarn typecheck        # tsc --noEmit
@@ -106,9 +106,12 @@ All document types (boards now, presentations later) share the same format, defi
 
 ### Server
 
-`server.ts` is the Folio Studio server, in one single file with **zero dependencies** (only `node:*` modules), executed directly with `node server.ts` (native TypeScript, strip-only mode: no enums or other non-erasable syntax).
+`studio.ts` is the Folio Studio server, in one single file with **zero dependencies** (only `node:*` modules), executed directly with `node studio.ts` (native TypeScript, strip-only mode: no enums or other non-erasable syntax). Tests in `__tests__/studio.test.ts`.
 
-- Authentication: one access token (`--token` or `FOLIO_TOKEN`; a random one is generated and printed if not provided). There is no login: the token is sent in the `X-Folio-Token` header of every request (like the API mode of Jupyter Server). The server also accepts `Authorization: Bearer <token>` (for scripts), but the app does not use it: proxies like the web preview of Google Cloud Shell or Google IAP use the authorization header for their own authentication and reject the request. `GET /auth` only checks that the token is valid (used by the client to connect and to resume the session), and the storage API requires the token. `GET /status` is public (health check). The `http` client saves the token in `localStorage` to resume the session.
-- Storage: `/storage` API (`GET /`, `POST /`, `GET|PATCH|DELETE /:id`), saved in a SQLite database using the built-in `node:sqlite` module (`--database` or `FOLIO_DATABASE`, default `data/folio.db`; `:memory:` for an in-memory database), in a `documents` table with `id`, `value` and `metadata` (JSON text) columns. `PATCH` replaces the value (it always contains the full document), merges the metadata, and creates the document if it does not exist (like the local client).
+- Configuration: a JSON file (`--config` or `FOLIO_CONFIG`; schema in `schema/studio.schema.json`, keep it in sync with `DEFAULT_CONFIG`), env variables (`FOLIO_PORT`, `FOLIO_HOST`, `FOLIO_TOKEN`, `FOLIO_DATABASE`) or command line arguments, in that order of precedence (arguments win). Unknown fields or invalid values stop the server with an error.
+
+- Authentication: one access token (`token` field, `--token` or `FOLIO_TOKEN`; a random one is generated and printed if not provided). There is no login: the token is sent in the `X-Folio-Token` header of every request (like the API mode of Jupyter Server). The server also accepts `Authorization: Bearer <token>` (for scripts), but the app does not use it: proxies like the web preview of Google Cloud Shell or Google IAP use the authorization header for their own authentication and reject the request. `GET /auth` only checks that the token is valid (used by the client to connect and to resume the session), and the storage API requires the token. `GET /status` is public (health check). The `http` client saves the token in `localStorage` to resume the session.
+- Storage: `/storage` API (`GET /`, `POST /`, `GET|PATCH|DELETE /:id`), saved in a SQLite database using the built-in `node:sqlite` module (`database` field, `--database` or `FOLIO_DATABASE`, default `data/folio.db`; `:memory:` for an in-memory database), in a `documents` table with `id`, `value` and `metadata` (JSON text) columns. `PATCH` replaces the value (it always contains the full document), merges the metadata, and creates the document if it does not exist (like the local client).
 - It does not serve the static files of the app: nginx serves `www/` and forwards `/_api/*` to the server (so the app uses `/_api/auth` and `/_api/storage`).
-- The webpack dev server does not run `server.ts`: it uses the mock of `scripts/__stubs/` (static responses, the access token is `12345`). Keep the mock in sync with the routes of the server.
+- Docker (`Dockerfile`, `docker/`): one image with nginx and the server, without `node_modules`. The build stage runs `yarn build:studio`; the final image runs as the `node` user. `docker/entrypoint.sh` starts the server (always in `127.0.0.1:3000`, passed as arguments so the user can not change them) and nginx (port `8080`, `docker/nginx.conf`: `client_max_body_size 50m`, module pages with `try_files $uri $uri.html`, hashed js cached forever), and the container stops when one of them exits. The data volume is `/opt/folio/data` (database and optional `config.json`).
+- The webpack dev server does not run `studio.ts`: it uses the mock of `scripts/__stubs/` (static responses, the access token is `12345`). Keep the mock in sync with the routes of the server.
