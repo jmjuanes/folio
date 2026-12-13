@@ -1,6 +1,6 @@
 import type { Profile } from "../lib/types/profile.ts";
 
-// profile for the version served by the Folio server (see server.ts)
+// profile for the version served by the Folio server (see studio.ts)
 export default {
     name: "Folio",
     client: {
