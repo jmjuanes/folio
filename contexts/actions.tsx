@@ -1,6 +1,6 @@
 import React from "react";
 import { uid } from "uid/secure";
-import { ACTIONS, ZOOM_STEP, TOOLS, FORM_OPTIONS, IS_DARWIN, PREFERENCES } from "../constants.ts";
+import { ACTIONS, ZOOM_STEP, TOOLS, FORM_OPTIONS, IS_DARWIN } from "../constants.ts";
 import { EXPORT_FORMATS, EXPORT_PADDING, TRANSPARENT } from "../constants.ts";
 import { useEditor } from "./editor.tsx";
 import { useLibrary } from "./library.tsx";
@@ -811,9 +811,10 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                 icon: "grid",
                 category: ActionCategory.SETTINGS,
                 onSelect: () => {
-                    editor.grid = !editor.grid;
-                    editor.dispatchChange();
-                    editor.update();
+                    // note: the grid is a preference of the user, it is not saved in the document
+                    updatePreferences({
+                        "editor.grid": !preferences["editor.grid"],
+                    });
                 },
             },
             [ACTIONS.TOGGLE_SNAP_TO_ELEMENTS]: {
@@ -824,7 +825,7 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                 onSelect: () => {
                     // note: snap to elements is a preference of the user, it is not saved in the document
                     updatePreferences({
-                        [PREFERENCES.SNAP_TO_ELEMENTS]: !preferences[PREFERENCES.SNAP_TO_ELEMENTS],
+                        "editor.snapToElements": !preferences["editor.snapToElements"],
                     });
                 },
             },
@@ -835,7 +836,7 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                 category: ActionCategory.SETTINGS,
                 onSelect: () => {
                     updatePreferences({
-                        [PREFERENCES.OBJECT_DIMENSIONS]: !preferences[PREFERENCES.OBJECT_DIMENSIONS],
+                        "editor.objectDimensions": !preferences["editor.objectDimensions"],
                     });
                 },
             },
@@ -888,7 +889,7 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                 id: ACTIONS.SHOW_COMMANDS,
                 name: "Commands",
                 shortcut: getShortcutKey("CtrlOrCmd+K"),
-                disabled: !preferences[PREFERENCES.COMMAND_PALETTE_ENABLED],
+                disabled: !preferences["workbench.commandPalette.enabled"],
                 onSelect: () => {
                     surface.open("commands", {
                         component: Commands,
@@ -903,10 +904,10 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                 name: "Library Panel",
                 icon: "album",
                 category: ActionCategory.EDITOR_UI,
-                disabled: !Library || !preferences[PREFERENCES.LIBRARY_ENABLED],
-                visible: !!Library && !!preferences[PREFERENCES.LIBRARY_ENABLED],
+                disabled: !Library || !preferences["library.enabled"],
+                visible: !!Library && !!preferences["library.enabled"],
                 onSelect: () => {
-                    if (preferences[PREFERENCES.LIBRARY_ENABLED] && !!Library) {
+                    if (preferences["library.enabled"] && !!Library) {
                         workbench.toggleView(Part.AUXILIARYBAR, Library);
                     }
                 },

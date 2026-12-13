@@ -9,7 +9,6 @@ import { Command } from "./ui/command.tsx";
 import { Centered } from "./ui/centered.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Overlay, OverlayVariant } from "./ui/overlay.tsx";
-import { PREFERENCES } from "../constants.ts";
 import type { JSX, ReactNode } from "react";
 import type { ActionItem } from "../contexts/actions.tsx";
 
@@ -194,7 +193,7 @@ export const CommandsContent = (): JSX.Element => {
 
     return (
         <Command.Content className="max-w-xl">
-            {preferences[PREFERENCES.COMMAND_PALETTE_SEARCH] && (
+            {preferences["workbench.commandPalette.search"] && (
                 <Command.Input
                     value={query}
                     focus={true}

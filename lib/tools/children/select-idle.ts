@@ -18,7 +18,7 @@ export class SelectIdleState extends ToolState {
     private activeElement: any | null = null;
 
     private getSnappedCoordinate(value: number): number {
-        return getSnappedCoordinate(value, !!this.editor.grid);
+        return getSnappedCoordinate(value, !!this.editor.preferences["editor.grid"]);
     }
 
     onEnter(params: any = {}) {

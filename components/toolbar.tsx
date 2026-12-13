@@ -7,7 +7,7 @@ import { useContextMenu } from "../hooks/use-context-menu.tsx";
 import { useTools } from "../contexts/tools.tsx";
 import { useActions } from "../contexts/actions.tsx";
 import { usePreferences } from "../contexts/preferences.tsx";
-import { ACTIONS, TOOLS, ELEMENTS, PREFERENCES } from "../constants.ts";
+import { ACTIONS, TOOLS, ELEMENTS } from "../constants.ts";
 
 import type { ToolState } from "../lib/tool.ts";
 import type { ElementTool } from "../lib/tools/element.ts";
@@ -107,8 +107,8 @@ export const ToolbarContent = (): React.JSX.Element => {
         "bg-gray-950 text-white": locked,
         "opacity-50 hover:opacity-100": !locked,
         "pointer-events-none opacity-40 cursor-not-allowed": editor.page.readonly,
-        "right-full mr-2": preferences[PREFERENCES.TOOLBAR_LOCK_TOOL_SIDE] === "left",
-        "left-full ml-2": preferences[PREFERENCES.TOOLBAR_LOCK_TOOL_SIDE] === "right",
+        "right-full mr-2": preferences["editor.toolbar.lockToolSide"] === "left",
+        "left-full ml-2": preferences["editor.toolbar.lockToolSide"] === "right",
     });
 
     return (
@@ -121,7 +121,7 @@ export const ToolbarContent = (): React.JSX.Element => {
                 <ToolbarToolButton tool={ELEMENTS.TEXT} />
                 <ToolbarToolButton tool={ELEMENTS.DRAW} />
                 <ToolbarToolButton tool={ELEMENTS.STICKER} />
-                {!!preferences[PREFERENCES.COMMAND_PALETTE_ENABLED] && (
+                {!!preferences["workbench.commandPalette.enabled"] && (
                     <ToolbarButton
                         text="Actions"
                         icon="tools"
@@ -131,7 +131,7 @@ export const ToolbarContent = (): React.JSX.Element => {
                     />
                 )}
             </div>
-            {!!preferences[PREFERENCES.TOOLBAR_LOCK_TOOL_VISIBLE] && (
+            {!!preferences["editor.toolbar.lockToolVisible"] && (
                 <div className={lockButtonClass} onClick={handleLockClick}>
                     {locked ? <LockIcon /> : <UnlockIcon />}
                 </div>

@@ -151,7 +151,6 @@ export type FolioDocument = {
     elements?: Element[];
     assets?: Record<string, Asset>;
     background?: string;
-    grid?: boolean;
 };
 
 // fields that only exist while the document is open in the editor
@@ -341,7 +340,6 @@ export const normalizeDocument = (data: FolioDocument = {}): any => {
         elements: normalizeArrows(normalizeGroups(elements.filter(Boolean))),
         assets: data?.assets || {},
         background: data?.background || BACKGROUND_COLORS.gray,
-        grid: !!data?.grid,
     };
 };
 
@@ -414,6 +412,5 @@ export const serializeDocument = (state: any): FolioDocument => {
         elements: elements.map(removeInvalidBindings).map(serializeElement),
         assets: assets,
         background: state?.background || BACKGROUND_COLORS.gray,
-        grid: !!state?.grid,
     };
 };

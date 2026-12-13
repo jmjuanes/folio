@@ -30,9 +30,11 @@ import { PointerManager } from "./pointer.ts";
 import { normalizeDocument, serializeDocument } from "./document.ts";
 import { getBoxCorners } from "./box.ts";
 import { updateArrowBindings } from "./arrows.ts";
+import { getPreferences } from "./preferences.ts";
 import { getBoundingRectangle } from "./utils/math.ts";
 import type { EditorElement } from "./elements.ts";
 import type { Asset, FolioDocument } from "./document.ts";
+import type { Preferences } from "./preferences.ts";
 
 // page of the editor: a page of the document with the state of the editor (history, zoom...)
 export type EditorPage = {
@@ -92,7 +94,6 @@ export type Editor = {
     elements: EditorElement[];
     assets: Record<string, Asset>;
     background: string;
-    grid: boolean;
     // default values of the new elements
     defaults: Record<string, any>;
     updatedAt: number;
@@ -103,10 +104,10 @@ export type Editor = {
     toolLocked: boolean;
     snaps: any[];
     pointer: PointerManager;
-    // set by the editor context: the name of the document, the preferences of the user,
-    // and the functions to save the document and to render the editor again
+    // set by the editor context: the name of the document, the preferences of the user (the default
+    // preferences until the context sets them), and the functions to save the document and to render the editor again
     title?: string;
-    preferences?: Record<string, any>;
+    preferences: Preferences;
     dispatchChange: () => void;
     update: () => void;
     // methods used internally by the editor
@@ -380,7 +381,6 @@ export const getEditorStateFromInitialData = (initialData: any) => {
         elements: data.elements as EditorElement[],
         assets: data.assets as Record<string, Asset>,
         background: data.background as string,
-        grid: data.grid as boolean,
     };
 };
 
@@ -399,6 +399,9 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
         }),
         activeTool: null,
         toolLocked: false,
+
+        // preferences of the user (replaced by the editor context)
+        preferences: getPreferences(),
 
         // active snaps edges and points
         snaps: [],

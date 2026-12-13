@@ -2,7 +2,6 @@ import { useMemo, useCallback, useRef, useState, useEffect } from "react";
 import {
     ACTIONS,
     IS_DARWIN,
-    PREFERENCES,
     TOOLS,
     CURSORS,
     EVENTS,
@@ -123,7 +122,7 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
         }
 
         // 3. Check for action shortcuts
-        if (!!preferences[PREFERENCES.KEYBOARD_SHORTCUTS_ENABLED]) {
+        if (!!preferences["editor.keyboardShortcuts.enabled"]) {
             const action = getActionByKeysCombination(event.key, event.code, isCtrlKey, event.altKey, event.shiftKey);
             if (action) {
                 event.preventDefault();
@@ -279,7 +278,7 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
     // so this handler covers both mouse-wheel and trackpad pinch gestures.
     const handleWheel = useCallback((event: WheelEvent) => {
         event.preventDefault();
-        if (!canvasRef.current || !preferences[PREFERENCES.GESTURES_WHEEL]) {
+        if (!canvasRef.current || !preferences["editor.gestures.wheel"]) {
             return;
         }
         // ctrlKey is set by browsers for trackpad pinch gestures on macOS too
@@ -310,11 +309,11 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
             editor.page.translateY -= event.deltaY;
         }
         editor.update();
-    }, [editor, preferences[PREFERENCES.GESTURES_WHEEL]]);
+    }, [editor, preferences["editor.gestures.wheel"]]);
 
     // Handle touch start: track touches for pinch/pan detection
     const handleTouchStart = useCallback((event: TouchEvent) => {
-        if (event.touches.length >= 2 && preferences[PREFERENCES.GESTURES_PINCH]) {
+        if (event.touches.length >= 2 && preferences["editor.gestures.pinch"]) {
             event.preventDefault();
 
             // set touch as active and clear long-press event
@@ -336,11 +335,11 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
                 lastMidY: midY,
             };
         }
-    }, [preferences[PREFERENCES.GESTURES_PINCH]]);
+    }, [preferences["editor.gestures.pinch"]]);
 
     // Handle touch move: pinch-to-zoom and two-finger pan
     const handleTouchMove = useCallback((event: TouchEvent) => {
-        if (event.touches.length < 2 || !touchStateRef.current || !canvasRef.current || !preferences[PREFERENCES.GESTURES_PINCH]) {
+        if (event.touches.length < 2 || !touchStateRef.current || !canvasRef.current || !preferences["editor.gestures.pinch"]) {
             return;
         }
         event.preventDefault();
@@ -373,11 +372,11 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
 
         touchStateRef.current = { ...touchStateRef.current, lastDist: dist, lastMidX: midX, lastMidY: midY };
         editor.update();
-    }, [editor, preferences[PREFERENCES.GESTURES_PINCH]]);
+    }, [editor, preferences["editor.gestures.pinch"]]);
 
     // Handle touch end: clear touch state when fingers lift
     const handleTouchEnd = useCallback((event: TouchEvent) => {
-        if (event.touches.length < 2 && preferences[PREFERENCES.GESTURES_PINCH]) {
+        if (event.touches.length < 2 && preferences["editor.gestures.pinch"]) {
             touchStateRef.current = null;
             // little delay to prevent additional actions dispatched by the last finger
             delay(100, () => {
@@ -385,7 +384,7 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
                 isMultiTouchRef.current = false;
             });
         }
-    }, [preferences[PREFERENCES.GESTURES_PINCH]]);
+    }, [preferences["editor.gestures.pinch"]]);
 
     // Register additional events
     useEffect(() => {
@@ -459,7 +458,7 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
                 <style type="text/css">
                     {fonts.map(font => `@import url('${font}');`).join("")}
                 </style>
-                {editor.grid && (
+                {!!preferences["editor.grid"] && (
                     <Grid
                         translateX={editor.page.translateX}
                         translateY={editor.page.translateY}
