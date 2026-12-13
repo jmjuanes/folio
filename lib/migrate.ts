@@ -280,7 +280,5 @@ export const migrate = async (data: any = {}, version: string | number = "2"): P
         elements: migrateBookmarks(sortedElements, assets),
         assets: imageAssets,
         background: data?.background ?? BACKGROUND_COLORS.gray,
-        // grid is the only setting of the editor saved in the document
-        grid: !!data?.appState?.grid,
     };
 };
