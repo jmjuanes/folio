@@ -9,7 +9,7 @@ export type HttpOptions = {
 // key where the access token is saved, so the session is resumed when the page is reloaded
 export const TOKEN_KEY = "folio:token";
 
-// client for the Folio server (see server.ts): it is protected with an access token
+// client for the Folio server (see studio.ts): it is protected with an access token
 export const createHttpClient: ClientFactory = (options: HttpOptions) => {
     let token: string = "";
     const api = createApiClient(options?.host || "/_api", {

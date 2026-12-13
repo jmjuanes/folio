@@ -28,10 +28,16 @@ First, you have to pull Folio Studio using `docker pull`:
 $ docker pull ghcr.io/jmjuanes/folio-studio:{{@pkg.version}}
 ```
 
-Then, you can launch a new docker container with `docker run`: 
+Then, you can launch a new docker container with `docker run`. We recommend to mount a volume in `/opt/folio/data` to keep your documents (see the Persistence guide):
 
 ```bash icon="terminal" label="Terminal"
-$ docker run -it --name folio-studio -p 8080:8080 jmjuanes/folio-studio
+$ docker run -d --name folio-studio -p 8080:8080 -v folio-data:/opt/folio/data ghcr.io/jmjuanes/folio-studio:{{@pkg.version}}
+```
+
+Folio Studio prints the access token in the logs (see the Authentication guide):
+
+```bash icon="terminal" label="Terminal"
+$ docker logs folio-studio
 ```
 
 Open a new browser window and type `localhost:8080` to start using **Folio**.
