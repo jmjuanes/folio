@@ -298,6 +298,8 @@ const appConfig = {
                     from: resolve("./resources/og.png"),
                     to: "og.png",
                 },
+                // redirects of folio lite, that is deployed in cloudflare pages (folio.josemi.xyz)
+                ...(process.env.FOLIO_PROFILE === "lite" ? [{ from: resolve("./_redirects"), to: "_redirects" }] : []),
             ],
         }),
         // one html file for each module of the profile, so each module can be opened directly

@@ -22,8 +22,6 @@
         "build:website": "yarn build:docs && yarn build:landing",
         "prebuild:dist": "node scripts/obfuscate-css.js --input node_modules/lowcss/low.css --input node_modules/lowcss-helpers/index.css --output obfuscate.map.json",
         "postbuild:dist": "node scripts/purge-css.js --input folio-react/folio.js --output folio-react/folio.css --config obfuscate.map.json",
-        "copy:app": "yarn copy:studio",
-        "copy:studio": "yarn clean && cp -R apps/studio/www www",
         "copy:website": "yarn clean && mkdir www && cp -R .cache/documentation/* www && cp -R .cache/landing/* www/",
         "clean": "rm -rf www",
         "deploy:ai": "yarn workspace folio-ai deploy",
