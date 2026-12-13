@@ -10,7 +10,7 @@ Folio is a minimal digital whiteboard built with React and TypeScript. The same 
 - **Never commit** (or push, or open PRs) unless explicitly asked. All changes are reviewed manually before committing.
 - **Code, comments and documentation are always written in English.**
 - **Keep the existing code style.** Prefer small and simple functions over abstractions. Read nearby code before writing new code.
-- Ignore the legacy folders `apps/` and `ai/`: they are old code and are excluded from the build and the typecheck. Do not import from them.
+- Ignore the legacy folder `ai/`: it is old code and it is excluded from the build and the typecheck. Do not import from it.
 
 ## Code style
 
@@ -90,6 +90,7 @@ Profiles are also imported by `webpack.config.js` with the native TypeScript sup
 - `contexts/session.tsx`: creates the client from the profile and manages the connection. `contexts/storage.tsx`: documents and preferences of the connected client.
 - `components/ui/`: generic UI components (button, dropdown, dialog...).
 - `scripts/`: build helpers, and the mock of the server api used by the dev server (`scripts/__stubs/`, served by `scripts/webpack-server.js` in `/_api`).
+- `_redirects`: redirects of Folio Lite in Cloudflare Pages, copied to `www/` only when building the `lite` profile. `.github/workflows/deploy.yml` deploys `www/` (Lite) to Cloudflare and the website (docs + landing) to GitHub Pages.
 
 ### Document format
 

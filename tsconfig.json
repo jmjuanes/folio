@@ -18,8 +18,6 @@
         "**/*.jsx",
         "**/*.js",
         "www",
-        "apps",
-        "ai",
-        "workers"
+        "ai"
     ]
 }

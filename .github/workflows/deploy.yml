@@ -46,11 +46,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: current
-      - run: corepack enable
       - run: yarn install
       - run: yarn run build:lite
       - uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/lite/www --project-name=folio-application --branch=main
+          command: pages deploy www --project-name=folio-application --branch=main
