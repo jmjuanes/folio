@@ -1,7 +1,8 @@
-import {EPSILON, POLYGON} from "../../constants.ts";
-import {rotateLines, sign} from "./math.ts";
+import { EPSILON, POLYGON } from "../../constants.ts";
+import { rotateLines, sign } from "./math.ts";
+import type { Point, Segment } from "./math.ts";
 
-export const getPolygonPath = (type, width, height) => {
+export const getPolygonPath = (type: string, width: number, height: number): Segment[] => {
     if (type === POLYGON.RECTANGLE) {
         return [
             [[0, 0], [width, 0]], 
@@ -29,7 +30,7 @@ export const getPolygonPath = (type, width, height) => {
     return [];
 };
 
-export const getPolygonHatchPath = (polygon, center, angle, gap) => {
+export const getPolygonHatchPath = (polygon: Segment[], center: Point, angle: number, gap: number): Segment[] => {
     // 1. Rotate polygon with the provided angle
     const edges = rotateLines(polygon, center, angle).map(edge => {
         return edge.sort((a, b) => - b[1] + a[1]);
@@ -38,9 +39,9 @@ export const getPolygonHatchPath = (polygon, center, angle, gap) => {
     const yStart = Math.min.apply(null, edges.map(edge => edge[0][1]));
     const yEnd = Math.max.apply(null, edges.map(edge => edge[1][1]));
     // 3. Generate lines
-    const lines = [];
+    const lines: Segment[] = [];
     for (let y = yStart; y < yEnd; y = y + gap) {
-        const xPoints = new Set();
+        const xPoints = new Set<number>();
         edges.forEach(([a, b]) => {
             if (a[1] <= y && y <= b[1] && b[1] - a[1] > EPSILON) {
                 xPoints.add(a[0] + ((b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])));
@@ -48,14 +49,14 @@ export const getPolygonHatchPath = (polygon, center, angle, gap) => {
         });
         // Save lines
         if (xPoints.size === 2) {
-            lines.push(Array.from(xPoints).map(x => [x, y]));
+            lines.push(Array.from(xPoints).map(x => [x, y]) as Segment);
         }
     }
     // 4. Rotate back lines
     return rotateLines(lines, center, -angle);
 };
 
-export const getEllipseHatchPath = (width, height, center, angle, gap) => {
+export const getEllipseHatchPath = (width: number, height: number, center: Point, angle: number, gap: number): Segment[] => {
     const a = width / 2;
     const b = height / 2;
     const rectanglePath = getPolygonPath(POLYGON.RECTANGLE, width, height);
@@ -73,18 +74,18 @@ export const getEllipseHatchPath = (width, height, center, angle, gap) => {
             }
             const y1 = (-g + Math.sqrt(sqrt)) / (2*f);
             const y2 = (-g - Math.sqrt(sqrt)) / (2*f);
-            return [[c*y1 + d, y1], [c*y2 + d, y2]];
+            return [[c*y1 + d, y1], [c*y2 + d, y2]] as Segment;
         })
-        .filter(line => !!line);
+        .filter(line => !!line) as Segment[];
 };
 
 // Generate a rectangle path from the given points
-export const getRectanglePath = p => {
+export const getRectanglePath = (p: Point[]): string => {
     return `M${p[0][0]},${p[0][1]} L${p[1][0]},${p[1][1]} L${p[2][0]},${p[2][1]} L${p[3][0]},${p[3][1]} Z`;
 };
 
 // Get curve path
-export const getCurvePath = (points, controlPoint = null) => {
+export const getCurvePath = (points: Point[], controlPoint: Point | null = null): string => {
     if (points.length === 2) {
         // Check for a simple line
         if (!controlPoint) {
@@ -98,14 +99,14 @@ export const getCurvePath = (points, controlPoint = null) => {
 };
 
 // Get connector path
-export const getConnectorPath = (points, radius = 25) => {
+export const getConnectorPath = (points: Point[], radius: number = 25): string => {
     if (points.length === 2) {
         const width = Math.abs(points[1][0] - points[0][0]);
         const height = Math.abs(points[1][1] - points[0][1]);
         const signx = sign(points[1][0] - points[0][0]);
         const signy = sign(points[1][1] - points[0][1]);
         const r = Math.min(radius, width / 2, height / 2);
-        let path = [`M${points[0][0]},${points[0][1]}`];
+        const path = [`M${points[0][0]},${points[0][1]}`];
         if (height > width) {
             const center = (points[0][1] + points[1][1]) / 2;
             path.push(`L${points[0][0]},${center - signy * r}`);
