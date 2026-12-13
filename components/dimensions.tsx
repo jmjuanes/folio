@@ -6,7 +6,6 @@ import {
     OBJECT_DIMENSIONS_FILL_COLOR,
     OBJECT_DIMENSIONS_TEXT_COLOR,
     OBJECT_DIMENSIONS_TEXT_SIZE,
-    PREFERENCES,
 } from "../constants.ts";
 import {
     getElementSize,
@@ -44,7 +43,7 @@ export const useDimensions = (): DimensionLabel[] => {
     const editor = useEditor();
     const preferences = usePreferences();
     const dimensions: DimensionLabel[] = [];
-    if (preferences[PREFERENCES.OBJECT_DIMENSIONS]) {
+    if (preferences["editor.objectDimensions"]) {
         const activeTool = editor.getCurrentTool();
         if (activeTool?.id === TOOLS.SELECT) {
             const selectedElements = editor.getSelection();

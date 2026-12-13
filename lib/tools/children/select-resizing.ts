@@ -5,7 +5,6 @@ import {
     HANDLERS,
     SNAP_EDGE_X,
     SNAP_EDGE_Y,
-    PREFERENCES,
 } from "../../../constants.ts";
 import { ToolState } from "../../tool.ts";
 import {
@@ -29,7 +28,7 @@ export class SelectResizingState extends ToolState {
     public activeSnapEdges: any[] = [];
 
     private getPosition(value: number, edge: string | null): number {
-        return getSnappedCoordinate(value, !!this.editor.grid, !!this.editor.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS], this.snapEdges, this.activeSnapEdges, edge, 0, false);
+        return getSnappedCoordinate(value, !!this.editor.preferences["editor.grid"], !!this.editor.preferences["editor.snapToElements"], this.snapEdges, this.activeSnapEdges, edge, 0, false);
     }
 
     // movement of the pointer, snapped to the grid or to other elements
@@ -58,7 +57,7 @@ export class SelectResizingState extends ToolState {
         this.resized = false;
         this.handler = params.handler;
         this.snapshot = selectedElements.map((element: any) => Object.assign({}, element));
-        this.snapEdges = this.editor?.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS] ? getElementsSnappingEdges(notSelectedElements) : [];
+        this.snapEdges = this.editor.preferences["editor.snapToElements"] ? getElementsSnappingEdges(notSelectedElements) : [];
         this.activeSnapEdges = [];
 
         // execute onResizeStart handler in all selected elements
@@ -114,7 +113,7 @@ export class SelectResizingState extends ToolState {
 
         // Set visible snap edges
         this.editor.setSnaps([]);
-        if (this.editor?.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS] && this.activeSnapEdges.length > 0) {
+        if (this.editor.preferences["editor.snapToElements"] && this.activeSnapEdges.length > 0) {
             this.editor.setSnaps(this.activeSnapEdges.map(snapEdge => ({
                 ...snapEdge,
                 points: [

@@ -4,7 +4,6 @@ import {
     ELEMENTS,
     SNAP_EDGE_X,
     SNAP_EDGE_Y,
-    PREFERENCES,
 } from "../../../constants.ts";
 import { getSnappedCoordinate } from "../utils/element.ts";
 import { ToolState } from "../../tool.ts";
@@ -27,7 +26,7 @@ export class SelectDraggingState extends ToolState {
     private activeSnapEdges: any[] = [];
 
     private getSnappedCoordinate(value: number, edge: string, size: number, includeCenter: boolean): number {
-        return getSnappedCoordinate(value, !!this.editor.grid, !!this.editor.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS], this.snapEdges, this.activeSnapEdges, edge, size, includeCenter);
+        return getSnappedCoordinate(value, !!this.editor.preferences["editor.grid"], !!this.editor.preferences["editor.snapToElements"], this.snapEdges, this.activeSnapEdges, edge, size, includeCenter);
     }
 
     onEnter(params: any) {
@@ -40,7 +39,7 @@ export class SelectDraggingState extends ToolState {
         this.elementPrevSelected = params.elementPrevSelected;
         this.snapshot = selectedElements.map((element: any) => Object.assign({}, element));
         this.snapshotBounds = getElementsBoundingRectangle(selectedElements);
-        this.snapEdges = this.editor?.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS] ? getElementsSnappingEdges(notSelectedElements) : [];
+        this.snapEdges = this.editor.preferences["editor.snapToElements"] ? getElementsSnappingEdges(notSelectedElements) : [];
         this.activeSnapEdges = [];
 
         // reset visible snaps
@@ -73,7 +72,7 @@ export class SelectDraggingState extends ToolState {
 
         // manipulate visible snaps
         this.editor.setSnaps([]);
-        if (this.editor?.preferences?.[PREFERENCES.SNAP_TO_ELEMENTS] && this.activeSnapEdges.length > 0) {
+        if (this.editor.preferences["editor.snapToElements"] && this.activeSnapEdges.length > 0) {
             let boundElement = selectedElements[0];
             if (selectedElements.length > 1) {
                 const bounds = getElementsBoundingRectangle(selectedElements);

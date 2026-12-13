@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import classnames from "classnames";
-import { ACTIONS, PREFERENCES } from "../constants.ts";
+import { ACTIONS } from "../constants.ts";
 import { Dropdown, useDropdownPortal } from "./ui/dropdown.tsx";
 import { Island } from "./ui/island.tsx";
 import { useEditor } from "../contexts/editor.tsx";
@@ -196,10 +196,10 @@ export const MenuContent = (): JSX.Element => {
             <MenuSaveAction />
             <MenuExportAction />
             <MenuResetAction />
-            {(!!preferences[PREFERENCES.KEYBOARD_SHORTCUTS_ENABLED] || !!Preferences) && (
+            {(!!preferences["editor.keyboardShortcuts.enabled"] || !!Preferences) && (
                 <Fragment>
                     <MenuSeparator />
-                    {!!preferences[PREFERENCES.KEYBOARD_SHORTCUTS_ENABLED] && (
+                    {!!preferences["editor.keyboardShortcuts.enabled"] && (
                         <MenuShowShortcutsAction />
                     )}
                     {!!Preferences && (

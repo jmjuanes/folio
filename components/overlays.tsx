@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { TOOLS, PREFERENCES } from "../constants.ts";
+import { TOOLS } from "../constants.ts";
 import { useEditor } from "../contexts/editor.tsx";
 import { useEditorComponents } from "../contexts/editor-components.tsx";
 import { usePreferences } from "../contexts/preferences.tsx";
@@ -35,7 +35,7 @@ export const Overlays = (): JSX.Element => {
             {!!Snaps && tool?.id === TOOLS.SELECT && (
                 <Snaps />
             )}
-            {!!Dimensions && !!preferences[PREFERENCES.OBJECT_DIMENSIONS] && (
+            {!!Dimensions && !!preferences["editor.objectDimensions"] && (
                 <Dimensions />
             )}
             {!!Pointer && editor.pointer.getSessions().map((pointerSession: PointerSession) => (

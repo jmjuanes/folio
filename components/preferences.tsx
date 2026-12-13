@@ -1,40 +1,54 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { FORM_OPTIONS, PREFERENCES } from "../constants.ts";
+import { FORM_OPTIONS } from "../constants.ts";
 import { Centered } from "./ui/centered.tsx";
 import { Dialog } from "./ui/dialog.tsx";
 import { Overlay } from "./ui/overlay.tsx";
 import { Form } from "./form/index.jsx";
 import { useSurface } from "../contexts/surface.tsx";
-import { useUserPreferences, DEFAULT_PREFERENCES } from "../contexts/preferences.tsx";
+import { useUserPreferences } from "../contexts/preferences.tsx";
+import { getPreferences } from "../lib/preferences.ts";
 import type { JSX, ReactNode } from "react";
+import type { PreferenceKey, UserPreferences } from "../lib/preferences.ts";
+
+// group of fields displayed in the preferences dialog
+type PreferencesGroup = {
+    title: string;
+    fields: Partial<Record<PreferenceKey, any>>;
+};
 
 export type PreferencesContentProps = {
-    hiddenFields?: string[];
-    disabledFields?: string[];
-    onChange?: (newPreferences: Record<string, any>) => void;
+    hiddenFields?: PreferenceKey[];
+    disabledFields?: PreferenceKey[];
+    onChange?: (newPreferences: UserPreferences) => void;
 };
 
 export const PreferencesContent = (props: PreferencesContentProps): JSX.Element => {
     const userPreferences = useUserPreferences();
-    const [preferences, setPreferences] = useState({});
+    const [preferences, setPreferences] = useState<UserPreferences>({});
     const computedPreferences = useMemo(() => {
-        return Object.assign({}, DEFAULT_PREFERENCES, userPreferences, preferences);
+        return getPreferences({ ...userPreferences, ...preferences });
     }, [userPreferences, preferences]);
     const preferencesGroups = useMemo(() => {
         const disabledFields = new Set(props.disabledFields || []);
-        const allPreferencesGroups = [
+        const allPreferencesGroups: PreferencesGroup[] = [
             {
                 title: "Editor",
                 fields: {
-                    [PREFERENCES.SNAP_TO_ELEMENTS]: {
+                    "editor.grid": {
                         type: FORM_OPTIONS.CHECKBOX,
-                        disabled: disabledFields.has(PREFERENCES.SNAP_TO_ELEMENTS),
+                        disabled: disabledFields.has("editor.grid"),
+                        title: "Show Grid",
+                        helper: "Display a grid and snap elements to it.",
+                    },
+                    "editor.snapToElements": {
+                        type: FORM_OPTIONS.CHECKBOX,
+                        disabled: disabledFields.has("editor.snapToElements"),
                         title: "Snap to Elements",
                         helper: "Show guides to easily align elements.",
                     },
-                    [PREFERENCES.OBJECT_DIMENSIONS]: {
+                    "editor.objectDimensions": {
                         type: FORM_OPTIONS.CHECKBOX,
-                        disabled: disabledFields.has(PREFERENCES.OBJECT_DIMENSIONS),
+                        disabled: disabledFields.has("editor.objectDimensions"),
                         title: "Show Object Dimensions",
                         helper: "Show dimensions of selection.",
                     },
@@ -43,15 +57,15 @@ export const PreferencesContent = (props: PreferencesContentProps): JSX.Element 
             {
                 title: "Minimap",
                 fields: {
-                    [PREFERENCES.MINIMAP_ENABLED]: {
+                    "editor.minimap.enabled": {
                         type: FORM_OPTIONS.CHECKBOX,
-                        disabled: disabledFields.has(PREFERENCES.MINIMAP_ENABLED),
+                        disabled: disabledFields.has("editor.minimap.enabled"),
                         title: "Enable Minimap",
                         helper: "Display a Minimap with the current page distribution.",
                     },
-                    [PREFERENCES.MINIMAP_SIDE]: {
+                    "editor.minimap.side": {
                         type: FORM_OPTIONS.DROPDOWN_SELECT,
-                        disabled: true, // !computedPreferences[PREFERENCES.MINIMAP_ENABLED],
+                        disabled: true, // !computedPreferences["editor.minimap.enabled"],
                         title: "Minimap position",
                         values: [
                             { text: "Left Side", value: "left" },
@@ -65,9 +79,9 @@ export const PreferencesContent = (props: PreferencesContentProps): JSX.Element 
             {
                 title: "Layers",
                 fields: {
-                    [PREFERENCES.LAYERS_ENABLED]: {
+                    "editor.layers.enabled": {
                         type: FORM_OPTIONS.CHECKBOX,
-                        disabled: disabledFields.has(PREFERENCES.LAYERS_ENABLED),
+                        disabled: disabledFields.has("editor.layers.enabled"),
                         title: "Enable Layers",
                         helper: "Display the layers structure of the board.",
                     },
@@ -76,15 +90,15 @@ export const PreferencesContent = (props: PreferencesContentProps): JSX.Element 
             {
                 title: "Gestures",
                 fields: {
-                    [PREFERENCES.GESTURES_WHEEL]: {
+                    "editor.gestures.wheel": {
                         type: FORM_OPTIONS.CHECKBOX,
-                        disabled: disabledFields.has(PREFERENCES.GESTURES_WHEEL),
+                        disabled: disabledFields.has("editor.gestures.wheel"),
                         title: "Wheel gestures",
                         helper: "Enable zoom and pan using the mouse wheel.",
                     },
-                    [PREFERENCES.GESTURES_PINCH]: {
+                    "editor.gestures.pinch": {
                         type: FORM_OPTIONS.CHECKBOX,
-                        disabled: disabledFields.has(PREFERENCES.GESTURES_PINCH),
+                        disabled: disabledFields.has("editor.gestures.pinch"),
                         title: "Pinch gestures",
                         helper: "Enable zoom and pan using two-finger gestures on touch devices.",
                     },
@@ -93,17 +107,17 @@ export const PreferencesContent = (props: PreferencesContentProps): JSX.Element 
             {
                 title: "Context Menu",
                 fields: {
-                    [PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_ENABLED]: {
+                    "workbench.contextMenu.exportSelection.enabled": {
                         type: FORM_OPTIONS.CHECKBOX,
-                        disabled: disabledFields.has(PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_ENABLED),
+                        disabled: disabledFields.has("workbench.contextMenu.exportSelection.enabled"),
                         title: "Export Selection",
                         helper: "Allow to export selected elements from the context menu.",
                     },
-                    [PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_INCLUDE_BACKGROUND]: {
+                    "workbench.contextMenu.exportSelection.includeBackground": {
                         type: FORM_OPTIONS.CHECKBOX,
                         disabled: (
-                            disabledFields.has(PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_INCLUDE_BACKGROUND) ||
-                            !computedPreferences[PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_ENABLED]
+                            disabledFields.has("workbench.contextMenu.exportSelection.includeBackground") ||
+                            !computedPreferences["workbench.contextMenu.exportSelection.enabled"]
                         ),
                         title: "Include background exporting selection",
                         helper: "Include background when exporting selected elements from the context menu.",
@@ -112,7 +126,7 @@ export const PreferencesContent = (props: PreferencesContentProps): JSX.Element 
             },
         ];
         // remove hidden fields
-        (props.hiddenFields || []).forEach((field: string) => {
+        (props.hiddenFields || []).forEach((field: PreferenceKey) => {
             allPreferencesGroups.forEach(group => {
                 if (group.fields[field]) {
                     delete group.fields[field];

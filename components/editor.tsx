@@ -9,7 +9,7 @@ import { ActionsProvider, useActions} from "../contexts/actions.tsx";
 import { WorkbenchProvider, WorkbenchSlot, Part, useWorkbench } from "../contexts/workbench.tsx";
 import { Canvas } from "./canvas.tsx";
 import { Island } from "./ui/island.tsx";
-import { ACTIONS, PREFERENCES } from "../constants.ts";
+import { ACTIONS } from "../constants.ts";
 import type { JSX, PropsWithChildren } from "react";
 import type { ToolsOverrides } from "../contexts/tools.tsx";
 import type { ActionsOverrides } from "../contexts/actions.tsx";
@@ -119,7 +119,7 @@ export const EditorTitlebar = (): JSX.Element => {
                             }}
                         />
                     )}
-                    {!!Library && !!preferences[PREFERENCES.LIBRARY_ENABLED] && (
+                    {!!Library && !!preferences["library.enabled"] && (
                         <Island.Button
                             icon="album"
                             onClick={() => {
@@ -155,17 +155,17 @@ export const EditorCanvasOverlay = (): JSX.Element => {
     const selectedElements = editor.getSelection();
     return (
         <Fragment>
-            {!!Toolbar && !!preferences[PREFERENCES.TOOLBAR_ENABLED] && (
+            {!!Toolbar && !!preferences["editor.toolbar.enabled"] && (
                 <div className="absolute z-20 bottom-0 pointer-events-auto" style={{ left: "50%", transform: "translateX(-50%)" }}>
                     <Toolbar />
                 </div>
             )}
-            {!!Layers && !!preferences[PREFERENCES.LAYERS_ENABLED] && (
+            {!!Layers && !!preferences["editor.layers.enabled"] && (
                 <div className="absolute z-30 top-0 right-0 pointer-events-auto">
                     <Layers />
                 </div>
             )}
-            {!!Minimap && !!preferences[PREFERENCES.MINIMAP_ENABLED] && (
+            {!!Minimap && !!preferences["editor.minimap.enabled"] && (
                 <div className="absolute z-20 bottom-0 left-0 pointer-events-auto">
                     <Minimap />
                 </div>

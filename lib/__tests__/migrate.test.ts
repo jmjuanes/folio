@@ -34,7 +34,9 @@ describe("migrate", () => {
         const document: any = await migrate(createDocumentV15());
         expect(document.version).toBe(VERSION);
         expect(document.background).toBe("#ffffff");
-        expect(document.grid).toBe(true);
+        // note: the settings of the editor are preferences of the user, they are not migrated
+        expect(document).not.toHaveProperty("grid");
+        expect(document).not.toHaveProperty("appState");
     });
 
     it("should remove the fields that are not part of the document anymore", async () => {

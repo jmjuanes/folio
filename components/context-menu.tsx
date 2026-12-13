@@ -1,6 +1,6 @@
 import React from "react";
 import { ChevronRightIcon } from "mochicons/react";
-import { ACTIONS, ELEMENTS, PREFERENCES } from "../constants.ts";
+import { ACTIONS, ELEMENTS } from "../constants.ts";
 import { ContextMenu as Menu } from "./ui/context-menu.tsx";
 import { Dropdown } from "./ui/dropdown.tsx";
 import { useEditor } from "../contexts/editor.tsx";
@@ -192,7 +192,7 @@ export const ContextMenuContent = (): React.JSX.Element => {
                     />
                 </React.Fragment>
             )}
-            {selectedElements.length > 0 && preferences[PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_ENABLED] && (
+            {selectedElements.length > 0 && preferences["workbench.contextMenu.exportSelection.enabled"] && (
                 <React.Fragment>
                     <Menu.Separator />
                     <Dropdown.Portal
@@ -214,25 +214,25 @@ export const ContextMenuContent = (): React.JSX.Element => {
                         )}
                         contentRender={() => (
                             <Dropdown className="w-full">
-                                {preferences[PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_IMAGE] && (
+                                {preferences["workbench.contextMenu.exportSelection.downloadImage"] && (
                                     <ContextMenuItem
                                         icon="image"
                                         text="As PNG"
                                         onClick={() => {
                                             dispatchAction(ACTIONS.EXPORT_SELECTION_IMAGE, {
-                                                includeBackground: !!preferences[PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_INCLUDE_BACKGROUND],
+                                                includeBackground: !!preferences["workbench.contextMenu.exportSelection.includeBackground"],
                                             });
                                             hideContextMenu();
                                         }}
                                     />
                                 )}
-                                {preferences[PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_CLIPBOARD] && (
+                                {preferences["workbench.contextMenu.exportSelection.copyToClipboard"] && (
                                     <ContextMenuItem
                                         icon="clipboard"
                                         text="To Clipboard"
                                         onClick={() => {
                                             dispatchAction(ACTIONS.EXPORT_SELECTION_CLIPBOARD, {
-                                                includeBackground: !!preferences[PREFERENCES.CONTEXT_MENU_EXPORT_SELECTION_INCLUDE_BACKGROUND],
+                                                includeBackground: !!preferences["workbench.contextMenu.exportSelection.includeBackground"],
                                             });
                                             hideContextMenu();
                                         }}

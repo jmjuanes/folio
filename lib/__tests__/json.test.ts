@@ -58,7 +58,7 @@ describe("parseFolioFile", () => {
         });
         expect(result.title).toBe("Old board");
         expect(result.document.version).toBe(VERSION);
-        expect(result.document.grid).toBe(true);
+        expect(result.document).not.toHaveProperty("grid");
         expect(result.document.elements?.[0]).toMatchObject({ id: "a", text: "Hi" });
     });
 
