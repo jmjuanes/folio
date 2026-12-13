@@ -42,21 +42,24 @@ describe("normalizeDocument", () => {
         expect(state.elements).toEqual([]);
         expect(state.assets).toEqual({});
         expect(state.background).toBe(BACKGROUND_COLORS.gray);
-        expect(state.grid).toBe(false);
+        expect(state).not.toHaveProperty("grid");
     });
 
-    it("should keep the pages, the background and the grid", () => {
+    it("should keep the pages and the background", () => {
         const state = normalizeDocument({
             pages: [{ id: "p1", title: "First" }, { id: "p2", title: "Second", readonly: true }],
             background: "#ffffff",
-            grid: true,
         });
         expect(state.pages).toEqual([
             { id: "p1", title: "First", readonly: false },
             { id: "p2", title: "Second", readonly: true },
         ]);
         expect(state.background).toBe("#ffffff");
-        expect(state.grid).toBe(true);
+    });
+
+    it("should ignore the grid of the documents (it is a preference of the user)", () => {
+        const state = normalizeDocument({ grid: true } as any);
+        expect(state).not.toHaveProperty("grid");
     });
 
     it("should fill the missing fields of the elements", () => {
@@ -351,7 +354,6 @@ describe("serializeDocument", () => {
             elements: [],
             assets: {},
             background: "#ffffff",
-            grid: true,
         });
     });
 
@@ -368,7 +370,6 @@ describe("serializeDocument", () => {
             ],
             assets: {},
             background: BACKGROUND_COLORS.gray,
-            grid: false,
         };
         const saved: any = serializeDocument(normalizeDocument(document as any));
         expect(saved.pages).toEqual(document.pages);

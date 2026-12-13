@@ -645,12 +645,11 @@ describe("editor", () => {
     });
 
     describe("document", () => {
-        it("should load the pages, the background and the grid of a document", () => {
-            editor.fromJSON({ pages: [{ id: "p1", title: "One" }, { id: "p2", title: "Two" }], background: "#000", grid: true });
+        it("should load the pages and the background of a document", () => {
+            editor.fromJSON({ pages: [{ id: "p1", title: "One" }, { id: "p2", title: "Two" }], background: "#000" });
             expect(editor.pages.map((page: any) => page.id)).toEqual(["p1", "p2"]);
             expect(editor.page.id).toBe("p1");
             expect(editor.background).toBe("#000");
-            expect(editor.grid).toBe(true);
         });
 
         it("should export the pages and the elements in their order", () => {

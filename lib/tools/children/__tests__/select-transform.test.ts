@@ -1,5 +1,6 @@
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
 import { ELEMENTS, HANDLERS, CHANGES } from "../../../../constants.ts";
+import { getPreferences } from "../../../preferences.ts";
 import { createEditor } from "../../../editor.ts";
 import { createElement, getElementConfig } from "../../../elements.ts";
 import { getBoxCorners } from "../../../box.ts";
@@ -99,7 +100,7 @@ describe("select tool", () => {
         });
 
         it("should snap the edges to the grid", () => {
-            editor.grid = true;
+            editor.preferences = getPreferences({ "editor.grid": true });
             const element = createShape(editor, { x1: 0, y1: 0, x2: 100, y2: 60 });
             const state = new SelectResizingState(editor, parent);
             state.onEnter({ handler: HANDLERS.CORNER_BOTTOM_RIGHT });
