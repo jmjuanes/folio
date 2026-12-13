@@ -36,6 +36,8 @@ yarn test             # jest tests (files in __tests__ folders)
 yarn typecheck        # tsc --noEmit
 ```
 
+Node.js 26 is used everywhere: the workflows (`node-version: 26` in `.github/workflows/test.yml` and `deploy.yml`) and the `Dockerfile` (`node:26-alpine`). Change them together, so the tests run with the same version that runs Folio Studio.
+
 The profile is selected with the `FOLIO_PROFILE` env variable (default: `development`). It is exposed to the code through the `@profile` alias (webpack alias + tsconfig `paths`).
 
 ## Architecture
