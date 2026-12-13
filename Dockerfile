@@ -14,8 +14,9 @@
 FROM node:26-alpine AS build
 WORKDIR /build
 RUN command -v yarn >/dev/null || npm install -g yarn
-COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile --network-timeout 300000
+# note: yarn.lock is not saved in the repository, so dependencies are resolved from package.json
+COPY package.json ./
+RUN yarn install --network-timeout 300000
 COPY . .
 RUN yarn build:studio
 
