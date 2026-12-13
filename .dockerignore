@@ -40,9 +40,7 @@ coverage/
 
 # Build output and legacy code (the app is built inside the image)
 www/
-apps/
 ai/
-workers/
 
 # IDE and editor files
 .vscode/
