@@ -29,6 +29,7 @@ import {
 import { PointerManager } from "./pointer.ts";
 import { normalizeDocument, serializeDocument } from "./document.ts";
 import { getBoxCorners } from "./box.ts";
+import { updateArrowBindings } from "./arrows.ts";
 import { getBoundingRectangle } from "./utils/math.ts";
 import type { EditorElement } from "./elements.ts";
 import type { Asset, FolioDocument } from "./document.ts";
@@ -416,7 +417,9 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
 
         // @description export editor to JSON
         // note: the state of the editor is converted to the saved format with serializeDocument
+        // note: the position of the bound ends of the arrows is updated before saving the document
         toJSON: (): FolioDocument => {
+            updateArrowBindings(editor.elements);
             return serializeDocument(editor);
         },
 
@@ -748,18 +751,21 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
             });
             // the provided group is only assigned when more than one element is imported
             const newGroup = group && elements.length > 1 ? group : null;
+            // new ids of the imported elements, used to keep the arrows bound to imported elements
+            const newIds = elements.map(() => generateRandomId());
+            const ids = new Map<string, string>(elements.map((element, index) => [element.id, newIds[index]]));
             const prevPageElements = editor.getElements();
             const bounds = getElementsBoundingRectangle(elements);
             const x = typeof dx === "number" ? dx : ((-1) * editor.page.translateX + editor.width / 2) - (bounds[1][0] - bounds[0][0]) / 2;
             const y = typeof dy === "number" ? dy : ((-1) * editor.page.translateY + editor.height / 2) - (bounds[1][1] - bounds[0][1]) / 2;
             // 1. process new elements
-            const newElements = elements.map(element => {
+            const newElements = elements.map((element, index) => {
                 // 1.1 prepare new element configuration
                 // note: new elements are added to the active group
                 const newElement: EditorElement = {
                     ...element,
                     [FIELDS.VERSION]: 0,
-                    [FIELDS.ID]: generateRandomId(),
+                    [FIELDS.ID]: newIds[index],
                     [FIELDS.PAGE]: editor.page.id,
                     x1: element.x1 + x,
                     x2: element.x2 + x,
@@ -769,6 +775,11 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
                     [FIELDS.GROUP]: activeGroup || newGroup || groups.get(element.group as string) || null,
                     [FIELDS.NAME]: "Copy of " + (element[FIELDS.NAME] || ""),
                 };
+                // arrows are only bound to the imported elements
+                if (element.type === ELEMENTS.ARROW) {
+                    newElement[FIELDS.START_ELEMENT] = ids.get(element[FIELDS.START_ELEMENT]) || null;
+                    newElement[FIELDS.END_ELEMENT] = ids.get(element[FIELDS.END_ELEMENT]) || null;
+                }
                 // 1.2 check if this element has an onDuplicate listener defined
                 getElementConfig(element)?.onDuplicate?.(newElement, x, y);
                 return newElement;

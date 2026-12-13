@@ -22,7 +22,8 @@ export const Overlays = (): JSX.Element => {
 
     return (
         <Fragment>
-            {!!Bounds && tool?.id === TOOLS.SELECT && (
+            {/* note: bounds are also displayed while creating elements, to highlight where the new arrows are bound */}
+            {!!Bounds && (tool?.id === TOOLS.SELECT || tool?.id === TOOLS.ELEMENT) && (
                 <Bounds />
             )}
             {!!Handlers && tool?.id === TOOLS.SELECT && (

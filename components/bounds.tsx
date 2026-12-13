@@ -11,7 +11,9 @@ import {
 } from "../lib/elements.ts";
 import { useEditor } from "../contexts/editor.tsx";
 import { SvgContainer } from "./svg.tsx";
-import { getRectanglePath } from "../lib/utils/paths.js";
+import { getRectanglePath } from "../lib/utils/paths.ts";
+import { getBoxCorners } from "../lib/box.ts";
+import { getHighlightedBoundElements } from "../lib/arrows.ts";
 import type { Point } from "../lib/utils/math.ts";
 
 // alias to generate the rectangle path from two points
@@ -71,6 +73,14 @@ export const Bounds = (): React.JSX.Element => {
             });
         }
     }
+
+    // 4. highlight the elements where the selected arrows (or the arrow that is being created) are bound
+    getHighlightedBoundElements(editor.getElements()).forEach((element: any) => {
+        bounds.push({
+            path: getRectanglePath(getBoxCorners(element)),
+            strokeWidth: 2,
+        });
+    });
 
     return (
         <SvgContainer>

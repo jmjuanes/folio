@@ -6,6 +6,7 @@ import { defaultTools } from "../lib/tools/index.ts";
 import { Loading } from "../components/loading.jsx";
 import { promisifyValue } from "../lib/utils/promises.js";
 import { loadFonts } from "../lib/fonts.ts";
+import { updateArrowBindings } from "../lib/arrows.ts";
 import { usePreferences } from "./preferences.tsx";
 
 export type Editor = any;
@@ -70,9 +71,11 @@ export const EditorProvider = (props: EditorProviderProps): React.JSX.Element =>
     }, [editor, setDataToDispatch]);
 
     // dispatch an update event
+    // note: the bound ends of the arrows follow the elements, so their position is updated before rendering
     const dispatchUpdate = React.useCallback(() => {
+        updateArrowBindings(editor?.elements || []);
         setUpdate((-1) * update);
-    }, [update, setUpdate]);
+    }, [editor, update, setUpdate]);
 
     // reset the current tool when we change the current page or the readonly state
     React.useEffect(() => {

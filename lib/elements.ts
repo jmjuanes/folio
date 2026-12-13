@@ -29,14 +29,13 @@ import {
     sign,
     hypotenuse,
     measureText,
-    getPointDistanceToLine,
-    getPointProjectionToLine,
     getPointInQuadraticCurve,
     getBoundingRectangle,
 } from "./utils/math.ts";
-import { getCurvePath, getConnectorPath } from "./utils/paths.js";
+import { getCurvePath, getConnectorPath } from "./utils/paths.ts";
 import { isCornerHandler } from "./handlers.ts";
 import { getBoxCorners, getHandlerAnchor, resizeBox, rotateBoxPoints } from "./box.ts";
+import { getArrowBend, getArrowMiddlePoint, getArrowCurveControlPoint } from "./arrows.ts";
 import type { Anchor } from "./box.ts";
 import type { Point } from "./utils/math.ts";
 
@@ -261,58 +260,32 @@ export const elementsConfig: Record<string, ElementConfig> = {
                     y: element.y2,
                 },
             ];
-            // Note: this field may not exist in previously versions
-            // In that case, we assume that the arrow type is a straight line and not a connector
-            if (!element[FIELDS.ARROW_SHAPE] || element[FIELDS.ARROW_SHAPE] === ARROW_SHAPES.LINE) {
-                handlers.splice(1, 0, {
-                    type: HANDLERS.NODE_MIDDLE,
-                    x: element.xCenter ?? ((element.x1 + element.x2) / 2),
-                    y: element.yCenter ?? ((element.y1 + element.y2) / 2),
-                });
+            // the middle handler changes the bend of the arrow (connectors can not be curved)
+            if (element[FIELDS.ARROW_SHAPE] !== ARROW_SHAPES.CONNECTOR) {
+                const [x, y] = getArrowMiddlePoint([element.x1, element.y1], [element.x2, element.y2], element[FIELDS.BEND] || 0);
+                handlers.splice(1, 0, { type: HANDLERS.NODE_MIDDLE, x, y });
             }
             return handlers;
         },
         getBounds: element => {
-            const bounds = [];
-            // 1. Check for connector arrow
+            const points: Point[] = [[element.x1, element.y1], [element.x2, element.y2]];
             if (element[FIELDS.ARROW_SHAPE] === ARROW_SHAPES.CONNECTOR) {
-                bounds.push({
-                    path: getConnectorPath([[element.x1, element.y1], [element.x2, element.y2]]),
-                });
+                return [{ path: getConnectorPath(points) }];
             }
-            // 2. Check for default arrow curve
-            else {
-                const center = (typeof element.xCenter === "number") ? [element.xCenter, element.yCenter] : null;
-                // 2.1. Add default bound connecting the two nodes of the arrow
-                bounds.push({
-                    path: getCurvePath([[element.x1, element.y1], [element.x2, element.y2]], center as any),
-                });
-                // 2.2. Add lines to connect the control point with the start and end nodes
-                if (center && !element.locked) {
-                    bounds.push({
-                        path: getCurvePath([[element.x1, element.y1], [element.xCenter, element.yCenter]]),
-                        strokeDasharray: 5,
-                    });
-                    bounds.push({
-                        path: getCurvePath([[element.x2, element.y2], [element.xCenter, element.yCenter]]),
-                        strokeDasharray: 5,
-                    });
-                }
-            }
-            // 3. Return bounds
-            return bounds;
+            return [{ path: getCurvePath(points, getArrowCurveControlPoint(element)) }];
         },
         getBoundingRectangle: el => {
             let points: Point[] = [];
-            if (typeof el.xCenter === "number") {
+            const control = getArrowCurveControlPoint(el);
+            if (control) {
                 points = [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9].map(t => {
-                    return getPointInQuadraticCurve([el.x1, el.y1], [el.xCenter, el.yCenter], [el.x2, el.y2], t);
+                    return getPointInQuadraticCurve([el.x1, el.y1], control, [el.x2, el.y2], t);
                 });
             }
             return getBoundingRectangle([[el.x1, el.y1], [el.x2, el.y2], ...points]);
         },
         getUpdatedFields: (element, snapshot) => {
-            return ["xCenter", "yCenter"];
+            return [FIELDS.BEND, FIELDS.START_ELEMENT, FIELDS.END_ELEMENT];
         },
         getSnapEdges: element => {
             return [
@@ -332,8 +305,9 @@ export const elementsConfig: Record<string, ElementConfig> = {
         },
         initialize: values => {
             return {
-                xCenter: null,
-                yCenter: null,
+                [FIELDS.BEND]: 0,
+                [FIELDS.START_ELEMENT]: null,
+                [FIELDS.END_ELEMENT]: null,
                 opacity: DEFAULTS.OPACITY,
                 [FIELDS.ARROW_SHAPE]: values?.[FIELDS.ARROW_SHAPE] ?? DEFAULTS.ARROW_SHAPE,
                 startArrowhead: values?.startArrowhead || DEFAULTS.ARROWHEAD_START,
@@ -342,12 +316,6 @@ export const elementsConfig: Record<string, ElementConfig> = {
                 strokeWidth: values?.strokeWidth ?? DEFAULTS.STROKE_WIDTH,
                 strokeStyle: checkStrokeStyleValue(values?.strokeStyle ?? DEFAULTS.STROKE_STYLE),
             };
-        },
-        onCreateStart: (element, event) => {
-            // with SHIFT key pressed, we only allow creating a line arrow
-            // if (event.shiftKey) {
-            //     element[FIELDS.ARROW_SHAPE] = ARROW_SHAPES.LINE;
-            // }
         },
         onCreateMove: (element, event, getPosition) => {
             if (event.shiftKey) {
@@ -358,30 +326,16 @@ export const elementsConfig: Record<string, ElementConfig> = {
                 element.y2 = getPosition(element.y1 + Math.sin(angle) * d);
             }
         },
-        onResizeStart: (element, handler, snapshot, event) => {
-            if (handler === HANDLERS.NODE_MIDDLE) {
-                if (typeof snapshot.xCenter !== "number") {
-                    snapshot.xCenter = (snapshot.x1 + snapshot.x2) / 2;
-                    snapshot.yCenter = (snapshot.y1 + snapshot.y2) / 2;
-                }
-            }
-        },
         onResize: (element, handler, snapshot, event, getPosition) => {
             if (handler === HANDLERS.NODE_MIDDLE) {
-                const x = getPosition(snapshot.xCenter + event.dx);
-                const y = getPosition(snapshot.yCenter + event.dy);
-                // Check to reset the position of the center
-                if (getPointDistanceToLine([x, y], [[element.x1, element.y1], [element.x2, element.y2]]) < GRID_SIZE) {
-                    const p = getPointProjectionToLine([x, y], [[element.x1, element.y1], [element.x2, element.y2]]);
-                    element.xCenter = p[0];
-                    element.yCenter = p[1];
-                }
-                else {
-                    element.xCenter = x;
-                    element.yCenter = y;
-                }
+                const start: Point = [element.x1, element.y1];
+                const end: Point = [element.x2, element.y2];
+                const middle = getArrowMiddlePoint([snapshot.x1, snapshot.y1], [snapshot.x2, snapshot.y2], snapshot[FIELDS.BEND] || 0);
+                const bend = getArrowBend(start, end, [getPosition(middle[0] + event.dx), getPosition(middle[1] + event.dy)]);
+                // the arrow is straight when the middle point is near the line
+                element[FIELDS.BEND] = Math.abs(bend) < GRID_SIZE ? 0 : bend;
             }
-            else if (event.shiftKey && !element.xCenter) {
+            else if (event.shiftKey && !element[FIELDS.BEND]) {
                 const a = Math.PI / 12;
                 const dx = element.x2 - element.x1;
                 const dy = element.y2 - element.y1;
@@ -390,32 +344,11 @@ export const elementsConfig: Record<string, ElementConfig> = {
                 if (handler === HANDLERS.NODE_END) {
                     element.x2 = getPosition(element.x1 + Math.cos(angle) * d);
                     element.y2 = getPosition(element.y1 + Math.sin(angle) * d);
-                }   
+                }
                 else {
                     element.x1 = getPosition(element.x2 - Math.cos(angle) * d);
                     element.y1 = getPosition(element.y2 - Math.sin(angle) * d);
                 }
-            }   
-        },
-        onResizeEnd: (element, handler, snapshot, event) => {
-            if (handler === HANDLERS.NODE_MIDDLE) {
-                const center: Point = [element.xCenter, element.yCenter];
-                if (getPointDistanceToLine(center, [[element.x1, element.y1], [element.x2, element.y2]]) < GRID_SIZE) {
-                    element.xCenter = null;
-                    element.yCenter = null;
-                }
-            }
-        },
-        onDrag: (element, snapshot, event) => {
-            if (typeof element.xCenter === "number") {
-                element.xCenter = element.x1 + (snapshot.xCenter - snapshot.x1);
-                element.yCenter = element.y1 + (snapshot.yCenter - snapshot.y1);
-            }
-        },
-        onDuplicate: (element, dx = 0, dy = 0) => {
-            if (typeof element.xCenter === "number" && typeof element.yCenter === "number") {
-                element.xCenter = element.xCenter + dx;
-                element.yCenter = element.yCenter + dy;
             }
         },
         isValueAllowed: (key, value) => {
@@ -747,7 +680,7 @@ export const getElementBounds = (el: EditorElement): ElementBound[] => {
     }
     // if not, we assume that the element is a rectangle
     const rectangle = getBoxCorners(el);
-    const lines = [
+    const lines: Point[][] = [
         [[ rectangle[0][0], rectangle[0][1] ], [ rectangle[1][0], rectangle[1][1] ]],
         [[ rectangle[1][0], rectangle[1][1] ], [ rectangle[2][0], rectangle[2][1] ]],
         [[ rectangle[2][0], rectangle[2][1] ], [ rectangle[3][0], rectangle[3][1] ]],

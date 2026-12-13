@@ -138,21 +138,13 @@ export const createLibraryComponent = (elements: any = [], data: any = {}): Prom
             description: data?.description || "",
             collection: data?.collection || null,
             elements: elements.map((element: any) => {
-                // 1. generate a clone of the element and fix positions
-                const newElement = Object.assign({}, element, {
+                // note: the bend of curved arrows is relative to their ends, so only the position is moved
+                return Object.assign({}, element, {
                     x1: element.x1 - bounds[0][0],
                     y1: element.y1 - bounds[0][1],
                     x2: element.x2 - bounds[0][0],
                     y2: element.y2 - bounds[0][1],
                 });
-                debugger;
-                // 2. fix the xCenter and yCenter if exists
-                if (typeof element.xCenter === "number") {
-                    newElement.xCenter = element.xCenter - bounds[0][0];
-                    newElement.yCenter = element.yCenter - bounds[0][1];
-                }
-                // 3. return the new element
-                return newElement;
             }),
             thumbnail: thumbnail,
             created: Date.now(),

@@ -823,6 +823,38 @@ describe("editor", () => {
             expect(editor.elements[0].selected).toBe(false);
         });
 
+        it("should keep the bindings of arrows to the imported elements", () => {
+            editor.importElements([
+                {id: "a", type: "shape", x1: 0, y1: 0, x2: 10, y2: 10},
+                {id: "b", type: "shape", x1: 50, y1: 0, x2: 60, y2: 10},
+                {id: "arrow", type: "arrow", x1: 10, y1: 5, x2: 50, y2: 5, startElement: "a", endElement: "missing"},
+            ]);
+            const [a, , arrow] = editor.getElements();
+            expect(arrow.startElement).toBe(a.id);
+            expect(arrow.startElement).not.toBe("a");
+            expect(arrow.endElement).toBe(null);
+        });
+
+        it("should unbind duplicated arrows from the elements that are not duplicated", () => {
+            editor.elements = [
+                {id: "a", type: "shape", page: editor.page.id, x1: 0, y1: 0, x2: 10, y2: 10},
+                {id: "arrow", type: "arrow", page: editor.page.id, x1: 10, y1: 5, x2: 50, y2: 5, startElement: "a", endElement: null},
+            ];
+            editor.duplicateElements([editor.getElement("arrow")]);
+            expect(editor.elements[2].startElement).toBe(null);
+            expect(editor.getElement("arrow").startElement).toBe("a");
+        });
+
+        it("should update the bound arrows before exporting the document", () => {
+            editor.elements = [
+                {id: "a", type: "shape", page: editor.page.id, x1: 0, y1: 0, x2: 100, y2: 100},
+                {id: "arrow", type: "arrow", page: editor.page.id, x1: 0, y1: 0, x2: 300, y2: 50, startElement: "a", endElement: null},
+            ];
+            const arrow: any = editor.toJSON().elements.find((el: any) => el.id === "arrow");
+            expect(arrow.x1).toBeGreaterThan(100);
+            expect(arrow.y1).toBe(50);
+        });
+
         it("should export the elements with only their assets", () => {
             editor.assets = { a1: { type: "image", src: "1" }, a2: { type: "image", src: "2" } };
             editor.elements = [{id: "el0", page: editor.page.id, assetId: "a1"}, {id: "el1", page: editor.page.id}];
