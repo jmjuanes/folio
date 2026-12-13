@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /// <reference types="node" />
-// folio server: small storage API for folio studio, protected with an access token
+// folio studio server: small storage API for folio studio, protected with an access token
 // note: static files of the app are served by nginx, that also forwards the api requests to this server
 // note: this file is executed directly with the native TypeScript support of node (strip-only mode),
 // so it must not use enums or other non-erasable syntax, and it must only import node modules
 import { createServer } from "node:http";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -20,6 +20,20 @@ export type ServerOptions = {
     database: string;
 };
 
+// configuration of folio studio: it can be provided in a JSON file (--config or FOLIO_CONFIG),
+// with env variables (FOLIO_PORT, FOLIO_HOST, FOLIO_TOKEN, FOLIO_DATABASE) or with command line arguments
+// see schema/studio.schema.json
+export type StudioConfig = {
+    // port where the server listens
+    port: number;
+    // host where the server listens (all the interfaces if it is empty)
+    host: string;
+    // access token, a new one is generated every time the server starts if it is empty
+    token: string;
+    // path to the sqlite database where documents are saved
+    database: string;
+};
+
 // next handler, called when the request is not handled (for example, from the webpack dev server)
 export type NextHandler = (error?: any) => void;
 
@@ -27,7 +41,7 @@ export type NextHandler = (error?: any) => void;
 const MAX_BODY_SIZE = 50 * 1024 * 1024;
 
 // note: the global process is typed in globals.d.ts for the code of the browser, so we use the node type here
-const { argv, env } = (globalThis as any).process as NodeJS.Process;
+const nodeProcess = (globalThis as any).process as NodeJS.Process;
 
 // valid document ids
 const DOCUMENT_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
@@ -274,30 +288,116 @@ export const createHandler = (options: ServerOptions) => {
     };
 };
 
-// start the server when this file is executed directly
-// usage: node server.ts [--port 8080] [--database ./data/folio.db] [--token <token>]
-// options can be also provided with the FOLIO_PORT, FOLIO_DATABASE and FOLIO_TOKEN env variables
-if (argv[1] && resolve(argv[1]) === fileURLToPath(import.meta.url)) {
+// default configuration
+const DEFAULT_CONFIG: StudioConfig = {
+    port: 8080,
+    host: "",
+    token: "",
+    database: "data/folio.db",
+};
+
+// validation of each field of the configuration
+const isString = (value: any): boolean => typeof value === "string";
+const CONFIG_FIELDS: Record<string, (value: any) => boolean> = {
+    port: (value: any) => Number.isInteger(value) && value > 0 && value < 65536,
+    host: isString,
+    token: isString,
+    database: isString,
+};
+
+// @description check the values of a configuration object, and throw an error if a field is unknown
+// (for example, a typo) or if its value is not valid
+export const checkConfig = (config: any, source: string): Partial<StudioConfig> => {
+    if (!config || typeof config !== "object" || Array.isArray(config)) {
+        throw new Error(`Invalid configuration in ${source}: it must be an object`);
+    }
+    const values: Record<string, any> = {};
+    Object.keys(config).forEach(key => {
+        // note: the $schema field is allowed, so editors can validate the configuration file
+        if (key === "$schema" || typeof config[key] === "undefined") {
+            return;
+        }
+        if (!CONFIG_FIELDS[key]) {
+            throw new Error(`Unknown field '${key}' in ${source}`);
+        }
+        if (!CONFIG_FIELDS[key](config[key])) {
+            throw new Error(`Invalid value of '${key}' in ${source}`);
+        }
+        values[key] = config[key];
+    });
+    return values;
+};
+
+// @description read the configuration file (in JSON format)
+export const readConfigFile = (path: string): Partial<StudioConfig> => {
+    let config = null;
+    try {
+        config = JSON.parse(readFileSync(path, "utf8"));
+    }
+    catch (error: any) {
+        throw new Error(`Unable to read the configuration file '${path}': ${error.message}`);
+    }
+    return checkConfig(config, `the configuration file '${path}'`);
+};
+
+// @description get the configuration of the server
+// note: command line arguments have precedence over env variables, and env variables over the configuration file
+export const getConfig = (args: string[], env: Record<string, string | undefined>): StudioConfig => {
     const { values } = parseArgs({
-        args: argv.slice(2),
+        args: args,
         options: {
+            config: { type: "string", short: "c" },
             port: { type: "string", short: "p" },
-            database: { type: "string" },
+            host: { type: "string" },
             token: { type: "string" },
+            database: { type: "string" },
         },
     });
-    const port = Number(values.port || env.FOLIO_PORT || 8080);
-    const token = values.token || env.FOLIO_TOKEN || "";
+    const configPath = values.config || env.FOLIO_CONFIG;
+    const fileConfig = configPath ? readConfigFile(configPath) : {};
+    const envConfig = checkConfig({
+        port: env.FOLIO_PORT ? Number(env.FOLIO_PORT) : undefined,
+        host: env.FOLIO_HOST || undefined,
+        token: env.FOLIO_TOKEN || undefined,
+        database: env.FOLIO_DATABASE || undefined,
+    }, "env variables");
+    const argsConfig = checkConfig({
+        port: values.port ? Number(values.port) : undefined,
+        host: values.host,
+        token: values.token,
+        database: values.database,
+    }, "command line arguments");
+    return Object.assign({}, DEFAULT_CONFIG, fileConfig, envConfig, argsConfig);
+};
+
+// @description start the server with the configuration provided in the command line, env variables
+// or configuration file
+const main = (): void => {
+    let config: StudioConfig;
+    try {
+        config = getConfig(nodeProcess.argv.slice(2), nodeProcess.env);
+    }
+    catch (error: any) {
+        console.error(`[folio] ${error.message}`);
+        nodeProcess.exitCode = 1;
+        return;
+    }
     const options: ServerOptions = {
         // if no token is provided, a new one is generated every time the server starts
-        token: token || randomBytes(24).toString("hex"),
-        database: values.database || env.FOLIO_DATABASE || "data/folio.db",
+        token: config.token || randomBytes(24).toString("hex"),
+        database: config.database,
     };
-    createServer(createHandler(options)).listen(port, () => {
-        console.log(`[folio] server listening on http://localhost:${port}`);
+    createServer(createHandler(options)).listen(config.port, config.host || undefined, () => {
+        console.log(`[folio] server listening on http://${config.host || "localhost"}:${config.port}`);
         console.log(`[folio] documents saved in ${options.database}`);
-        if (!token) {
+        if (!config.token) {
             console.log(`[folio] access token: ${options.token}`);
         }
     });
+};
+
+// start the server when this file is executed directly
+// usage: node studio.ts [--config config.json] [--port 8080] [--host 127.0.0.1] [--database data/folio.db] [--token <token>]
+if (nodeProcess.argv[1] && resolve(nodeProcess.argv[1]) === fileURLToPath(import.meta.url)) {
+    main();
 }

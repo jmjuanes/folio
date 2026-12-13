@@ -36,7 +36,7 @@ Standalone apps built on top of Folio's core.
 
 - `apps/studio`: frontend for Folio Studio (editor + UI).
 - `apps/lite`: codebase for Folio Lite (browser-only version).
-- `server`: backend for Folio Studio (Node.js + GraphQL + SQLite).
+- `studio.ts`: server of Folio Studio (Node.js + SQLite, without dependencies).
 
 ### Website Packages
 
@@ -84,7 +84,6 @@ Compile Folio's components for production.
 
 - `yarn build:lite`: build Folio Lite (browser version).
 - `yarn build:studio`: build Folio Studio (frontend).
-- `yarn build:server`: build the backend (GraphQL + SQLite).
 
 #### Website Commands  
 
@@ -98,54 +97,29 @@ Build and serve the public-facing parts of Folio: Lite, landing page, and docume
 
 Utility scripts for Docker, asset management, cleanup, and type checking.
 
-- `yarn docker:studio`: build Docker image for Folio Studio.
+- `yarn build:docker`: build the Docker image of Folio Studio.
 - `yarn clean`: remove build output (`www/`).
 - `yarn test`: run tests with Jest.
 - `yarn typecheck`: type check Folio Server.
 - `yarn typecheck:lite`: type check Folio Lite.
 - `yarn typecheck:studio`: type check Folio Studio.
 
-### Building Folio Studio
+### Running Folio Studio
 
-To run Folio Studio locally, you will need to build both the frontend and backend, set up the environment, and start the server.
-
-First, you will need to compile the frontend of Folio Studio by executing the following command:
+Folio Studio is distributed as a Docker image: nginx serves the app and forwards the api requests (`/_api/*`) to the server (`studio.ts`), that saves the documents in a SQLite database. To build and run the image:
 
 ```sh
-$ yarn build:studio
+$ yarn build:docker
+$ docker run -p 8080:8080 -v folio-data:/opt/folio/data -e FOLIO_TOKEN=your-token folio-studio
 ```
 
-This will generate the static assets of Folio Studio inside `apps/studio/www`. Then, you have to transpile the TypeScript server into runnable JavaScript:
+The server can also be executed directly with Node.js (it has no dependencies), for example to try the api:
 
 ```sh
-$ yarn build:server
+$ yarn start:studio --token your-token --database data/folio.db
 ```
 
-After that, create a `.env` file to define runtime configuration for the server. At minimum, include:
-
-```env
-FOLIO_PORT=8080
-FOLIO_WEBSITE_PATH=apps/studio/www
-``` 
-
-Finally, execute the following command to launche the backend and serves the frontend from the path defined in `FOLIO_WEBSITE_PATH`:
-
-```sh
-$ yarn start
-```
-
-Once running, Folio Studio will be available at `http://localhost:8080` or in the port defined in the `FOLIO_PORT` variable.
-
-#### Environment variables
-
-Folio Studio supports environment variables for configuration. You can define them in a `.env` file at the root of the project. Common options include:
-
-- `FOLIO_PORT` - Port where the server will run (default: `8080`).
-- `FOLIO_WEBSITE_PATH` - Path to static assets served by the backend.
-- `FOLIO_STORAGE_FILE` - Path to the local SQLite database file.
-- `FOLIO_TOKEN_SECRET` - JWT secret key (optional; auto-generated if not set).
-- `FOLIO_TOKEN_EXPIRATION` - Token lifetime (e.g. `7d`, parsed by [ms](https://www.npmjs.com/package/ms)).
-- `FOLIO_ACCESS_TOKEN` - Fixed access token (optional; insecure, use only for testing).
+The server is configured with a JSON file (`--config` or `FOLIO_CONFIG`, see `schema/studio.schema.json`), environment variables (`FOLIO_TOKEN`, `FOLIO_DATABASE`, `FOLIO_PORT`, `FOLIO_HOST`) or command line arguments. See the documentation in `docs/configuration.md`.
 
 ## Contributing
 

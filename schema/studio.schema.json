@@ -1,0 +1,35 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Folio Studio configuration",
+    "description": "Configuration of the Folio Studio server. Command line arguments and env variables have precedence over this file.",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "$schema": {
+            "type": "string",
+            "description": "JSON schema of the configuration file, used by the editors to validate it"
+        },
+        "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "default": 8080,
+            "description": "Port where the server listens. It can be also provided with the FOLIO_PORT env variable or the --port argument"
+        },
+        "host": {
+            "type": "string",
+            "default": "",
+            "description": "Host where the server listens, for example 127.0.0.1 to accept only local connections. All the interfaces are used if it is empty. It can be also provided with the FOLIO_HOST env variable or the --host argument"
+        },
+        "token": {
+            "type": "string",
+            "default": "",
+            "description": "Access token to use Folio Studio. If it is empty, a new token is generated and printed in the logs every time the server starts. It can be also provided with the FOLIO_TOKEN env variable or the --token argument"
+        },
+        "database": {
+            "type": "string",
+            "default": "data/folio.db",
+            "description": "Path to the SQLite database where the documents are saved (relative to the working directory), or :memory: for an in-memory database. It can be also provided with the FOLIO_DATABASE env variable or the --database argument"
+        }
+    }
+}
