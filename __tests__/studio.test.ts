@@ -54,7 +54,7 @@ describe("configuration", () => {
     });
 
     it("should keep the schema of the configuration file in sync with the default configuration", () => {
-        const schema = JSON.parse(readFileSync(join(__dirname, "../schema/studio.schema.json"), "utf8"));
+        const schema = JSON.parse(readFileSync(new URL("../schema/studio.schema.json", import.meta.url), "utf8"));
         const defaults = Object.fromEntries(Object.entries(schema.properties).filter(([key]) => key !== "$schema").map(([key, value]: any) => [key, value.default]));
         expect(defaults).toEqual(getConfig([], {}));
     });
