@@ -73,6 +73,20 @@ describe("arrows in the select tool", () => {
             expect(arrow.endElement).toBe(null);
         });
 
+        it("should not change the bend while the bound ends are updated", () => {
+            // note: the bound ends move when the bend changes, as they point to the control point
+            // of the curve, so the bend must not depend on the current position of the ends
+            arrow.selected = true;
+            const state = new SelectResizingState(editor, parent);
+            state.onEnter({ handler: HANDLERS.NODE_MIDDLE });
+            const bends = [1, 2, 3, 4].map(() => {
+                state.onPointerMove(createEvent({ dx: 0, dy: 40 }));
+                updateArrowBindings(editor.elements);
+                return arrow.bend;
+            });
+            expect(bends.every(bend => bend === 40)).toBe(true);
+        });
+
         it("should keep the bindings when the middle handler is moved", () => {
             moveHandler(HANDLERS.NODE_MIDDLE, 0, 60);
             expect(arrow).toMatchObject({ startElement: "a", endElement: "b", bend: 60 });

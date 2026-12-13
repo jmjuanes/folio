@@ -328,9 +328,11 @@ export const elementsConfig: Record<string, ElementConfig> = {
         },
         onResize: (element, handler, snapshot, event, getPosition) => {
             if (handler === HANDLERS.NODE_MIDDLE) {
-                const start: Point = [element.x1, element.y1];
-                const end: Point = [element.x2, element.y2];
-                const middle = getArrowMiddlePoint([snapshot.x1, snapshot.y1], [snapshot.x2, snapshot.y2], snapshot[FIELDS.BEND] || 0);
+                // note: the bend is calculated from the ends of the arrow when the resize started, as the
+                // bound ends of the arrow move when the bend changes (they point to the control point)
+                const start: Point = [snapshot.x1, snapshot.y1];
+                const end: Point = [snapshot.x2, snapshot.y2];
+                const middle = getArrowMiddlePoint(start, end, snapshot[FIELDS.BEND] || 0);
                 const bend = getArrowBend(start, end, [getPosition(middle[0] + event.dx), getPosition(middle[1] + event.dy)]);
                 // the arrow is straight when the middle point is near the line
                 element[FIELDS.BEND] = Math.abs(bend) < GRID_SIZE ? 0 : bend;
