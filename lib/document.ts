@@ -15,6 +15,7 @@ import {
 } from "../constants.ts";
 import { BACKGROUND_COLORS } from "./utils/colors.ts";
 import { measureText, normalizeAngle } from "./utils/math.ts";
+import { getBoundElement, updateArrowBindings } from "./arrows.ts";
 import {
     createElement,
     generateElementId,
@@ -85,9 +86,13 @@ export type ArrowElement = BaseElement & StrokeStyle & {
     arrowShape?: "line" | "connector";
     startArrowhead?: "none" | "arrow" | "triangle" | "square" | "circle" | "segment";
     endArrowhead?: "none" | "arrow" | "triangle" | "square" | "circle" | "segment";
-    // control point of curved arrows
-    xCenter?: number | null;
-    yCenter?: number | null;
+    // distance from the middle of the line between the ends to the middle of the curve:
+    // positive values curve the arrow to the right of the direction from start to end
+    bend?: number;
+    // ids of the elements where the ends of the arrow are bound: the bound ends follow the elements,
+    // so their position (x1,y1 or x2,y2) is calculated when the document is opened
+    startElement?: string | null;
+    endElement?: string | null;
 };
 
 export type TextElement = BaseElement & TextStyle & {
@@ -161,8 +166,9 @@ const NEUTRAL_VALUES: Record<string, any> = {
     opacity: 1,
     locked: false,
     group: null,
-    xCenter: null,
-    yCenter: null,
+    bend: 0,
+    startElement: null,
+    endElement: null,
     text: "",
 };
 
@@ -284,6 +290,12 @@ export const normalizeElement = (element: any, pageId: string): any => {
 // @description convert a saved document to the state used by the editor
 // all fields are optional: a page is created if the document has no pages, and missing values
 // of the elements are filled with the default values
+// @private calculate the position of the bound ends of the arrows
+const normalizeArrows = (elements: any[]): any[] => {
+    updateArrowBindings(elements);
+    return elements;
+};
+
 // @description fix the groups of the elements: the elements of a group are moved next to the last
 // element of the group, and groups with only one element are removed
 // note: groups are defined by page, so a group id used in two pages are two different groups
@@ -326,7 +338,7 @@ export const normalizeDocument = (data: FolioDocument = {}): any => {
     return {
         version: VERSION,
         pages: pages,
-        elements: normalizeGroups(elements.filter(Boolean)),
+        elements: normalizeArrows(normalizeGroups(elements.filter(Boolean))),
         assets: data?.assets || {},
         background: data?.background || BACKGROUND_COLORS.gray,
         grid: !!data?.grid,
@@ -377,6 +389,18 @@ export const serializeDocument = (state: any): FolioDocument => {
         return (state?.elements || [])
             .filter((element: any) => element.page === page.id);
     });
+    // bindings of arrows to elements that do not exist (or in other pages) are not saved
+    const elementsById = new Map<string, any>(elements.map((element: any) => [element.id, element]));
+    const removeInvalidBindings = (element: any): any => {
+        if (element.type !== ELEMENTS.ARROW) {
+            return element;
+        }
+        return {
+            ...element,
+            startElement: getBoundElement(elementsById, element, element.startElement) ? element.startElement : null,
+            endElement: getBoundElement(elementsById, element, element.endElement) ? element.endElement : null,
+        };
+    };
     // only the assets used by the elements are saved
     const assets: Record<string, Asset> = {};
     elements.forEach((element: any) => {
@@ -387,7 +411,7 @@ export const serializeDocument = (state: any): FolioDocument => {
     return {
         version: VERSION,
         pages: pages,
-        elements: elements.map(serializeElement),
+        elements: elements.map(removeInvalidBindings).map(serializeElement),
         assets: assets,
         background: state?.background || BACKGROUND_COLORS.gray,
         grid: !!state?.grid,

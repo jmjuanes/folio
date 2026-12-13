@@ -1,6 +1,7 @@
 import { describe, it, expect } from "@jest/globals";
 import { VERSION, FONT_FACES } from "../../constants.ts";
-import { migrate, migrateElements, migrateAssets, migratePages, migrateRotatedBox } from "../migrate.ts";
+import { migrate, migrateElements, migrateAssets, migratePages, migrateRotatedBox, migrateArrowCurve } from "../migrate.ts";
+import { getArrowControlPoint } from "../arrows.ts";
 import { getBoxCorners } from "../box.ts";
 import { rotatePoints } from "../utils/math.ts";
 
@@ -167,5 +168,32 @@ describe("migrateRotatedBox", () => {
     it("should not change elements without rotation", () => {
         const elements = migrateElements([{ type: "shape", x1: 10, y1: 20, x2: 0, y2: 0, rotation: 0 }], "15");
         expect(elements[0]).toMatchObject({ x1: 10, y1: 20, x2: 0, y2: 0, rotation: 0 });
+    });
+});
+
+describe("migrateArrowCurve", () => {
+    it("should convert the control point of a curved arrow to the bend", () => {
+        const element = { type: "arrow", x1: 0, y1: 0, x2: 100, y2: 0, xCenter: 50, yCenter: 40 };
+        expect(migrateArrowCurve(element)).toEqual({ bend: 20 });
+        // the deprecated fields are removed
+        expect(element).not.toHaveProperty("xCenter");
+        expect(element).not.toHaveProperty("yCenter");
+    });
+
+    it("should keep the control point of symmetric curves", () => {
+        const element = { type: "arrow", x1: 10, y1: 20, x2: 200, y2: 120, xCenter: 0, yCenter: 0 };
+        const control = getArrowControlPoint([10, 20], [200, 120], 30);
+        Object.assign(element, { xCenter: control[0], yCenter: control[1] });
+        expect(migrateArrowCurve(element).bend).toBeCloseTo(30);
+    });
+
+    it("should not add a bend to straight arrows", () => {
+        expect(migrateArrowCurve({ type: "arrow", x1: 0, y1: 0, x2: 100, y2: 0, xCenter: null, yCenter: null })).toEqual({});
+    });
+
+    it("should be applied when migrating elements from v15", () => {
+        const [element] = migrateElements([{ type: "arrow", x1: 0, y1: 0, x2: 100, y2: 0, xCenter: 50, yCenter: -40 }], "15");
+        expect(element.bend).toBe(-20);
+        expect(element).not.toHaveProperty("xCenter");
     });
 });
