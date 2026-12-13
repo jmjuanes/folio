@@ -17,7 +17,6 @@ export const POLYGON = {
     DIAMOND: "diamond",
     TRIANGLE: "triangle",
 };
-
 export const NONE = "none";
 export const TRANSPARENT = "transparent";
 export const WHITE = "#ffffff";
@@ -565,36 +564,3 @@ export const ACTIONS = {
     EXPORT_SELECTION_CLIPBOARD: "exportSelection:clipboard",
 };
 
-export const PREFERENCES = {
-    // global preferences
-    // THEME: "theme",
-    // keyboard shortcuts
-    KEYBOARD_SHORTCUTS_ENABLED: "editor.keyboardShortcuts.enabled",
-    // gestures
-    GESTURES_WHEEL: "editor.gestures.wheel",
-    GESTURES_PINCH: "editor.gestures.pinch",
-    // editor elements
-    MINIMAP_ENABLED: "editor.minimap.enabled",
-    MINIMAP_SIDE: "editor.minimap.side",
-    LAYERS_ENABLED: "editor.layers.enabled",
-    TOOLBAR_ENABLED: "editor.toolbar.enabled",
-    TOOLBAR_LOCK_TOOL_VISIBLE: "editor.toolbar.lockToolVisible",
-    TOOLBAR_LOCK_TOOL_SIDE: "editor.toolbar.lockToolSide",
-    SNAP_TO_ELEMENTS: "editor.snapToElements",
-    OBJECT_DIMENSIONS: "editor.objectDimensions",
-    // library
-    LIBRARY_ENABLED: "library.enabled",
-    LIBRARY_EXPORT_ENABLED: "library.export.enabled",
-    LIBRARY_EXPORT_COLLECTIONS: "library.export.collections",
-    LIBRARY_EXPORT_COMPONENTS: "library.export.components",
-    // command palette
-    COMMAND_PALETTE_ENABLED: "workbench.commandPalette.enabled",
-    COMMAND_PALETTE_SEARCH: "workbench.commandPalette.search",
-    // context menu
-    CONTEXT_MENU_EXPORT_SELECTION_ENABLED: "workbench.contextMenu.exportSelection.enabled",
-    CONTEXT_MENU_EXPORT_SELECTION_INCLUDE_BACKGROUND: "workbench.contextMenu.exportSelection.includeBackground",
-    CONTEXT_MENU_EXPORT_SELECTION_IMAGE: "workbench.contextMenu.exportSelection.downloadImage",
-    CONTEXT_MENU_EXPORT_SELECTION_CLIPBOARD: "workbench.contextMenu.exportSelection.copyToClipboard",
-    // ai
-    AI_ENABLED: "ai.enabled",
-};
