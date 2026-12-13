@@ -8,6 +8,7 @@ import {
 } from "../../../constants.ts";
 import { getSnappedCoordinate } from "../utils/element.ts";
 import { ToolState } from "../../tool.ts";
+import { unbindArrow } from "../../arrows.ts";
 import {
     getElementConfig,
     getElementsSnappingEdges,
@@ -58,8 +59,11 @@ export class SelectDraggingState extends ToolState {
         const dy = this.getSnappedCoordinate(this.snapshotBounds[0][1] + event.dy, SNAP_EDGE_Y, height, includeCenter) - this.snapshotBounds[0][1];
 
         // move selected elements
+        // note: arrows moved without the elements where they are bound are unbound
+        const selectedIds = new Set<string>(selectedElements.map((element: any) => element.id));
         selectedElements.forEach((element: any, index: number) => {
             const originalElement = this.snapshot[index];
+            unbindArrow(element, selectedIds);
             element.x1 = originalElement.x1 + dx;
             element.y1 = originalElement.y1 + dy;
             element.x2 = originalElement.x2 + dx;

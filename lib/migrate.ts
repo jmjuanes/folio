@@ -23,6 +23,7 @@ import {
 import { BACKGROUND_COLORS } from "./utils/colors.ts";
 import { measureText, rotatePoints, convertRadiansToDegrees, normalizeAngle } from "./utils/math.ts";
 import { loadImage } from "./utils/image.js";
+import { getArrowBend } from "./arrows.ts";
 import type { FolioDocument } from "./document.ts";
 
 // note: documents saved with previous versions do not have a known format, so they are typed as any
@@ -152,6 +153,10 @@ export const migrateElements = (elements: any[], version: string | number): any[
                 if (element[FIELDS.ROTATION]) {
                     Object.assign(element, migrateRotatedBox(element));
                 }
+                // curved arrows save the bend of the arrow instead of the control point
+                if (element.type === ELEMENTS.ARROW) {
+                    Object.assign(element, migrateArrowCurve(element));
+                }
         }
         return element;
     });
@@ -171,6 +176,22 @@ export const migrateRotatedBox = (element: any): any => {
         y2: Math.max(p1[1], p2[1]),
         [FIELDS.ROTATION]: normalizeAngle(Math.round(convertRadiansToDegrees(rotation) * 100) / 100),
     };
+};
+
+// @description convert the control point of a curved arrow saved with an older version to the bend of the arrow
+// note: before v16, curved arrows saved the control point of the curve (xCenter, yCenter); now they save
+// the distance from the middle of the line to the middle of the curve (bend)
+export const migrateArrowCurve = (element: any): any => {
+    const xCenter = element[DEPRECATED_FIELDS.X_CENTER];
+    const yCenter = element[DEPRECATED_FIELDS.Y_CENTER];
+    delete element[DEPRECATED_FIELDS.X_CENTER];
+    delete element[DEPRECATED_FIELDS.Y_CENTER];
+    if (typeof xCenter !== "number" || typeof yCenter !== "number") {
+        return {};
+    }
+    // the middle of the curve is halfway between the middle of the line and the control point
+    const middle = getArrowBend([element.x1, element.y1], [element.x2, element.y2], [xCenter, yCenter]) / 2;
+    return { [FIELDS.BEND]: Math.round(middle * 100) / 100 };
 };
 
 // @description migrate the assets to the latest version

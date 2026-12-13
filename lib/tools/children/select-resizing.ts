@@ -1,6 +1,7 @@
 import {
     FIELDS,
     CHANGES,
+    ELEMENTS,
     HANDLERS,
     SNAP_EDGE_X,
     SNAP_EDGE_Y,
@@ -16,6 +17,7 @@ import {
 import { getSnappedCoordinate } from "../utils/element.ts";
 import { isNodeHandler, isCornerHandler, isEdgeHandler } from "../../handlers.ts";
 import { resizeBoxFromHandler } from "../../box.ts";
+import { bindArrowEnd, isBindingDisabled } from "../../arrows.ts";
 
 import type { EditorPointEvent } from "../../events.ts";
 
@@ -100,6 +102,15 @@ export class SelectResizingState extends ToolState {
         }
         // Execute onResize handler
         elementConfig?.onResize?.(element, this.handler, this.snapshot[0], event, (value: number, edge: string) => this.getPosition(value, edge));
+
+        // bind the moved end of the arrow to the element under the pointer (or unbind it)
+        if (element.type === ELEMENTS.ARROW && (this.handler === HANDLERS.NODE_START || this.handler === HANDLERS.NODE_END)) {
+            const end = this.handler === HANDLERS.NODE_START ? "start" : "end";
+            element[end === "start" ? FIELDS.START_ELEMENT : FIELDS.END_ELEMENT] = null;
+            if (!isBindingDisabled(event)) {
+                bindArrowEnd(this.editor.getElements(), element, end, end === "start" ? [element.x1, element.y1] : [element.x2, element.y2]);
+            }
+        }
 
         // Set visible snap edges
         this.editor.setSnaps([]);

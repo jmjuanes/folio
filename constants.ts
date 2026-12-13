@@ -322,6 +322,11 @@ export const FIELDS = {
     ARROW_SHAPE: "arrowShape",
     START_ARROWHEAD: "startArrowhead",
     END_ARROWHEAD: "endArrowhead",
+    // arrows: distance from the middle of the line between the ends to the middle of the curve
+    BEND: "bend",
+    // arrows: ids of the elements where the start and the end of the arrow are bound
+    START_ELEMENT: "startElement",
+    END_ELEMENT: "endElement",
     OPACITY: "opacity",
     LOCKED: "locked",
     NOTE_COLOR: "noteColor",
@@ -341,6 +346,9 @@ export const DEPRECATED_FIELDS = {
     NOTE_TEXT: "noteText",
     // the order of the elements is now their position in the list (v16)
     ORDER: "order",
+    // the control point of curved arrows is now the bend of the arrow (v16)
+    X_CENTER: "xCenter",
+    Y_CENTER: "yCenter",
 };
 
 export const KEYS = {

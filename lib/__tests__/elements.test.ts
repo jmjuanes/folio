@@ -390,3 +390,45 @@ describe("snapping", () => {
         expect(getElementSnappingPoints(element, { edge: SNAP_EDGE_Y, y: 40, points: [] })).toEqual([[10, 40], [30, 40]]);
     });
 });
+
+describe("arrows", () => {
+    const createArrow = (values: Record<string, any> = {}) => createInitializedElement(ELEMENTS.ARROW, { x1: 0, y1: 0, x2: 100, y2: 0, ...values });
+    const identity = (value: number) => value;
+
+    it("should initialize arrows without bend and bindings", () => {
+        expect(createArrow()).toMatchObject({ bend: 0, startElement: null, endElement: null });
+    });
+
+    it("should display the middle handler in the middle of the curve", () => {
+        const handlers = getElementConfig(createArrow({ bend: 20 }))?.getHandlers?.(createArrow({ bend: 20 })) || [];
+        expect(handlers.find((handler: any) => handler.type === HANDLERS.NODE_MIDDLE)).toMatchObject({ x: 50, y: 20 });
+    });
+
+    it("should not display the middle handler in connectors", () => {
+        const element = createArrow({ arrowShape: "connector" });
+        const handlers = getElementConfig(element)?.getHandlers?.(element) || [];
+        expect(handlers.map((handler: any) => handler.type)).toEqual([HANDLERS.NODE_START, HANDLERS.NODE_END]);
+    });
+
+    it("should change the bend when the middle handler is moved", () => {
+        const element = createArrow();
+        const snapshot = { ...element };
+        getElementConfig(element)?.onResize?.(element, HANDLERS.NODE_MIDDLE, snapshot, { dx: 10, dy: 60 } as any, identity);
+        expect(element.bend).toBe(60);
+        // the arrow is straight when the middle handler is near the line
+        getElementConfig(element)?.onResize?.(element, HANDLERS.NODE_MIDDLE, snapshot, { dx: 0, dy: GRID_SIZE - 1 } as any, identity);
+        expect(element.bend).toBe(0);
+    });
+
+    it("should include the curve in the bounding rectangle", () => {
+        const [[, y1], [, y2]] = getElementsBoundingRectangle([createArrow({ bend: 40 })]);
+        expect(y1).toBe(0);
+        expect(y2).toBeGreaterThan(30);
+        expect(y2).toBeLessThanOrEqual(40);
+    });
+
+    it("should save the bend and the bindings in the history", () => {
+        const element = createArrow();
+        expect(getElementConfig(element)?.getUpdatedFields?.(element, element)).toEqual([FIELDS.BEND, FIELDS.START_ELEMENT, FIELDS.END_ELEMENT]);
+    });
+});

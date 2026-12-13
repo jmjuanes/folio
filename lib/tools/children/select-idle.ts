@@ -9,6 +9,7 @@ import { isInputTarget } from "../../utils/events.js";
 import { getElementConfig } from "../../elements.ts";
 import { ToolState } from "../../tool.ts";
 import { removeTextElement, getSnappedCoordinate } from "../utils/element.ts";
+import { unbindArrow } from "../../arrows.ts";
 
 import type { EditorKeyboardEvent } from "../../events.ts";
 import type { EditorPointEvent } from "../../events.ts";
@@ -75,6 +76,7 @@ export class SelectIdleState extends ToolState {
             if (selectedElements.length === 0) {
                 return false;
             }
+            const selectedIds = new Set<string>(selectedElements.map((element: any) => element.id));
             this.editor.addHistory({
                 type: CHANGES.UPDATE,
                 elements: selectedElements.map((element: any) => {
@@ -86,6 +88,8 @@ export class SelectIdleState extends ToolState {
                         (elementConfig.getUpdatedFields(element) || []).forEach((f: string) => fields.push(f));
                     }
                     // update element positions
+                    // note: arrows moved without the elements where they are bound are unbound
+                    unbindArrow(element, selectedIds);
                     Object.assign(element, {
                         [field1]: event.shiftKey ? snapshot[field1] + sign : this.getSnappedCoordinate(snapshot[field1] + sign * GRID_SIZE),
                         [field2]: event.shiftKey ? snapshot[field2] + sign : this.getSnappedCoordinate(snapshot[field2] + sign * GRID_SIZE),

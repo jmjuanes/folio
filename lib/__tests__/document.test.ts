@@ -183,6 +183,36 @@ describe("normalizeDocument groups", () => {
     });
 });
 
+describe("arrows bound to elements", () => {
+    const shapes: any[] = [
+        { id: "a", type: "shape", x1: 0, y1: 0, x2: 100, y2: 100 },
+        { id: "b", type: "shape", x1: 300, y1: 0, x2: 400, y2: 100 },
+    ];
+
+    it("should calculate the position of the bound ends when the document is opened", () => {
+        const state = normalizeDocument({ elements: [...shapes, { id: "arrow", type: "arrow", startElement: "a", endElement: "b" }] });
+        const arrow = state.elements.find((el: any) => el.id === "arrow");
+        expect(arrow).toMatchObject({ y1: 50, y2: 50, startElement: "a", endElement: "b" });
+        expect(arrow.x1).toBeGreaterThan(100);
+        expect(arrow.x2).toBeLessThan(300);
+    });
+
+    it("should not save bindings to elements that do not exist", () => {
+        const state = normalizeDocument({ elements: [...shapes, { id: "arrow", type: "arrow", x1: 0, y1: 0, x2: 10, y2: 10, startElement: "a", endElement: "missing" }] });
+        const arrow: any = (serializeDocument(state).elements || []).find((el: any) => el.id === "arrow");
+        expect(arrow.startElement).toBe("a");
+        expect(arrow).not.toHaveProperty("endElement");
+    });
+
+    it("should not save the neutral values of the arrows", () => {
+        const state = normalizeDocument({ elements: [{ id: "arrow", type: "arrow", x1: 0, y1: 0, x2: 10, y2: 10 }] });
+        const arrow: any = (serializeDocument(state).elements || [])[0];
+        expect(arrow).not.toHaveProperty("bend");
+        expect(arrow).not.toHaveProperty("startElement");
+        expect(arrow).not.toHaveProperty("endElement");
+    });
+});
+
 describe("normalizeElement", () => {
     it("should calculate the size of notes, stickers and bookmarks", () => {
         const note = normalizeElement({ type: "note", x1: 10, y1: 20 }, "p1");

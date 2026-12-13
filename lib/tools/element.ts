@@ -1,6 +1,7 @@
 import { ELEMENTS, CHANGES, TOOLS, FIELDS } from "../../constants.ts";
 import { createElement, getElementConfig } from "../elements.ts";
 import { ToolState } from "../tool.ts";
+import { bindArrowEnd, isBindingDisabled } from "../arrows.ts";
 import type { EditorPointEvent } from "../events.ts";
 
 export class ElementTool extends ToolState {
@@ -42,6 +43,10 @@ export class ElementTool extends ToolState {
         // 3. update the editor state
         this.editor.clearSelection();
         this.editor.addElements([this.element]);
+        // 4. bind the start of the arrows to the element under the pointer
+        if (this.elementType === ELEMENTS.ARROW && !isBindingDisabled(event)) {
+            bindArrowEnd(this.editor.getElements(), this.element, "start", [event.originalX, event.originalY]);
+        }
     }
 
     onPointerMove(event: EditorPointEvent) {
@@ -53,6 +58,13 @@ export class ElementTool extends ToolState {
             const config = getElementConfig(this.element);
             if (typeof config?.onCreateMove === "function") {
                 config.onCreateMove(this.element, event, (pos: number) => pos);
+            }
+            // 3. bind the end of the arrows to the element under the pointer
+            if (this.elementType === ELEMENTS.ARROW) {
+                this.element.endElement = null;
+                if (!isBindingDisabled(event)) {
+                    bindArrowEnd(this.editor.getElements(), this.element, "end", [this.element.x2, this.element.y2]);
+                }
             }
         }
     }
