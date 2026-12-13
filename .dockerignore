@@ -32,10 +32,17 @@ npm-debug.log
 jest.config.js
 test/
 __tests__/
-__stubs__/
 *.test.js
+*.test.ts
+*.test.tsx
 *.spec.js
 coverage/
+
+# Build output and legacy code (the app is built inside the image)
+www/
+apps/
+ai/
+workers/
 
 # IDE and editor files
 .vscode/
