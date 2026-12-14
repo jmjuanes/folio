@@ -27,6 +27,11 @@ const COLORS = {
     greenLight: "#f1f9e3",
     // dark tone, used for strokes and selections
     greenDark: "#5f8a1c",
+    // pastel colors, used only in the illustrations
+    yellow: "#ffe27a",
+    pink: "#ffb3d1",
+    blue: "#a5d8ff",
+    orange: "#ffc078",
 };
 
 // get the style to fill an element with the given color of the palette
@@ -48,7 +53,7 @@ const getAppUrl = (): string => {
 // @description logo of folio
 const Logo = (): JSX.Element => {
     return (
-        <div className="font-bold text-3xl leading-none tracking-tight select-none text-gray-950">
+        <div className="font-bold text-3xl leading-none tracking-tight select-none">
             <span>Folio.</span>
         </div>
     );
@@ -136,8 +141,8 @@ const SelectedWireframe = (props: { style: CSSProperties }): JSX.Element => {
                         <div className="h-2 rounded-full bg-gray-200" style={{width: "75%"}} />
                         <div className="grid grid-cols-3 gap-2 mt-2">
                             <div className="h-12 rounded-lg" style={fill(COLORS.greenLight)} />
-                            <div className="h-12 rounded-lg bg-gray-100" />
-                            <div className="h-12 rounded-lg bg-gray-100" />
+                            <div className="h-12 rounded-lg" style={fill(COLORS.yellow)} />
+                            <div className="h-12 rounded-lg" style={fill(COLORS.pink)} />
                         </div>
                         <div className="mt-2 py-2 rounded-lg text-gray-950 text-sm font-bold text-center" style={fill(COLORS.green)}>Get started</div>
                     </div>
@@ -198,18 +203,18 @@ const CanvasIllustration = (): JSX.Element => {
             <StickyNote color={COLORS.green} className="hidden lg:block" style={{top: "8%", left: "5%", transform: "rotate(-5deg)"}}>
                 <span>Weekend idea: an app to plan meals with friends</span>
             </StickyNote>
-            <StickyNote color={COLORS.greenLight} className="hidden lg:block" style={{top: "52%", left: "7%", transform: "rotate(4deg)"}}>
+            <StickyNote color={COLORS.yellow} className="hidden lg:block" style={{top: "52%", left: "7%", transform: "rotate(4deg)"}}>
                 <span>Ask the team for feedback on the onboarding flow</span>
             </StickyNote>
             <SelectedWireframe style={{top: "16%", left: "50%", transform: "translateX(-50%)"}} />
             <Cursor style={{top: "62%", left: "58%"}} />
             {/* shapes */}
-            <div className="hidden lg:block absolute w-28 h-28 rounded-full border-2 border-gray-950" style={{...fill(COLORS.green), top: "10%", right: "8%"}} />
-            <div className="hidden lg:block absolute w-24 h-24 rounded-xl bg-white border-2 border-gray-950" style={{top: "26%", right: "17%", transform: "rotate(12deg)"}} />
+            <div className="hidden lg:block absolute w-28 h-28 rounded-full border-2 border-gray-950" style={{...fill(COLORS.pink), top: "10%", right: "8%"}} />
+            <div className="hidden lg:block absolute w-24 h-24 rounded-xl border-2 border-gray-950" style={{...fill(COLORS.blue), top: "26%", right: "17%", transform: "rotate(12deg)"}} />
             <div className="hidden lg:block absolute" style={{top: "55%", right: "6%"}}>
                 <div className="font-bold text-4xl text-gray-950 tracking-tight">Ship it!</div>
                 <svg width="150" height="20" viewBox="0 0 150 20">
-                    <path d="M4 12 C 30 2, 50 18, 75 10 S 120 4, 146 12" fill="none" stroke={COLORS.green} strokeWidth="5" strokeLinecap="round" />
+                    <path d="M4 12 C 30 2, 50 18, 75 10 S 120 4, 146 12" fill="none" stroke={COLORS.orange} strokeWidth="5" strokeLinecap="round" />
                 </svg>
             </div>
             {/* freehand drawing */}
@@ -285,7 +290,7 @@ const SectionHeading = (props: SectionHeadingProps): JSX.Element => {
     return (
         <div className="flex flex-col gap-4 max-w-3xl mb-12">
             <div className="text-sm font-bold uppercase tracking-widest text-gray-500">{props.label}</div>
-            <h2 className="text-5xl md:text-7xl font-semibold tracking-tighter leading-none text-gray-950">{props.title}</h2>
+            <h2 className="text-4xl md:text-6xl font-semibold tracking-tighter leading-none text-gray-950">{props.title}</h2>
             {props.description && (
                 <p className="text-xl leading-snug text-gray-600">{props.description}</p>
             )}
@@ -295,17 +300,41 @@ const SectionHeading = (props: SectionHeadingProps): JSX.Element => {
 
 type UseCaseProps = {
     icon: string;
+    color: string;
     title: string;
     description: string;
 };
 
-// @description card with a use case of folio
+type IllustrationFrameProps = PropsWithChildren<{
+    // height of the frame
+    className: string;
+    // background color of the frame (gray by default)
+    color?: string;
+}>;
+
+// @description frame of the illustration of a use case or a feature
+// note: all the frames of a section have the same height, so the texts below them are aligned
+const IllustrationFrame = (props: IllustrationFrameProps): JSX.Element => {
+    const frameClass = classNames(props.className, {
+        "relative flex items-center justify-center p-8 rounded-md overflow-hidden": true,
+        "bg-gray-100": !props.color,
+    });
+    return (
+        <div className={frameClass} style={props.color ? fill(props.color) : undefined}>
+            {props.children}
+        </div>
+    );
+};
+
+// @description use case of folio: illustration with the icon, and the title and the description below it
 const UseCase = (props: UseCaseProps): JSX.Element => {
     return (
-        <div className="flex flex-col justify-between gap-12 p-8 rounded-2xl bg-gray-100 text-gray-950">
-            <div className="flex items-center justify-center w-14 h-14 rounded-xl text-gray-950 text-3xl" style={fill(COLORS.green)}>
-                {renderIcon(props.icon)}
-            </div>
+        <div className="flex flex-col gap-6 text-gray-950">
+            <IllustrationFrame className="h-48" color={props.color}>
+                <div className="flex items-center text-6xl text-gray-950">
+                    {renderIcon(props.icon)}
+                </div>
+            </IllustrationFrame>
             <div className="flex flex-col gap-2">
                 <div className="text-3xl font-semibold tracking-tight leading-none">{props.title}</div>
                 <div className="text-lg leading-snug opacity-80">{props.description}</div>
@@ -322,24 +351,28 @@ const UseCases = (): JSX.Element => {
                 label="Made for thinking"
                 title="One canvas. Every kind of idea."
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                 <UseCase
                     icon="note"
+                    color={COLORS.green}
                     title="Brainstorm"
                     description="Dump every thought on sticky notes and group them until the idea clicks."
                 />
                 <UseCase
                     icon="layout"
+                    color={COLORS.yellow}
                     title="Wireframe"
                     description="Draft screens and flows in minutes, before opening any design tool."
                 />
                 <UseCase
                     icon="shapes"
+                    color={COLORS.pink}
                     title="Diagram"
                     description="Connect shapes with arrows to explain systems, processes or plans."
                 />
                 <UseCase
                     icon="presentation"
+                    color={COLORS.blue}
                     title="Present"
                     description="Split your story in pages and walk through them with the laser pointer."
                 />
@@ -351,38 +384,34 @@ const UseCases = (): JSX.Element => {
 type FeatureProps = PropsWithChildren<{
     title: string;
     description: string;
-    color?: string;
-    // display the card in black, instead of the background color
-    dark?: boolean;
     className?: string;
 }>;
 
-// @description card of a feature, with an optional illustration
+// @description feature of folio: illustration, and the title and the description below it
 const Feature = (props: FeatureProps): JSX.Element => {
-    const featureClass = classNames(props.className, {
-        "flex flex-col justify-between gap-8 p-8 md:p-10 rounded-2xl overflow-hidden": true,
-        "bg-gray-100 text-gray-950": !props.dark,
-        "bg-gray-950 text-white": props.dark,
-    });
+    const featureClass = classNames(props.className, "flex flex-col gap-6 text-gray-950");
     return (
-        <div className={featureClass} style={props.color ? fill(props.color) : undefined}>
+        <div className={featureClass}>
+            <IllustrationFrame className="h-64">
+                {props.children}
+            </IllustrationFrame>
             <div className="flex flex-col gap-3 max-w-md">
-                <div className="text-3xl md:text-4xl font-semibold tracking-tight leading-none">{props.title}</div>
+                <div className="text-3xl font-semibold tracking-tight leading-none">{props.title}</div>
                 <div className="text-lg leading-snug opacity-80">{props.description}</div>
             </div>
-            {props.children}
         </div>
     );
 };
 
 // @description illustration of the zoom levels of the infinite canvas
+// note: it fills the frame of the feature
 const ZoomIllustration = (): JSX.Element => {
     return (
-        <div className="relative h-48 rounded-xl bg-white overflow-hidden" style={DOTTED_BACKGROUND}>
-            <div className="absolute rounded-xl border-2" style={{inset: "12%", borderColor: "#d4d4d4"}} />
-            <div className="absolute rounded-xl border-2" style={{inset: "26%", borderColor: COLORS.greenDark}} />
-            <div className="absolute rounded-lg border-2 border-gray-950" style={{inset: "40%", ...fill(COLORS.green)}} />
-            <div className="absolute top-0 right-0 m-4 flex gap-1">
+        <div className="absolute top-0 left-0 w-full h-full" style={DOTTED_BACKGROUND}>
+            <div className="absolute rounded-xl border-2" style={{inset: "8% 14% 28% 14%", borderColor: "#a3a3a3", ...fill(COLORS.yellow)}} />
+            <div className="absolute rounded-xl border-2" style={{inset: "18% 26% 38% 26%", borderColor: COLORS.greenDark, ...fill(COLORS.pink)}} />
+            <div className="absolute rounded-lg border-2 border-gray-950" style={{inset: "28% 38% 48% 38%", ...fill(COLORS.green)}} />
+            <div className="absolute bottom-0 left-0 w-full flex justify-center gap-1 pb-4">
                 {["25%", "100%", "400%"].map(zoom => (
                     <div key={zoom} className="px-2 py-1 rounded-md bg-gray-950 text-white text-xs font-bold">{zoom}</div>
                 ))}
@@ -395,12 +424,12 @@ const ZoomIllustration = (): JSX.Element => {
 const PagesIllustration = (): JSX.Element => {
     const pages = ["Research", "Wireframes", "Final flow"];
     return (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 w-full max-w-xs">
             {pages.map((page, index) => (
                 <div key={page} className={classNames({
-                    "flex items-center gap-3 px-4 py-3 rounded-xl font-bold": true,
-                    "bg-gray-950 text-white": index === 1,
-                    "bg-white text-gray-950": index !== 1,
+                    "flex items-center gap-3 px-4 py-3 rounded-xl border-1 font-bold": true,
+                    "bg-gray-950 border-gray-950 text-white": index === 1,
+                    "bg-white border-gray-950 text-gray-950": index !== 1,
                 })}>
                     <div className="flex items-center text-xl">{renderIcon("files")}</div>
                     <span>{page}</span>
@@ -413,18 +442,62 @@ const PagesIllustration = (): JSX.Element => {
 // @description illustration of the items of the library
 const LibraryIllustration = (): JSX.Element => {
     return (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="h-20 rounded-xl bg-white flex items-center justify-center">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 w-full">
+            <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center">
                 <div className="w-10 h-10 rounded-full border-2 border-gray-950" style={fill(COLORS.green)} />
             </div>
-            <div className="h-20 rounded-xl bg-white flex items-center justify-center">
-                <div className="w-12 h-8 rounded-md bg-white border-2 border-gray-950" />
+            <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center">
+                <div className="w-12 h-8 rounded-md border-2 border-gray-950" style={fill(COLORS.blue)} />
             </div>
-            <div className="h-20 rounded-xl bg-white flex items-center justify-center text-3xl text-gray-950">
+            <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center text-3xl text-gray-950">
                 {renderIcon("star")}
             </div>
-            <div className="h-20 rounded-xl bg-white flex items-center justify-center">
+            <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center">
                 <div className="px-3 py-1 rounded-full bg-gray-950 text-white text-xs font-bold">Button</div>
+            </div>
+        </div>
+    );
+};
+
+// @description illustration of a board saved in the browser
+const PrivacyIllustration = (): JSX.Element => {
+    return (
+        <div className="w-full max-w-xs bg-white border-1 border-gray-950 rounded-xl overflow-hidden">
+            <div className="flex items-center gap-2 px-3 py-2 border-b-1 border-gray-950">
+                <div className="w-2 h-2 rounded-full bg-gray-300" />
+                <div className="w-2 h-2 rounded-full bg-gray-300" />
+                <div className="w-2 h-2 rounded-full bg-gray-300" />
+                <div className="flex items-center gap-1 ml-2 px-2 py-1 rounded-md bg-gray-100 text-xs font-bold text-gray-950">
+                    <div className="flex items-center">{renderIcon("lock")}</div>
+                    <span>folio.josemi.xyz</span>
+                </div>
+            </div>
+            <div className="flex items-center gap-3 p-4">
+                <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-gray-950 text-white text-2xl">
+                    {renderIcon("lock")}
+                </div>
+                <div className="flex flex-col">
+                    <div className="font-bold text-gray-950">Saved on this device</div>
+                    <div className="text-sm text-gray-600">No account. No tracking.</div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// @description illustration of a board exported to other formats
+const ExportIllustration = (): JSX.Element => {
+    return (
+        <div className="flex items-center gap-4">
+            <div className="flex flex-col items-center justify-center gap-2 w-24 h-28 rounded-lg bg-white border-1 border-gray-950 text-gray-950">
+                <div className="flex items-center text-4xl">{renderIcon("file")}</div>
+                <div className="text-xs font-bold">board.folio</div>
+            </div>
+            <div className="flex items-center text-2xl text-gray-950">{renderIcon("arrow-right")}</div>
+            <div className="flex flex-col gap-2">
+                {["PNG", "SVG", "JSON"].map(format => (
+                    <div key={format} className="w-20 py-2 rounded-lg bg-white border-1 border-gray-950 text-center text-gray-950 font-bold">{format}</div>
+                ))}
             </div>
         </div>
     );
@@ -443,9 +516,9 @@ const ToolsList = (): JSX.Element => {
         ["laser-pointer", "Laser pointer"],
     ];
     return (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
             {tools.map(([icon, name]) => (
-                <div key={name} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white border-1 border-gray-200 font-bold text-gray-950">
+                <div key={name} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white border-1 border-gray-950 font-bold text-gray-950">
                     <div className="flex items-center text-lg">{renderIcon(icon)}</div>
                     <span>{name}</span>
                 </div>
@@ -463,11 +536,10 @@ const Features = (): JSX.Element => {
                 title="Everything you need. Nothing you don't."
                 description="Folio stays out of your way, so you can focus on the idea instead of the tool."
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-16">
                 <Feature
                     title="An infinite canvas."
                     description="No borders and no fixed sizes. Pan and zoom freely on a canvas that grows with your ideas, however big they get."
-                    color={COLORS.greenLight}
                     className="lg:col-span-2"
                 >
                     <ZoomIllustration />
@@ -475,11 +547,8 @@ const Features = (): JSX.Element => {
                 <Feature
                     title="Private by design."
                     description="No accounts and no tracking. Your boards live in your browser, or on your own server with Folio Studio."
-                    color={COLORS.green}
                 >
-                    <div className="flex items-center justify-center w-20 h-20 rounded-xl bg-gray-950 text-white text-4xl">
-                        {renderIcon("lock")}
-                    </div>
+                    <PrivacyIllustration />
                 </Feature>
                 <Feature
                     title="Pages to stay organized."
@@ -504,13 +573,8 @@ const Features = (): JSX.Element => {
                 <Feature
                     title="Take it anywhere."
                     description="Export your work as PNG or SVG, or save the whole board in a file to open it again later."
-                    dark={true}
                 >
-                    <div className="flex flex-wrap gap-2">
-                        {["PNG", "SVG", "JSON"].map(format => (
-                            <div key={format} className="px-3 py-2 rounded-lg bg-white text-gray-950 font-bold">{format}</div>
-                        ))}
-                    </div>
+                    <ExportIllustration />
                 </Feature>
             </div>
         </Section>
@@ -541,9 +605,9 @@ const Setup = (): JSX.Element => {
                 description="Start sketching right now in your browser, or run your own Folio on your server."
             />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="flex flex-col justify-between gap-12 p-8 md:p-12 rounded-2xl text-gray-950" style={fill(COLORS.green)}>
+                <div className="flex flex-col justify-between gap-12 p-8 md:p-12 rounded-2xl border-1 border-gray-950 text-gray-950">
                     <div className="flex flex-col gap-4">
-                        <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-white text-3xl">
+                        <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-gray-950 text-white text-3xl">
                             {renderIcon("bolt")}
                         </div>
                         <div className="text-4xl md:text-5xl font-semibold tracking-tighter leading-none">Folio Lite</div>
@@ -561,7 +625,7 @@ const Setup = (): JSX.Element => {
                 </div>
                 <div className="flex flex-col justify-between gap-12 p-8 md:p-12 rounded-2xl bg-gray-950 text-white">
                     <div className="flex flex-col gap-4">
-                        <div className="flex items-center justify-center w-14 h-14 rounded-xl text-gray-950 text-3xl" style={fill(COLORS.green)}>
+                        <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-white text-gray-950 text-3xl">
                             {renderIcon("server")}
                         </div>
                         <div className="text-4xl md:text-5xl font-semibold tracking-tighter leading-none">Folio Studio</div>
@@ -570,7 +634,7 @@ const Setup = (): JSX.Element => {
                             or any server, and keep all your boards in one place, fully under your control.
                         </div>
                         <div className="w-full overflow-x-auto px-4 py-3 rounded-lg bg-gray-800 font-mono text-sm whitespace-nowrap">
-                            <span style={{color: COLORS.green}}>$ </span>
+                            <span className="text-gray-400">$ </span>
                             <span>{STUDIO_COMMAND}</span>
                         </div>
                     </div>
@@ -629,7 +693,7 @@ const Faq = (): JSX.Element => {
                 />
                 <div className="lg:col-span-2 flex flex-col">
                     {QUESTIONS.map(item => (
-                        <details key={item.question} className="border-b-1 border-gray-200 py-6">
+                        <details key={item.question} className="border-b-1 border-gray-950 py-6">
                             <summary className="flex items-center justify-between gap-4 cursor-pointer text-xl md:text-2xl font-bold text-gray-950 list-none">
                                 <span>{item.question}</span>
                                 <div className="flex items-center text-2xl text-gray-500">{renderIcon("plus")}</div>
@@ -647,13 +711,11 @@ const Faq = (): JSX.Element => {
 const CallToAction = (): JSX.Element => {
     return (
         <div className="w-full max-w-7xl mx-auto px-6 py-16">
-            <div className="relative flex flex-col items-center text-center gap-8 px-6 py-24 rounded-2xl bg-gray-950 text-white overflow-hidden">
-                <div className="absolute w-40 h-40 rounded-full" style={{...fill(COLORS.green), top: "-48px", left: "-32px"}} />
-                <div className="absolute w-32 h-32 rounded-xl border-2 border-white" style={{bottom: "-40px", right: "48px", transform: "rotate(14deg)"}} />
-                <h2 className="relative max-w-4xl text-5xl md:text-7xl font-semibold tracking-tighter leading-none">
+            <div className="flex flex-col items-center text-center gap-8 px-6 py-24 text-gray-950">
+                <h2 className="max-w-4xl text-4xl md:text-6xl font-semibold tracking-tighter leading-none">
                     Your next big idea starts on a blank canvas.
                 </h2>
-                <AppButton to={getAppUrl()} className="relative text-gray-950" style={fill(COLORS.green)}>
+                <AppButton to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
                     <span>Open Folio</span>
                     <div className="flex items-center">{renderIcon("arrow-right")}</div>
                 </AppButton>
@@ -671,9 +733,9 @@ type FooterLinksProps = {
 const FooterLinks = (props: FooterLinksProps): JSX.Element => {
     return (
         <div className="flex flex-col gap-3">
-            <div className="text-xs font-bold uppercase tracking-widest text-gray-500">{props.title}</div>
+            <div className="text-xs font-bold uppercase tracking-widest text-gray-400">{props.title}</div>
             {props.links.map(([name, url]) => (
-                <a key={name} href={url} className="text-sm font-medium text-gray-950 hover:underline">{name}</a>
+                <a key={name} href={url} className="text-sm font-medium text-white hover:underline">{name}</a>
             ))}
         </div>
     );
@@ -682,26 +744,28 @@ const FooterLinks = (props: FooterLinksProps): JSX.Element => {
 // @description footer of the landing
 const Footer = (): JSX.Element => {
     return (
-        <footer className="w-full max-w-7xl mx-auto px-6 pt-16 pb-24 flex flex-col md:flex-row gap-12 justify-between">
-            <div className="flex flex-col gap-4">
-                <Logo />
-                <div className="text-sm text-gray-600">
-                    <span>Made by </span>
-                    <a href="https://www.josemi.xyz" className="font-bold text-gray-950 hover:underline">Josemi</a>
-                    <span> in Valencia, Spain.</span>
+        <footer className="w-full bg-gray-950 text-white">
+            <div className="w-full max-w-7xl mx-auto px-6 pt-16 pb-24 flex flex-col md:flex-row gap-12 justify-between">
+                <div className="flex flex-col gap-4">
+                    <Logo />
+                    <div className="text-sm text-gray-400">
+                        <span>Made by </span>
+                        <a href="https://www.josemi.xyz" className="font-bold text-white hover:underline">Josemi</a>
+                        <span> in Valencia, Spain.</span>
+                    </div>
                 </div>
-            </div>
-            <div className="grid grid-cols-2 gap-12 md:gap-16">
-                <FooterLinks title="Product" links={[
-                    ["Open Folio", getAppUrl()],
-                    ["Folio Studio", "#setup"],
-                    ["Documentation", DOCS_URL],
-                ]} />
-                <FooterLinks title="Project" links={[
-                    ["GitHub", REPOSITORY_URL],
-                    ["Releases", RELEASES_URL],
-                    ["Report a bug", ISSUES_URL],
-                ]} />
+                <div className="grid grid-cols-2 gap-12 md:gap-16">
+                    <FooterLinks title="Product" links={[
+                        ["Open Folio", getAppUrl()],
+                        ["Folio Studio", "#setup"],
+                        ["Documentation", DOCS_URL],
+                    ]} />
+                    <FooterLinks title="Project" links={[
+                        ["GitHub", REPOSITORY_URL],
+                        ["Releases", RELEASES_URL],
+                        ["Report a bug", ISSUES_URL],
+                    ]} />
+                </div>
             </div>
         </footer>
     );
