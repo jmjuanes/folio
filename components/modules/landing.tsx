@@ -285,7 +285,7 @@ const SectionHeading = (props: SectionHeadingProps): JSX.Element => {
     return (
         <div className="flex flex-col gap-4 max-w-3xl mb-12">
             <div className="text-sm font-bold uppercase tracking-widest text-gray-500">{props.label}</div>
-            <h2 className="text-5xl md:text-7xl font-semibold tracking-tighter leading-none text-gray-950">{props.title}</h2>
+            <h2 className="text-4xl md:text-6xl font-semibold tracking-tighter leading-none text-gray-950">{props.title}</h2>
             {props.description && (
                 <p className="text-xl leading-snug text-gray-600">{props.description}</p>
             )}
@@ -299,13 +299,37 @@ type UseCaseProps = {
     description: string;
 };
 
-// @description card with a use case of folio
+type IllustrationFrameProps = PropsWithChildren<{
+    // height of the frame
+    className: string;
+    // display the frame with the color of the text, instead of gray
+    dark?: boolean;
+}>;
+
+// @description frame of the illustration of a use case or a feature
+// note: all the frames of a section have the same height, so the texts below them are aligned
+const IllustrationFrame = (props: IllustrationFrameProps): JSX.Element => {
+    const frameClass = classNames(props.className, {
+        "relative flex items-center justify-center p-8 rounded-md overflow-hidden": true,
+        "bg-gray-100": !props.dark,
+        "bg-gray-950 text-white": props.dark,
+    });
+    return (
+        <div className={frameClass}>
+            {props.children}
+        </div>
+    );
+};
+
+// @description use case of folio: illustration with the icon, and the title and the description below it
 const UseCase = (props: UseCaseProps): JSX.Element => {
     return (
-        <div className="flex flex-col justify-between gap-12 p-8 rounded-2xl bg-gray-100 text-gray-950">
-            <div className="flex items-center justify-center w-14 h-14 rounded-xl text-gray-950 text-3xl" style={fill(COLORS.green)}>
-                {renderIcon(props.icon)}
-            </div>
+        <div className="flex flex-col gap-6 text-gray-950">
+            <IllustrationFrame className="h-48" dark={true}>
+                <div className="flex items-center text-6xl">
+                    {renderIcon(props.icon)}
+                </div>
+            </IllustrationFrame>
             <div className="flex flex-col gap-2">
                 <div className="text-3xl font-semibold tracking-tight leading-none">{props.title}</div>
                 <div className="text-lg leading-snug opacity-80">{props.description}</div>
@@ -322,7 +346,7 @@ const UseCases = (): JSX.Element => {
                 label="Made for thinking"
                 title="One canvas. Every kind of idea."
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                 <UseCase
                     icon="note"
                     title="Brainstorm"
@@ -351,34 +375,30 @@ const UseCases = (): JSX.Element => {
 type FeatureProps = PropsWithChildren<{
     title: string;
     description: string;
-    color?: string;
-    // display the card in black, instead of the background color
-    dark?: boolean;
     className?: string;
 }>;
 
-// @description card of a feature, with an optional illustration
+// @description feature of folio: illustration, and the title and the description below it
 const Feature = (props: FeatureProps): JSX.Element => {
-    const featureClass = classNames(props.className, {
-        "flex flex-col justify-between gap-8 p-8 md:p-10 rounded-2xl overflow-hidden": true,
-        "bg-gray-100 text-gray-950": !props.dark,
-        "bg-gray-950 text-white": props.dark,
-    });
+    const featureClass = classNames(props.className, "flex flex-col gap-6 text-gray-950");
     return (
-        <div className={featureClass} style={props.color ? fill(props.color) : undefined}>
+        <div className={featureClass}>
+            <IllustrationFrame className="h-72">
+                {props.children}
+            </IllustrationFrame>
             <div className="flex flex-col gap-3 max-w-md">
                 <div className="text-3xl md:text-4xl font-semibold tracking-tight leading-none">{props.title}</div>
                 <div className="text-lg leading-snug opacity-80">{props.description}</div>
             </div>
-            {props.children}
         </div>
     );
 };
 
 // @description illustration of the zoom levels of the infinite canvas
+// note: it fills the frame of the feature
 const ZoomIllustration = (): JSX.Element => {
     return (
-        <div className="relative h-48 rounded-xl bg-white overflow-hidden" style={DOTTED_BACKGROUND}>
+        <div className="absolute top-0 left-0 w-full h-full" style={DOTTED_BACKGROUND}>
             <div className="absolute rounded-xl border-2" style={{inset: "12%", borderColor: "#d4d4d4"}} />
             <div className="absolute rounded-xl border-2" style={{inset: "26%", borderColor: COLORS.greenDark}} />
             <div className="absolute rounded-lg border-2 border-gray-950" style={{inset: "40%", ...fill(COLORS.green)}} />
@@ -395,12 +415,12 @@ const ZoomIllustration = (): JSX.Element => {
 const PagesIllustration = (): JSX.Element => {
     const pages = ["Research", "Wireframes", "Final flow"];
     return (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 w-full max-w-xs">
             {pages.map((page, index) => (
                 <div key={page} className={classNames({
-                    "flex items-center gap-3 px-4 py-3 rounded-xl font-bold": true,
-                    "bg-gray-950 text-white": index === 1,
-                    "bg-white text-gray-950": index !== 1,
+                    "flex items-center gap-3 px-4 py-3 rounded-xl border-1 font-bold": true,
+                    "bg-gray-950 border-gray-950 text-white": index === 1,
+                    "bg-white border-gray-950 text-gray-950": index !== 1,
                 })}>
                     <div className="flex items-center text-xl">{renderIcon("files")}</div>
                     <span>{page}</span>
@@ -413,17 +433,17 @@ const PagesIllustration = (): JSX.Element => {
 // @description illustration of the items of the library
 const LibraryIllustration = (): JSX.Element => {
     return (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="h-20 rounded-xl bg-white flex items-center justify-center">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 w-full">
+            <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center">
                 <div className="w-10 h-10 rounded-full border-2 border-gray-950" style={fill(COLORS.green)} />
             </div>
-            <div className="h-20 rounded-xl bg-white flex items-center justify-center">
+            <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center">
                 <div className="w-12 h-8 rounded-md bg-white border-2 border-gray-950" />
             </div>
-            <div className="h-20 rounded-xl bg-white flex items-center justify-center text-3xl text-gray-950">
+            <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center text-3xl text-gray-950">
                 {renderIcon("star")}
             </div>
-            <div className="h-20 rounded-xl bg-white flex items-center justify-center">
+            <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center">
                 <div className="px-3 py-1 rounded-full bg-gray-950 text-white text-xs font-bold">Button</div>
             </div>
         </div>
@@ -443,9 +463,9 @@ const ToolsList = (): JSX.Element => {
         ["laser-pointer", "Laser pointer"],
     ];
     return (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
             {tools.map(([icon, name]) => (
-                <div key={name} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white border-1 border-gray-200 font-bold text-gray-950">
+                <div key={name} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white border-1 border-gray-950 font-bold text-gray-950">
                     <div className="flex items-center text-lg">{renderIcon(icon)}</div>
                     <span>{name}</span>
                 </div>
@@ -463,11 +483,10 @@ const Features = (): JSX.Element => {
                 title="Everything you need. Nothing you don't."
                 description="Folio stays out of your way, so you can focus on the idea instead of the tool."
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-16">
                 <Feature
                     title="An infinite canvas."
                     description="No borders and no fixed sizes. Pan and zoom freely on a canvas that grows with your ideas, however big they get."
-                    color={COLORS.greenLight}
                     className="lg:col-span-2"
                 >
                     <ZoomIllustration />
@@ -475,9 +494,8 @@ const Features = (): JSX.Element => {
                 <Feature
                     title="Private by design."
                     description="No accounts and no tracking. Your boards live in your browser, or on your own server with Folio Studio."
-                    color={COLORS.green}
                 >
-                    <div className="flex items-center justify-center w-20 h-20 rounded-xl bg-gray-950 text-white text-4xl">
+                    <div className="flex items-center justify-center w-24 h-24 rounded-xl bg-gray-950 text-white text-5xl">
                         {renderIcon("lock")}
                     </div>
                 </Feature>
@@ -504,11 +522,10 @@ const Features = (): JSX.Element => {
                 <Feature
                     title="Take it anywhere."
                     description="Export your work as PNG or SVG, or save the whole board in a file to open it again later."
-                    dark={true}
                 >
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap justify-center gap-2">
                         {["PNG", "SVG", "JSON"].map(format => (
-                            <div key={format} className="px-3 py-2 rounded-lg bg-white text-gray-950 font-bold">{format}</div>
+                            <div key={format} className="px-4 py-3 rounded-lg bg-white border-1 border-gray-950 text-gray-950 text-lg font-bold">{format}</div>
                         ))}
                     </div>
                 </Feature>
@@ -629,7 +646,7 @@ const Faq = (): JSX.Element => {
                 />
                 <div className="lg:col-span-2 flex flex-col">
                     {QUESTIONS.map(item => (
-                        <details key={item.question} className="border-b-1 border-gray-200 py-6">
+                        <details key={item.question} className="border-b-1 border-gray-950 py-6">
                             <summary className="flex items-center justify-between gap-4 cursor-pointer text-xl md:text-2xl font-bold text-gray-950 list-none">
                                 <span>{item.question}</span>
                                 <div className="flex items-center text-2xl text-gray-500">{renderIcon("plus")}</div>
@@ -650,7 +667,7 @@ const CallToAction = (): JSX.Element => {
             <div className="relative flex flex-col items-center text-center gap-8 px-6 py-24 rounded-2xl bg-gray-950 text-white overflow-hidden">
                 <div className="absolute w-40 h-40 rounded-full" style={{...fill(COLORS.green), top: "-48px", left: "-32px"}} />
                 <div className="absolute w-32 h-32 rounded-xl border-2 border-white" style={{bottom: "-40px", right: "48px", transform: "rotate(14deg)"}} />
-                <h2 className="relative max-w-4xl text-5xl md:text-7xl font-semibold tracking-tighter leading-none">
+                <h2 className="relative max-w-4xl text-4xl md:text-6xl font-semibold tracking-tighter leading-none">
                     Your next big idea starts on a blank canvas.
                 </h2>
                 <AppButton to={getAppUrl()} className="relative text-gray-950" style={fill(COLORS.green)}>
