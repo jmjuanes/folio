@@ -27,6 +27,11 @@ const COLORS = {
     greenLight: "#f1f9e3",
     // dark tone, used for strokes and selections
     greenDark: "#5f8a1c",
+    // pastel colors, used only in the illustrations
+    yellow: "#ffe27a",
+    pink: "#ffb3d1",
+    blue: "#a5d8ff",
+    orange: "#ffc078",
 };
 
 // get the style to fill an element with the given color of the palette
@@ -136,8 +141,8 @@ const SelectedWireframe = (props: { style: CSSProperties }): JSX.Element => {
                         <div className="h-2 rounded-full bg-gray-200" style={{width: "75%"}} />
                         <div className="grid grid-cols-3 gap-2 mt-2">
                             <div className="h-12 rounded-lg" style={fill(COLORS.greenLight)} />
-                            <div className="h-12 rounded-lg bg-gray-100" />
-                            <div className="h-12 rounded-lg bg-gray-100" />
+                            <div className="h-12 rounded-lg" style={fill(COLORS.yellow)} />
+                            <div className="h-12 rounded-lg" style={fill(COLORS.pink)} />
                         </div>
                         <div className="mt-2 py-2 rounded-lg text-gray-950 text-sm font-bold text-center" style={fill(COLORS.green)}>Get started</div>
                     </div>
@@ -198,18 +203,18 @@ const CanvasIllustration = (): JSX.Element => {
             <StickyNote color={COLORS.green} className="hidden lg:block" style={{top: "8%", left: "5%", transform: "rotate(-5deg)"}}>
                 <span>Weekend idea: an app to plan meals with friends</span>
             </StickyNote>
-            <StickyNote color={COLORS.greenLight} className="hidden lg:block" style={{top: "52%", left: "7%", transform: "rotate(4deg)"}}>
+            <StickyNote color={COLORS.yellow} className="hidden lg:block" style={{top: "52%", left: "7%", transform: "rotate(4deg)"}}>
                 <span>Ask the team for feedback on the onboarding flow</span>
             </StickyNote>
             <SelectedWireframe style={{top: "16%", left: "50%", transform: "translateX(-50%)"}} />
             <Cursor style={{top: "62%", left: "58%"}} />
             {/* shapes */}
-            <div className="hidden lg:block absolute w-28 h-28 rounded-full border-2 border-gray-950" style={{...fill(COLORS.green), top: "10%", right: "8%"}} />
-            <div className="hidden lg:block absolute w-24 h-24 rounded-xl bg-white border-2 border-gray-950" style={{top: "26%", right: "17%", transform: "rotate(12deg)"}} />
+            <div className="hidden lg:block absolute w-28 h-28 rounded-full border-2 border-gray-950" style={{...fill(COLORS.pink), top: "10%", right: "8%"}} />
+            <div className="hidden lg:block absolute w-24 h-24 rounded-xl border-2 border-gray-950" style={{...fill(COLORS.blue), top: "26%", right: "17%", transform: "rotate(12deg)"}} />
             <div className="hidden lg:block absolute" style={{top: "55%", right: "6%"}}>
                 <div className="font-bold text-4xl text-gray-950 tracking-tight">Ship it!</div>
                 <svg width="150" height="20" viewBox="0 0 150 20">
-                    <path d="M4 12 C 30 2, 50 18, 75 10 S 120 4, 146 12" fill="none" stroke={COLORS.green} strokeWidth="5" strokeLinecap="round" />
+                    <path d="M4 12 C 30 2, 50 18, 75 10 S 120 4, 146 12" fill="none" stroke={COLORS.orange} strokeWidth="5" strokeLinecap="round" />
                 </svg>
             </div>
             {/* freehand drawing */}
@@ -295,6 +300,7 @@ const SectionHeading = (props: SectionHeadingProps): JSX.Element => {
 
 type UseCaseProps = {
     icon: string;
+    color: string;
     title: string;
     description: string;
 };
@@ -302,8 +308,8 @@ type UseCaseProps = {
 type IllustrationFrameProps = PropsWithChildren<{
     // height of the frame
     className: string;
-    // display the frame with the color of the text, instead of gray
-    dark?: boolean;
+    // background color of the frame (gray by default)
+    color?: string;
 }>;
 
 // @description frame of the illustration of a use case or a feature
@@ -311,11 +317,10 @@ type IllustrationFrameProps = PropsWithChildren<{
 const IllustrationFrame = (props: IllustrationFrameProps): JSX.Element => {
     const frameClass = classNames(props.className, {
         "relative flex items-center justify-center p-8 rounded-md overflow-hidden": true,
-        "bg-gray-100": !props.dark,
-        "bg-gray-950 text-white": props.dark,
+        "bg-gray-100": !props.color,
     });
     return (
-        <div className={frameClass}>
+        <div className={frameClass} style={props.color ? fill(props.color) : undefined}>
             {props.children}
         </div>
     );
@@ -325,8 +330,8 @@ const IllustrationFrame = (props: IllustrationFrameProps): JSX.Element => {
 const UseCase = (props: UseCaseProps): JSX.Element => {
     return (
         <div className="flex flex-col gap-6 text-gray-950">
-            <IllustrationFrame className="h-48" dark={true}>
-                <div className="flex items-center text-6xl">
+            <IllustrationFrame className="h-48" color={props.color}>
+                <div className="flex items-center text-6xl text-gray-950">
                     {renderIcon(props.icon)}
                 </div>
             </IllustrationFrame>
@@ -349,21 +354,25 @@ const UseCases = (): JSX.Element => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                 <UseCase
                     icon="note"
+                    color={COLORS.green}
                     title="Brainstorm"
                     description="Dump every thought on sticky notes and group them until the idea clicks."
                 />
                 <UseCase
                     icon="layout"
+                    color={COLORS.yellow}
                     title="Wireframe"
                     description="Draft screens and flows in minutes, before opening any design tool."
                 />
                 <UseCase
                     icon="shapes"
+                    color={COLORS.pink}
                     title="Diagram"
                     description="Connect shapes with arrows to explain systems, processes or plans."
                 />
                 <UseCase
                     icon="presentation"
+                    color={COLORS.blue}
                     title="Present"
                     description="Split your story in pages and walk through them with the laser pointer."
                 />
@@ -399,8 +408,8 @@ const Feature = (props: FeatureProps): JSX.Element => {
 const ZoomIllustration = (): JSX.Element => {
     return (
         <div className="absolute top-0 left-0 w-full h-full" style={DOTTED_BACKGROUND}>
-            <div className="absolute rounded-xl border-2" style={{inset: "8% 14% 28% 14%", borderColor: "#a3a3a3"}} />
-            <div className="absolute rounded-xl border-2" style={{inset: "18% 26% 38% 26%", borderColor: COLORS.greenDark}} />
+            <div className="absolute rounded-xl border-2" style={{inset: "8% 14% 28% 14%", borderColor: "#a3a3a3", ...fill(COLORS.yellow)}} />
+            <div className="absolute rounded-xl border-2" style={{inset: "18% 26% 38% 26%", borderColor: COLORS.greenDark, ...fill(COLORS.pink)}} />
             <div className="absolute rounded-lg border-2 border-gray-950" style={{inset: "28% 38% 48% 38%", ...fill(COLORS.green)}} />
             <div className="absolute bottom-0 left-0 w-full flex justify-center gap-1 pb-4">
                 {["25%", "100%", "400%"].map(zoom => (
@@ -438,7 +447,7 @@ const LibraryIllustration = (): JSX.Element => {
                 <div className="w-10 h-10 rounded-full border-2 border-gray-950" style={fill(COLORS.green)} />
             </div>
             <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center">
-                <div className="w-12 h-8 rounded-md bg-white border-2 border-gray-950" />
+                <div className="w-12 h-8 rounded-md border-2 border-gray-950" style={fill(COLORS.blue)} />
             </div>
             <div className="h-20 rounded-xl bg-white border-1 border-gray-950 flex items-center justify-center text-3xl text-gray-950">
                 {renderIcon("star")}
@@ -702,13 +711,11 @@ const Faq = (): JSX.Element => {
 const CallToAction = (): JSX.Element => {
     return (
         <div className="w-full max-w-7xl mx-auto px-6 py-16">
-            <div className="relative flex flex-col items-center text-center gap-8 px-6 py-24 rounded-2xl bg-gray-950 text-white overflow-hidden">
-                <div className="absolute w-40 h-40 rounded-full" style={{...fill(COLORS.green), top: "-48px", left: "-32px"}} />
-                <div className="absolute w-32 h-32 rounded-xl border-2 border-white" style={{bottom: "-40px", right: "48px", transform: "rotate(14deg)"}} />
-                <h2 className="relative max-w-4xl text-4xl md:text-6xl font-semibold tracking-tighter leading-none">
+            <div className="flex flex-col items-center text-center gap-8 px-6 py-24 text-gray-950">
+                <h2 className="max-w-4xl text-4xl md:text-6xl font-semibold tracking-tighter leading-none">
                     Your next big idea starts on a blank canvas.
                 </h2>
-                <AppButton to={getAppUrl()} className="relative text-gray-950" style={fill(COLORS.green)}>
+                <AppButton to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
                     <span>Open Folio</span>
                     <div className="flex items-center">{renderIcon("arrow-right")}</div>
                 </AppButton>
