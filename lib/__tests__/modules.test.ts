@@ -1,5 +1,5 @@
 import { expect, describe, it } from "@jest/globals";
-import { getModuleFromPathname, getModuleMetadata, getModuleUrl, getPathUrl } from "../modules.ts";
+import { getAppUrl, getModuleFromPathname, getModuleMetadata, getModules, getModuleUrl, getPathUrl } from "../modules.ts";
 
 // note: tests use the development profile, where the landing module is served in "/"
 // and the board module in "/board"
@@ -31,6 +31,22 @@ describe("getModuleUrl", () => {
     it("should return null if the module is not enabled", () => {
         // note: all module types are enabled in the development profile, so we use a future one
         expect(getModuleUrl("presentations" as any)).toBeNull();
+    });
+});
+
+describe("getModules", () => {
+    it("should return all the modules of the given type", () => {
+        expect(getModules("board").map(module => module.path)).toEqual(["/board"]);
+    });
+
+    it("should return an empty list if the module is not enabled", () => {
+        expect(getModules("presentations" as any)).toEqual([]);
+    });
+});
+
+describe("getAppUrl", () => {
+    it("should return the url of the home module when it is enabled", () => {
+        expect(getAppUrl()).toBe("./app");
     });
 });
 

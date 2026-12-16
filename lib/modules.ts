@@ -18,6 +18,11 @@ export const getModule = (type: ModuleType): ProfileModule | null => {
     return profile.modules.find(module => module.type === type) || null;
 };
 
+// get all the modules of the given type, in the order of the profile
+export const getModules = (type: ModuleType): ProfileModule[] => {
+    return profile.modules.filter(module => module.type === type);
+};
+
 // get the url of the given path of a module
 // note: urls are relative, so the app also works when it is served under a subpath
 export const getPathUrl = (path: string, hash?: string): string => {
@@ -29,6 +34,12 @@ export const getPathUrl = (path: string, hash?: string): string => {
 export const getModuleUrl = (type: ModuleType, hash?: string): string | null => {
     const module = getModule(type);
     return module ? getPathUrl(module.path, hash) : null;
+};
+
+// get the url to open the app from the public pages (like the landing): the home module if it is
+// enabled, or the list of documents, or the board
+export const getAppUrl = (): string => {
+    return getModuleUrl("home") || getModuleUrl("files") || getModuleUrl("board") || "./";
 };
 
 // get the module that handles the given pathname, using the last segment of the pathname:
