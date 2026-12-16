@@ -1,99 +1,29 @@
+import { Fragment } from "react";
 import classNames from "classnames";
 import { renderIcon } from "mochicons/react";
-import { Link } from "../../contexts/router.tsx";
-import { getModuleUrl } from "../../lib/modules.ts";
-import type { CSSProperties, JSX, PropsWithChildren, ReactNode } from "react";
+import { SitePage } from "../site/page.tsx";
+import { Navbar } from "../site/navbar.tsx";
+import { Footer } from "../site/footer.tsx";
+import { ButtonLink } from "../site/button.tsx";
+import { Section, SectionHeading, IllustrationFrame } from "../site/section.tsx";
+import { DOTTED_BACKGROUND, fill } from "../site/styles.ts";
+import { COLORS } from "../../lib/palette.ts";
+import { DOCS_URL, REPOSITORY_URL } from "../site/links.ts";
+import { getAppUrl } from "../../lib/modules.ts";
+import type { CSSProperties, JSX, PropsWithChildren } from "react";
 
-// external links of the landing
-const REPOSITORY_URL = process.env.URL_REPOSITORY as string;
-const ISSUES_URL = process.env.URL_ISSUES as string;
-const RELEASES_URL = `${REPOSITORY_URL}/releases`;
-// note: the documentation is written in markdown files in the docs folder of the repository
-const DOCS_URL = `${REPOSITORY_URL}/tree/main/docs`;
 const STUDIO_IMAGE_URL = "https://github.com/jmjuanes/folio/pkgs/container/folio-studio";
 const STUDIO_COMMAND = "docker pull ghcr.io/jmjuanes/folio-studio";
 
-// dotted background of the canvas illustrations
-const DOTTED_BACKGROUND: CSSProperties = {
-    backgroundImage: "radial-gradient(circle, #d4d4d4 1.5px, transparent 1.5px)",
-    backgroundSize: "24px 24px",
-};
-
-// palette of the landing: black and grays (from lowcss) and the green of the folio brand
-// note: these colors are not available in lowcss, so they are applied with the style attribute
-const COLORS = {
-    green: "#c2ef72",
-    // light tone, used for big surfaces
-    greenLight: "#f1f9e3",
-    // dark tone, used for strokes and selections
-    greenDark: "#5f8a1c",
-    // pastel colors, used only in the illustrations
-    yellow: "#ffe27a",
-    pink: "#ffb3d1",
-    blue: "#a5d8ff",
-    orange: "#ffc078",
-};
-
-// get the style to fill an element with the given color of the palette
-const fill = (color: string): CSSProperties => {
-    return { backgroundColor: color };
-};
-
-// font of the landing (loaded in template.html)
-// note: the landing uses its own font, different from the font of the app
-const LANDING_FONT: CSSProperties = {
-    fontFamily: "'Geist', sans-serif",
-};
-
-// get the url to open the app: the files module if it is enabled, or the board
-const getAppUrl = (): string => {
-    return getModuleUrl("files") || getModuleUrl("board") || "./";
-};
-
-// @description logo of folio
-const Logo = (): JSX.Element => {
+// @description links of the navbar of the landing
+const NavbarLinks = (): JSX.Element => {
     return (
-        <div className="font-bold text-3xl leading-none tracking-tight select-none">
-            <span>Folio.</span>
-        </div>
-    );
-};
-
-type ButtonLinkProps = PropsWithChildren<{
-    to: string;
-    className?: string;
-    style?: CSSProperties;
-}>;
-
-// @description link to open the app, displayed as a big button
-const AppButton = (props: ButtonLinkProps): JSX.Element => {
-    const buttonClass = classNames("inline-flex items-center gap-2 px-6 py-3 rounded-lg font-bold text-lg", props.className);
-    return (
-        <Link to={props.to} className={buttonClass} style={props.style}>
-            {props.children}
-        </Link>
-    );
-};
-
-// @description navbar of the landing
-const Navbar = (): JSX.Element => {
-    return (
-        <div className="sticky top-0 z-40 w-full bg-white glass" style={{backgroundColor: "rgba(255,255,255,0.85)"}}>
-            <div className="w-full max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-6">
-                <Link to="./" className="flex items-center">
-                    <Logo />
-                </Link>
-                <div className="hidden md:flex items-center gap-8 font-medium text-gray-700">
-                    <a href="#features" className="hover:text-gray-950">Features</a>
-                    <a href="#setup" className="hover:text-gray-950">Lite &amp; Studio</a>
-                    <a href="#faq" className="hover:text-gray-950">FAQ</a>
-                    <a href={REPOSITORY_URL} className="hover:text-gray-950">GitHub</a>
-                </div>
-                <AppButton to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
-                    <span>Open Folio</span>
-                </AppButton>
-            </div>
-        </div>
+        <Fragment>
+            <a href="#features" className="hover:text-gray-950">Features</a>
+            <a href="#setup" className="hover:text-gray-950">Lite &amp; Studio</a>
+            <a href="#faq" className="hover:text-gray-950">FAQ</a>
+            <a href={REPOSITORY_URL} className="hover:text-gray-950">GitHub</a>
+        </Fragment>
     );
 };
 
@@ -249,10 +179,10 @@ const Hero = (): JSX.Element => {
                     No sign-up, no install: just open it and start drawing.
                 </p>
                 <div className="flex flex-col md:flex-row items-start md:items-center gap-4 mt-2">
-                    <AppButton to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
+                    <ButtonLink to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
                         <span>Start sketching</span>
                         <div className="flex items-center">{renderIcon("arrow-right")}</div>
-                    </AppButton>
+                    </ButtonLink>
                     <a href="#setup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg font-bold text-lg text-gray-950 border-2 border-gray-950 hover:bg-gray-100">
                         <span>Self-host Folio Studio</span>
                     </a>
@@ -263,67 +193,11 @@ const Hero = (): JSX.Element => {
     );
 };
 
-type SectionProps = PropsWithChildren<{
-    id?: string;
-    className?: string;
-}>;
-
-// @description section of the landing
-const Section = (props: SectionProps): JSX.Element => {
-    return (
-        <section id={props.id} className={classNames("w-full py-16 md:py-24", props.className)}>
-            <div className="w-full max-w-7xl mx-auto px-6">
-                {props.children}
-            </div>
-        </section>
-    );
-};
-
-type SectionHeadingProps = {
-    label: string;
-    title: ReactNode;
-    description?: string;
-};
-
-// @description heading of a section
-const SectionHeading = (props: SectionHeadingProps): JSX.Element => {
-    return (
-        <div className="flex flex-col gap-4 max-w-3xl mb-12">
-            <div className="text-sm font-bold uppercase tracking-widest text-gray-500">{props.label}</div>
-            <h2 className="text-4xl md:text-6xl font-semibold tracking-tighter leading-none text-gray-950">{props.title}</h2>
-            {props.description && (
-                <p className="text-xl leading-snug text-gray-600">{props.description}</p>
-            )}
-        </div>
-    );
-};
-
 type UseCaseProps = {
     icon: string;
     color: string;
     title: string;
     description: string;
-};
-
-type IllustrationFrameProps = PropsWithChildren<{
-    // height of the frame
-    className: string;
-    // background color of the frame (gray by default)
-    color?: string;
-}>;
-
-// @description frame of the illustration of a use case or a feature
-// note: all the frames of a section have the same height, so the texts below them are aligned
-const IllustrationFrame = (props: IllustrationFrameProps): JSX.Element => {
-    const frameClass = classNames(props.className, {
-        "relative flex items-center justify-center p-8 rounded-md overflow-hidden": true,
-        "bg-gray-100": !props.color,
-    });
-    return (
-        <div className={frameClass} style={props.color ? fill(props.color) : undefined}>
-            {props.children}
-        </div>
-    );
 };
 
 // @description use case of folio: illustration with the icon, and the title and the description below it
@@ -617,10 +491,10 @@ const Setup = (): JSX.Element => {
                         </div>
                     </div>
                     <div className="flex">
-                        <AppButton to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
+                        <ButtonLink to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
                             <span>Start sketching</span>
                             <div className="flex items-center">{renderIcon("arrow-right")}</div>
-                        </AppButton>
+                        </ButtonLink>
                     </div>
                 </div>
                 <div className="flex flex-col justify-between gap-12 p-8 md:p-12 rounded-2xl bg-gray-950 text-white">
@@ -715,67 +589,27 @@ const CallToAction = (): JSX.Element => {
                 <h2 className="max-w-4xl text-4xl md:text-6xl font-semibold tracking-tighter leading-none">
                     Your next big idea starts on a blank canvas.
                 </h2>
-                <AppButton to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
+                <ButtonLink to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
                     <span>Open Folio</span>
                     <div className="flex items-center">{renderIcon("arrow-right")}</div>
-                </AppButton>
+                </ButtonLink>
             </div>
         </div>
-    );
-};
-
-type FooterLinksProps = {
-    title: string;
-    links: [string, string][];
-};
-
-// @description column of links of the footer
-const FooterLinks = (props: FooterLinksProps): JSX.Element => {
-    return (
-        <div className="flex flex-col gap-3">
-            <div className="text-xs font-bold uppercase tracking-widest text-gray-400">{props.title}</div>
-            {props.links.map(([name, url]) => (
-                <a key={name} href={url} className="text-sm font-medium text-white hover:underline">{name}</a>
-            ))}
-        </div>
-    );
-};
-
-// @description footer of the landing
-const Footer = (): JSX.Element => {
-    return (
-        <footer className="w-full bg-gray-950 text-white">
-            <div className="w-full max-w-7xl mx-auto px-6 pt-16 pb-24 flex flex-col md:flex-row gap-12 justify-between">
-                <div className="flex flex-col gap-4">
-                    <Logo />
-                    <div className="text-sm text-gray-400">
-                        <span>Made by </span>
-                        <a href="https://www.josemi.xyz" className="font-bold text-white hover:underline">Josemi</a>
-                        <span> in Valencia, Spain.</span>
-                    </div>
-                </div>
-                <div className="grid grid-cols-2 gap-12 md:gap-16">
-                    <FooterLinks title="Product" links={[
-                        ["Open Folio", getAppUrl()],
-                        ["Folio Studio", "#setup"],
-                        ["Documentation", DOCS_URL],
-                    ]} />
-                    <FooterLinks title="Project" links={[
-                        ["GitHub", REPOSITORY_URL],
-                        ["Releases", RELEASES_URL],
-                        ["Report a bug", ISSUES_URL],
-                    ]} />
-                </div>
-            </div>
-        </footer>
     );
 };
 
 // @description landing module: public page of folio, prerendered at build time for SEO
 export const LandingModule = (): JSX.Element => {
     return (
-        <div className="w-full min-h-screen bg-white text-gray-950" style={LANDING_FONT}>
-            <Navbar />
+        <SitePage>
+            <Navbar
+                center={<NavbarLinks />}
+                right={(
+                    <ButtonLink to={getAppUrl()} className="bg-gray-950 text-white hover:bg-gray-800">
+                        <span>Open Folio</span>
+                    </ButtonLink>
+                )}
+            />
             <Hero />
             <UseCases />
             <Features />
@@ -783,6 +617,6 @@ export const LandingModule = (): JSX.Element => {
             <Faq />
             <CallToAction />
             <Footer />
-        </div>
+        </SitePage>
     );
 };
