@@ -1,5 +1,5 @@
 // available modules of the application
-export type ModuleType = "board" | "files" | "library" | "settings" | "landing";
+export type ModuleType = "home" | "board" | "files" | "library" | "settings" | "landing";
 
 // module enabled in a profile
 export type ProfileModule = {

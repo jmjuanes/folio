@@ -17,6 +17,11 @@ export default {
             title: "The minimal digital whiteboard",
         },
         {
+            type: "home",
+            path: "/app",
+            title: "Home",
+        },
+        {
             type: "files",
             path: "/dashboard",
             title: "Home",
