@@ -48,6 +48,7 @@ The application is split into **modules**. Each module is a separate page with i
 
 | Module | File | Status |
 |--------|--------|--------|
+| `home` | `components/modules/home.tsx` | available (start page of Folio Lite: one card for each kind of document, and the latest changes of `CHANGELOG.md`) |
 | `board` | `components/modules/board.tsx` | available |
 | `files` | `components/modules/files.tsx` | available (list of documents) |
 | `library` | `components/modules/library.tsx` | placeholder |
@@ -91,6 +92,8 @@ Profiles are also imported by `webpack.config.js` with the native TypeScript sup
 - `components/`, `contexts/`, `hooks/`, `lib/`: core of the editor (canvas, elements, tools, actions...) and shared UI. `components/editor.tsx` exports the `Editor` component used by the board module.
 - `contexts/session.tsx`: creates the client from the profile and manages the connection. `contexts/storage.tsx`: documents and preferences of the connected client.
 - `components/ui/`: generic UI components (button, dropdown, dialog...).
+- `components/site/`: components of the public pages (landing and home), that use their own design (Geist font, black and white with colored illustrations), different from the editor: `SitePage`, `Navbar` (logo with `center` and `right` slots), `Footer`, `Section`, `SectionHeading`, `IllustrationFrame` and `ButtonLink`. The palette of folio (the green of the brand and pastel colors, each one with a dark tone) is in `lib/palette.ts`, and the identity of each product (the kind of document opened by a module: `title`, `description`, `icon`, `iconBackground`, `iconForeground`) is in `PRODUCTS` (`lib/products.ts`), not in the profiles, so it is the same in all the installations. The links that open the app use `getAppUrl()` (`lib/modules.ts`): the home if it is enabled, or the files, or the board.
+- `CHANGELOG.md` is displayed in the home (imported as text, markdown files use the `asset/source` loader of webpack) and parsed with `parseChangelog()` (`lib/changelog.ts`), that only supports the markdown used in the changelog (`## version (date) - title`, `###` sections, paragraphs, lists, bold, italic, code and links).
 - `scripts/`: build helpers, and the mock of the server api used by the dev server (`scripts/__stubs/`, served by `scripts/webpack-server.js` in `/_api`).
 - `_redirects`: redirects of Folio Lite in Cloudflare Pages, copied to `www/` only when building the `lite` profile. `.github/workflows/deploy.yml` deploys `www/` (Lite) to Cloudflare and the website (docs + landing) to GitHub Pages.
 
