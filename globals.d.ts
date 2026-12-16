@@ -8,3 +8,9 @@ declare module "*.svg" {
     const content: string;
     export default content;
 }
+
+// markdown files are imported as text by webpack
+declare module "*.md" {
+    const content: string;
+    export default content;
+}
