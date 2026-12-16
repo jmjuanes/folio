@@ -6,6 +6,9 @@ import type { ModuleType } from "../../lib/types/profile.ts";
 // note: each module is loaded in a different chunk, so opening a module does not
 // download the code of the other modules
 export const modules: Partial<Record<ModuleType, LazyExoticComponent<ComponentType>>> = {
+    home: lazy(() => {
+        return import(/* webpackChunkName: "home" */ "./home.tsx").then(m => ({ default: m.HomeModule }));
+    }),
     board: lazy(() => {
         return import(/* webpackChunkName: "board" */ "./board.tsx").then(m => ({ default: m.BoardModule }));
     }),
