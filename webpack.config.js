@@ -94,6 +94,11 @@ const moduleConfig = {
             test: /\.(png|jpg|jpeg|svg)$/,
             type: "asset/inline",
         },
+        // markdown files are imported as text (for example, the changelog displayed in the home)
+        {
+            test: /\.md$/,
+            type: "asset/source",
+        },
         // {
         //     test: /\.css$/,
         //     use: [
