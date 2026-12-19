@@ -244,7 +244,12 @@ export const Sidebar = (): JSX.Element => {
 
     return (
         <div className={classNames("h-full shrink-0 flex flex-col gap-4 p-3", collapsed ? "w-16" : "w-64")}>
-            <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between">
+                {!collapsed && (
+                    <div className="pl-2 font-bold text-xl leading-none text-gray-950 select-none">
+                        <span>folio.</span>
+                    </div>
+                )}
                 <SidebarButton
                     icon={collapsed ? "sidebar-left-open" : "sidebar-left-close"}
                     text={collapsed ? "Expand sidebar" : "Collapse sidebar"}
