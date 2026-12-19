@@ -73,7 +73,7 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
 
     // load documents and preferences every time the client changes
     useEffect(() => {
-        // note: storage is not ready until the client is connected. Other case, the modules
+        // note: storage is not ready until the client is connected. Other case, the board
         // would think that there are no documents and could overwrite existing ones
         if (!client) {
             return;
@@ -88,8 +88,6 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
         });
         // when the client changes (for example, it is disconnected), invalidate the calls that are
         // still in progress and reset the storage
-        // note: the state is not reset when the app is loaded, as updating it while react is hydrating
-        // the prerendered page would display the loading fallback of the modules
         return () => {
             cancelled = true;
             setReady(false);

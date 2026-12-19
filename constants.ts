@@ -6,7 +6,7 @@ export const VERSION = 16;
 // default title for new boards
 export const DEFAULT_BOARD_TITLE = "Untitled board";
 
-// note: window is not available when the app is prerendered at build time
+// note: window is not available when this file is imported outside of the browser
 export const IS_DARWIN = typeof window !== "undefined" && /Mac|iPod|iPhone|iPad/.test(window.navigator.platform);
 
 export const PI = Math.PI;

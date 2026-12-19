@@ -79,8 +79,7 @@ export const Connection = (): JSX.Element => {
 };
 
 // @description connect the client of the profile before rendering the content
-// usage: wrap the content of the modules that need to read or save documents
-// note: the session is shared by all modules, so it is only connected the first time
+// usage: wrap the content that needs to read or save documents (for example, the board)
 export const ConnectionGuardian = (props: PropsWithChildren): JSX.Element => {
     const session = useSession();
 

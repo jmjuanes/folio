@@ -42,53 +42,28 @@ The profile is selected with the `FOLIO_PROFILE` env variable (default: `develop
 
 ## Architecture
 
-### Modules
+### App
 
-The application is split into **modules**. Each module is a separate page with its own HTML file and webpack entry:
+The app has one single screen: the **board** (the editor of a document). Everything else lives around it (dialogs, menus, and the sidebar of the documents in the future).
 
-| Module | File | Status |
-|--------|--------|--------|
-| `board` | `components/modules/board.tsx` | available |
-| `files` | `components/modules/files.tsx` | available (list of documents) |
-| `library` | `components/modules/library.tsx` | placeholder |
-| `settings` | `components/modules/settings.tsx` | placeholder |
-| `landing` | `components/modules/landing.tsx` | available (public page, light design) |
-| `presentations`, `draw`, `designer` | — | future |
-
-- The app has a **single webpack entry** (`app.tsx`). It mounts the shared providers (toaster, router, session, storage) and renders the module of the current url.
-- Each module is a single file `components/modules/<type>.tsx`. Modules are declared in `components/modules/index.ts`: each one is loaded with `lazy()` in its own chunk.
-- Each module declares what it needs by wrapping its content: `<Dashboard>` (`components/dashboard.tsx`, layout of the `files`, `library` and `settings` modules, with a sidebar whose links are defined in the profile; it also provides the surface for dialogs like `useConfirm` and `usePrompt`), `<MobileGuardian>` (`components/mobile-guardian.tsx`, displays a warning in small screens) or `<ConnectionGuardian>` (`components/connection.tsx`, connects the client before rendering the content, or displays the connection form). See the landing and the board. Note: the guardian only waits for the session: modules that read documents must also wait until `storage.ready` is true.
-- The session and storage providers are mounted once in `app.tsx` for all modules, but the session starts `idle`: the client is only connected the first time that a `<ConnectionGuardian>` is rendered. So pages without it (the landing) never connect the client, and navigating between modules does not connect it again.
-- The profile decides which modules are enabled and the URL of each one (`modules: [{ type, path, options }]`). `webpack.config.js` generates one HTML file per module (`path: "/"` → `index.html`, `path: "/board"` → `board.html`), all loading the same app, so every module can be opened directly.
-- Routing (`contexts/router.tsx`) is based on the url of the browser: it uses the pathname to select the module and the hash for the state inside the module (for example `board#<documentId>`). `useLocation()` returns the hash, `usePathname()` the pathname and `useNavigate()` navigates to a url relative to the current one (`"#abc"`, `"./board#abc"`). Url changes are applied inside a React transition, so the current page stays visible while the chunk of the next module is loaded.
-- Navigation between modules uses the `<Link to>` component of `contexts/router.tsx`: it renders a plain `<a>` and navigates without reloading the page (a plain `<a>` also works, but reloads the page). Links that only change the hash (`#id`) can be plain `<a>`. Use `getModuleUrl(type, hash)` from `lib/modules.ts` to build the urls: it returns the url of the first module of that type, or `null` if the module is not enabled in the profile, so the UI can hide the link.
-- The same module type can be enabled more than once with different paths and options (for example, two `files` modules for "Recents" and "Drafts"). So modules read their options with the `useModule()` hook (`hooks/use-module.ts`), that returns the module of the profile rendered in the current page.
-
-### Prerendering
-
-The HTML file of each module is **prerendered at build time**, so it includes the real content of the page (important for the SEO of the landing), and React only hydrates it in the browser (`app.tsx` uses `hydrateRoot` when the root element is not empty).
-
-- `webpack.config.js` exports two builds: `prerender` bundles `prerender.tsx` for Node in one single file (`.cache/prerender/prerender.cjs`), and `app` (the browser build) uses it to render each module into the `#root` element of `template.html`.
-- Modules wrapped with `<ConnectionGuardian>` are prerendered in their loading state (the session is connected in the browser).
-- When prerendering, `RouterProvider` receives the `location` to render instead of reading the url of the browser.
-- Do not update state or context while the app is hydrating (for example, resetting a state in a `useEffect` on mount): React would discard the prerendered content and display the loading fallback.
-- Code imported by the app **must not touch `window`, `document`, `localStorage`... at load time or during the render** of the prerendered tree: use them inside `useEffect` or event handlers. Other case, the build fails or React reports hydration errors.
-- The HTML files are not minified: the minifier would remove the comments that React needs to hydrate.
-- The `<title>` and the meta tags (description, open graph, canonical) of each HTML file are generated from the metadata of its module (`getModuleMetadata()` in `lib/modules.ts`, exported by `prerender.tsx` as `getMetadata`). `app.tsx` also updates `document.title` when navigating between modules.
+- `app.tsx` is the single webpack entry: it mounts the providers (toaster, router, session, storage) and renders `<ConnectionGuardian>` (`components/connection.tsx`, connects the client before rendering the content, or displays the connection form) → `<BoardDocument>` (`components/board.tsx`). Note: the guardian only waits for the session: code that reads documents must also wait until `storage.ready` is true.
+- `BoardDocument` opens the document of the current location. Without a location, it opens the last edited document, or creates a new one if there are no documents (`openLastEditedDocument()` of `hooks/use-app.ts`, that also has the actions to create, import, rename, duplicate, download and delete documents).
+- Routing (`contexts/router.tsx`) is very simple: the location is only the id of the opened document. `useLocation()` returns it and `useNavigate()` changes it (`navigate(id)`). The mode is selected with `routing.mode` in the config: `hash` saves it in the hash of the url (`#<documentId>`, used by Folio Studio), and `memory` keeps it in memory, so the user can not change the opened document from the url (used by Folio Lite, that only has one board).
+- The welcome dialog (`components/welcome.tsx`) is displayed over the board every time the app is opened when `ui.welcome.enabled` is true. Its texts and features are configured with the `ui.welcome.*` keys. It is rendered inside the editor (the `OverTheCanvas` component of the editor), so "Load from file" uses the `OPEN` action of the editor, that replaces the content of the current board.
+- There is one single HTML file (`index.html`, from `template.html`). The editor is not optimized for small screens: the template hides the app and displays a warning instead (only with CSS). Its `<title>` and meta tags (description, open graph, canonical) are generated by `webpack.config.js` from the `site.*` keys of the config.
 
 ### Profiles
 
 `profiles/*.ts` export a `Profile` (see `lib/types/profile.ts`):
 
 - `client`: storage client used to list / read / save documents (`local` → IndexedDB, `http` → Folio server). Clients live in `lib/clients/` and implement the `Client` interface of `lib/types/client.ts`.
-- `modules`: list of enabled modules, with their `path` (unique), `options`, and the optional `title` and `description` of the page (the title is displayed as `<title> - <site.title>`).
-- `config`: configuration of the ui, using flat keys like VS Code (`"sidebar.links": [{ path, name, icon }]`), read with `getConfig(key)` from `lib/config.ts`. The `site.*` keys (`site.title`, `site.description`, `site.url`, `site.image`) are the default metadata of all pages. The links of the sidebar of the dashboard are defined here, not by the modules. `webpack.config.js` checks that each link points to the path of a module.
+- `config`: configuration of the app, using flat keys like VS Code (`routing.mode`, `ui.welcome.enabled`, `site.title`...). The default value of each key is in `DEFAULT_CONFIG` (`lib/config.ts`) and the types in `Config` (`lib/types/profile.ts`): profiles only include the keys that change. Read them with `getConfig(key)`.
 
 Profiles are also imported by `webpack.config.js` with the native TypeScript support of Node (strip-only mode): they (and everything they import) must not use `enum` or other non-erasable syntax, and must not import code that touches `window` at load time.
 
 ### Other folders
 
-- `components/`, `contexts/`, `hooks/`, `lib/`: core of the editor (canvas, elements, tools, actions...) and shared UI. `components/editor.tsx` exports the `Editor` component used by the board module.
+- `components/`, `contexts/`, `hooks/`, `lib/`: core of the editor (canvas, elements, tools, actions...) and shared UI. `components/editor.tsx` exports the `Editor` component used by the board.
 - `contexts/session.tsx`: creates the client from the profile and manages the connection. `contexts/storage.tsx`: documents and preferences of the connected client.
 - `components/ui/`: generic UI components (button, dropdown, dialog...).
 - `scripts/`: build helpers, and the mock of the server api used by the dev server (`scripts/__stubs/`, served by `scripts/webpack-server.js` in `/_api`).
@@ -117,5 +92,5 @@ All document types (boards now, presentations later) share the same format, defi
 - Authentication: one access token (`token` field, `--token` or `FOLIO_TOKEN`; a random one is generated and printed if not provided). There is no login: the token is sent in the `X-Folio-Token` header of every request (like the API mode of Jupyter Server). The server also accepts `Authorization: Bearer <token>` (for scripts), but the app does not use it: proxies like the web preview of Google Cloud Shell or Google IAP use the authorization header for their own authentication and reject the request. `GET /auth` only checks that the token is valid (used by the client to connect and to resume the session), and the storage API requires the token. `GET /status` is public (health check). The `http` client saves the token in `localStorage` to resume the session.
 - Storage: `/storage` API (`GET /`, `POST /`, `GET|PATCH|DELETE /:id`), saved in a SQLite database using the built-in `node:sqlite` module (`database` field, `--database` or `FOLIO_DATABASE`, default `data/folio.db`; `:memory:` for an in-memory database), in a `documents` table with `id`, `value` and `metadata` (JSON text) columns. `PATCH` replaces the value (it always contains the full document), merges the metadata, and creates the document if it does not exist (like the local client).
 - It does not serve the static files of the app: nginx serves `www/` and forwards `/_api/*` to the server (so the app uses `/_api/auth` and `/_api/storage`).
-- Docker (`Dockerfile`, `docker/`): one image with nginx and the server, without `node_modules`. The build stage runs `yarn build:studio` (`yarn.lock` is not saved in the repository, so it must not be required by the image or the CI); the final image runs as the `node` user. `docker/entrypoint.sh` starts the server (always in `127.0.0.1:3000`, passed as arguments so the user can not change them) and nginx (port `8080`, `docker/nginx.conf`: `client_max_body_size 50m`, module pages with `try_files $uri $uri.html`, hashed js cached forever), and the container stops when one of them exits. The data volume is `/opt/folio/data` (database and optional `config.json`).
+- Docker (`Dockerfile`, `docker/`): one image with nginx and the server, without `node_modules`. The build stage runs `yarn build:studio` (`yarn.lock` is not saved in the repository, so it must not be required by the image or the CI); the final image runs as the `node` user. `docker/entrypoint.sh` starts the server (always in `127.0.0.1:3000`, passed as arguments so the user can not change them) and nginx (port `8080`, `docker/nginx.conf`: `client_max_body_size 50m`, hashed js cached forever), and the container stops when one of them exits. The data volume is `/opt/folio/data` (database and optional `config.json`).
 - The webpack dev server does not run `studio.ts`: it uses the mock of `scripts/__stubs/` (static responses, the access token is `12345`). Keep the mock in sync with the routes of the server.

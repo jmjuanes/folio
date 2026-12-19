@@ -1,35 +1,26 @@
-// available modules of the application
-export type ModuleType = "board" | "files" | "library" | "settings" | "landing";
+import type { RouterMode } from "../../contexts/router.tsx";
 
-// module enabled in a profile
-export type ProfileModule = {
-    type: ModuleType;
-    // url of the module: "/" generates "index.html", "/board" generates "board.html"
-    // note: the same type can be used in more than one module, with different paths and options
-    path: string;
-    // title and description of the page of the module (used in the <title> and meta tags)
-    // note: the title is displayed as "<title> - <site.title>", and the description
-    // replaces the "site.description" of the config
-    title?: string;
-    description?: string;
-    // specific options of the module
-    options?: Record<string, any>;
-};
-
-// link displayed in the sidebar of the dashboard
-export type SidebarLink = {
-    // path of the module to open, as defined in the modules of the profile
-    path: string;
-    name: string;
+// feature displayed in the welcome dialog
+export type WelcomeFeature = {
     // name of the icon (from mochicons)
-    icon?: string;
+    icon: string;
+    title: string;
+    description: string;
 };
 
-// configuration of the ui, using flat keys (for example "sidebar.links")
-export type ProfileConfig = {
-    "sidebar.links"?: SidebarLink[];
-    // metadata of the site, used in the <title> and meta tags of all pages
-    "site.title"?: string;
+// configuration of the app, using flat keys like VS Code (for example "routing.mode")
+// note: the default values are defined in lib/config.ts
+export type Config = {
+    // routing mode: "hash" saves the opened document in the url, "memory" does not allow
+    // to change the opened document from the url
+    "routing.mode": RouterMode;
+    // display a welcome dialog when the app is opened
+    "ui.welcome.enabled": boolean;
+    "ui.welcome.title": string;
+    "ui.welcome.description": string;
+    "ui.welcome.features": WelcomeFeature[];
+    // metadata of the site, used in the <title> and meta tags of the page
+    "site.title": string;
     "site.description"?: string;
     // public url of the site (for example "https://folio.josemi.xyz"), used in the open graph tags
     "site.url"?: string;
@@ -37,12 +28,14 @@ export type ProfileConfig = {
     "site.image"?: string;
 };
 
+export type ConfigKey = keyof Config;
+
 export type Profile = {
     name?: string;
     client: {
         type: "http" | "local";
         options?: Record<string, any>;
     };
-    modules: ProfileModule[];
-    config?: ProfileConfig;
+    // only the keys that change the default configuration
+    config?: Partial<Config>;
 };

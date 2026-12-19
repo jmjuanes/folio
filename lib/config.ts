@@ -1,7 +1,18 @@
 import profile from "@profile";
-import type { ProfileConfig } from "./types/profile.ts";
+import type { Config, ConfigKey } from "./types/profile.ts";
 
-// get the value of the given key of the configuration of the profile
-export const getConfig = <K extends keyof ProfileConfig>(key: K): ProfileConfig[K] => {
-    return profile.config?.[key];
+// default configuration of the app
+export const DEFAULT_CONFIG: Config = {
+    "routing.mode": "hash",
+    "ui.welcome.enabled": false,
+    "ui.welcome.title": "Welcome to Folio",
+    "ui.welcome.description": "A minimal digital whiteboard to sketch ideas, wireframe interfaces and map out flows.",
+    "ui.welcome.features": [],
+    "site.title": "Folio",
+};
+
+// get the value of the given key of the configuration, using the default value if the
+// profile does not change it
+export const getConfig = <K extends ConfigKey>(key: K): Config[K] => {
+    return (profile.config?.[key] ?? DEFAULT_CONFIG[key]) as Config[K];
 };

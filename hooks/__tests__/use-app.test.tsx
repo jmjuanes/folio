@@ -29,7 +29,7 @@ describe("useApp", () => {
         const { result } = renderHook(() => useApp());
         await result.current.createDocument();
         expect(storage.createDocument).toHaveBeenCalledWith({}, { name: "Untitled" });
-        expect(navigate).toHaveBeenCalledWith("./board#doc2");
+        expect(navigate).toHaveBeenCalledWith("doc2");
     });
 
     it("should rename a document updating only its metadata", async () => {
