@@ -14,72 +14,6 @@ import pkg from "./package.json" with {type: "json"};
 const profilePath = resolve(`./profiles/${process.env.FOLIO_PROFILE || "development"}.ts`);
 const profile = (await import(profilePath)).default;
 
-// resolve options of the app
-const resolveConfig = {
-    alias: {
-        "@profile": profilePath,
-    },
-    extensions: [".tsx", ".ts", ".js", ".jsx"],
-};
-
-// loaders of the app
-const moduleConfig = {
-    rules: [
-        {
-            test: /\.(j|t)sx?$/,
-            include: [
-                resolve("."),
-            ],
-            exclude: /(node_modules|www)/,
-            loader: "babel-loader",
-            options: {
-                presets: [
-                    "@babel/preset-env", 
-                    [
-                        "@babel/preset-react",
-                        {
-                            runtime: "automatic",
-                        },
-                    ],
-                    "@babel/preset-typescript",
-                ],
-                plugins: [
-                    "@babel/plugin-transform-runtime",
-                    // path.resolve("scripts/babel-plugin-obfuscate-classnames.js"),
-                ],
-            },
-        },
-        {
-            test: /\.(png|jpg|jpeg|svg)$/,
-            type: "asset/inline",
-        },
-        // {
-        //     test: /\.css$/,
-        //     use: [
-        //         "style-loader",
-        //         {
-        //             loader: "css-loader",
-        //             options: {
-        //                 modules: {
-        //                     localIdentName: "[name]__[local]___[hash:base64:5]",
-        //                 },
-        //             },
-        //         },
-        //     ],
-        // },
-    ],
-};
-
-// variables replaced in the code of the app
-const createDefinePlugin = () => {
-    return new webpack.DefinePlugin({
-        "process.env.VERSION": JSON.stringify(pkg.version),
-        "process.env.URL_REPOSITORY": JSON.stringify(pkg.repository),
-        "process.env.URL_ISSUES": JSON.stringify(pkg.bugs),
-        "process.env.URL_HOMEPAGE": JSON.stringify(pkg.homepage),
-    });
-};
-
 // escape the special characters of a value included in the html
 const escapeHtml = value => {
     return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -125,7 +59,7 @@ const renderTemplate = async () => {
     return template.replace(`</head>`, `${renderHead(getMetadata(profile.config || {}))}</head>`);
 };
 
-const appConfig = {
+export default {
     name: "app",
     mode: process.env.NODE_ENV || "development",
     target: "web",
@@ -154,7 +88,12 @@ const appConfig = {
     //         type: "module",
     //     },
     // },
-    resolve: resolveConfig,
+    resolve: {
+        alias: {
+            "@profile": profilePath,
+        },
+        extensions: [".tsx", ".ts", ".js", ".jsx"],
+    },
     optimization: {
         minimize: true,
         minimizer: [
@@ -201,9 +140,60 @@ const appConfig = {
             writeToDisk: true,
         },
     },
-    module: moduleConfig,
+    module: {
+        rules: [
+            {
+                test: /\.(j|t)sx?$/,
+                include: [
+                    resolve("."),
+                ],
+                exclude: /(node_modules|www)/,
+                loader: "babel-loader",
+                options: {
+                    presets: [
+                        "@babel/preset-env", 
+                        [
+                            "@babel/preset-react",
+                            {
+                                runtime: "automatic",
+                            },
+                        ],
+                        "@babel/preset-typescript",
+                    ],
+                    plugins: [
+                        "@babel/plugin-transform-runtime",
+                        // path.resolve("scripts/babel-plugin-obfuscate-classnames.js"),
+                    ],
+                },
+            },
+            {
+                test: /\.(png|jpg|jpeg|svg)$/,
+                type: "asset/inline",
+            },
+            // {
+            //     test: /\.css$/,
+            //     use: [
+            //         "style-loader",
+            //         {
+            //             loader: "css-loader",
+            //             options: {
+            //                 modules: {
+            //                     localIdentName: "[name]__[local]___[hash:base64:5]",
+            //                 },
+            //             },
+            //         },
+            //     ],
+            // },
+        ],
+    },
     plugins: [
         new webpack.ProgressPlugin(),
+        new webpack.DefinePlugin({
+            "process.env.VERSION": JSON.stringify(pkg.version),
+            "process.env.URL_REPOSITORY": JSON.stringify(pkg.repository),
+            "process.env.URL_ISSUES": JSON.stringify(pkg.bugs),
+            "process.env.URL_HOMEPAGE": JSON.stringify(pkg.homepage),
+        }),
         createDefinePlugin(),
         new CopyWebpackPlugin({
             patterns: [
@@ -226,9 +216,9 @@ const appConfig = {
         new HtmlWebpackPlugin({
             templateContent: () => renderTemplate(),
             filename: "index.html",
-            chunks: ["app"],
+            chunks: [
+                "app",
+            ],
         }),
     ],
 };
-
-export default appConfig;
