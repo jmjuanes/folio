@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import classNames from "classnames";
 import { Board } from "./components/board.tsx";
 import { ConnectionGuardian } from "./components/connection.tsx";
 import { Loading } from "./components/loading.jsx";
@@ -47,21 +48,31 @@ const Content = (): JSX.Element => {
 // note: the app is hidden in small screens, where a warning is displayed instead (see template.html)
 export const App = (): JSX.Element => {
     // note: the welcome is displayed every time that the app is opened
-    const [welcome, setWelcome] = useState<boolean>(() => getConfig("ui.welcome.enabled"));
+    const [welcome, setWelcome] = useState<boolean>(() => {
+        return getConfig("ui.welcome.enabled");
+    });
+    // customize the container style of the editor
+    const isSidebarVisible = !!getConfig("ui.sidebar.enabled");
+    const contentStyle = classNames("relative grow-1 h-full min-w-0 shrink-0", {
+        "pt-2 pb-2 pr-2": isSidebarVisible,
+    });
+
     return (
         <ToasterProvider>
             <RouterProvider mode={getConfig("routing.mode")}>
                 <SessionProvider>
                     <StorageProvider>
-                        <div className="fixed top-0 left-0 h-full w-full text-gray-800">
+                        <div className="fixed top-0 left-0 h-full w-full min-h-0 min-w-0 text-gray-800 bg-gray-100">
                             <ConnectionGuardian>
                                 <SurfaceProvider>
-                                    <div className="flex w-full h-full">
+                                    <div className="flex w-full h-full min-h-0 min-w-0">
                                         {getConfig("ui.sidebar.enabled") && (
                                             <Sidebar />
                                         )}
-                                        <div className="relative grow-1 h-full min-w-0">
-                                            <Content />
+                                        <div className={contentStyle}>
+                                            <div className="relative overflow-hidden rounded-3xl w-full h-full bg-white">
+                                                <Content />
+                                            </div>
                                         </div>
                                     </div>
                                     <SurfaceOutlet />
