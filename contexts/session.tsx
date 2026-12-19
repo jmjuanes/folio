@@ -4,7 +4,7 @@ import { createClientFromProfile } from "../lib/clients/index.ts";
 import type { JSX, PropsWithChildren } from "react";
 import type { Client } from "../lib/types/client.ts";
 
-// idle: no module has requested the session yet
+// idle: the session has not been requested yet
 // restoring: looking for a previous session
 // disconnected: waiting for the user to provide the credentials
 // connecting: credentials sent, waiting for the client
@@ -53,8 +53,7 @@ export const SessionProvider = (props: PropsWithChildren): JSX.Element => {
     const [status, setStatus] = useState<SessionStatus>("idle");
     const [error, setError] = useState<Error | null>(null);
 
-    // note: the session is not restored when the app is loaded, but the first time that
-    // a module needs it, so pages like the landing do not connect the client
+    // note: the session is restored the first time that it is needed (see ConnectionGuardian)
     const resume = useCallback(async () => {
         setStatus("restoring");
         setError(null);
