@@ -1,10 +1,8 @@
 import { Fragment } from "react";
-import { renderIcon, DrawingIcon, FolderIcon } from "mochicons/react";
-import { ACTIONS } from "../constants.ts";
-import { Button, ButtonVariant } from "./ui/button.tsx";
+import { renderIcon, DrawingIcon } from "mochicons/react";
+import { Button } from "./ui/button.tsx";
 import { Centered } from "./ui/centered.tsx";
 import { Overlay } from "./ui/overlay.tsx";
-import { useActions } from "../contexts/actions.tsx";
 import { getConfig } from "../lib/config.ts";
 import type { JSX } from "react";
 
@@ -14,7 +12,6 @@ export type WelcomeProps = {
 
 // @description content of the welcome dialog, configured in the profile ("ui.welcome.*")
 export const WelcomeContent = (props: WelcomeProps): JSX.Element => {
-    const { dispatchAction } = useActions();
     const features = getConfig("ui.welcome.features");
     return (
         <div className="w-full max-w-lg p-8 rounded-3xl border-1 border-gray-200 bg-white shadow-lg">
@@ -39,34 +36,17 @@ export const WelcomeContent = (props: WelcomeProps): JSX.Element => {
                     ))}
                 </div>
             )}
-            <div className="flex items-center gap-2">
-                <Button className="w-full" onClick={() => props.onClose()}>
-                    <div className="flex items-center text-lg">
-                        <DrawingIcon />
-                    </div>
-                    <div className="font-bold">Start drawing</div>
-                </Button>
-                <Button
-                    variant={ButtonVariant.SECONDARY}
-                    className="w-full"
-                    onClick={() => {
-                        // note: opening a file replaces the content of the current board
-                        props.onClose();
-                        dispatchAction(ACTIONS.OPEN);
-                    }}
-                >
-                    <div className="flex items-center text-lg">
-                        <FolderIcon />
-                    </div>
-                    <div className="font-medium">Load from file</div>
-                </Button>
-            </div>
+            <Button className="w-full" onClick={() => props.onClose()}>
+                <div className="flex items-center text-lg">
+                    <DrawingIcon />
+                </div>
+                <div className="font-bold">Start drawing</div>
+            </Button>
         </div>
     );
 };
 
-// @description welcome dialog, displayed over the board when the app is opened
-// note: it must be rendered inside the editor, as it uses the actions of the editor
+// @description welcome dialog, displayed over the app when it is opened
 export const Welcome = (props: WelcomeProps): JSX.Element => {
     return (
         <Fragment>
