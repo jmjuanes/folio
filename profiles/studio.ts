@@ -9,19 +9,7 @@ export default {
             host: "/_api",
         },
     },
-    modules: [
-        {
-            type: "files",
-            path: "/",
-        },
-        {
-            type: "board",
-            path: "/board",
-        },
-    ],
     config: {
-        "sidebar.links": [
-            { path: "/", name: "Files", icon: "files" },
-        ],
+        "routing.mode": "hash",
     },
 } as Profile;

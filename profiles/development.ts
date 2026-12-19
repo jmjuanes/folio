@@ -10,43 +10,9 @@ export default {
             host: "/_api",
         },
     },
-    modules: [
-        {
-            type: "landing",
-            path: "/",
-            title: "The minimal digital whiteboard",
-        },
-        {
-            type: "files",
-            path: "/dashboard",
-            title: "Home",
-            options: {
-                title: "Home",
-            },
-        },
-        {
-            type: "library",
-            path: "/library",
-            title: "Library",
-        },
-        {
-            type: "settings",
-            path: "/settings",
-            title: "Settings",
-        },
-        {
-            type: "board",
-            path: "/board",
-            title: "Board",
-        },
-    ],
     config: {
+        "routing.mode": "hash",
         "site.title": "Folio",
         "site.description": "Sketch ideas, wireframe interfaces and map out flows on an infinite canvas. Free, open source and private: no sign-up, no install.",
-        "sidebar.links": [
-            { path: "/dashboard", name: "Home", icon: "home" },
-            { path: "/library", name: "Library", icon: "books" },
-            { path: "/settings", name: "Settings", icon: "cog" },
-        ],
     },
 } as Profile;

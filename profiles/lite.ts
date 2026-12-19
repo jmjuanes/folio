@@ -3,7 +3,7 @@ import { getMetadataKey } from "../lib/clients/local.ts";
 import type { Profile } from "../lib/types/profile.ts";
 import type { UseStore } from "idb-keyval";
 
-// folio lite only allows one single board, saved with this id
+// id of the board migrated from the previous version of folio lite
 const BOARD_ID = "board";
 
 // keys used by the previous version of folio lite
@@ -62,22 +62,22 @@ export default {
             initialize: migrateLegacyData,
         },
     },
-    modules: [
-        {
-            type: "landing",
-            path: "/",
-            title: "The minimal digital whiteboard",
-        },
-        {
-            type: "board",
-            path: "/board",
-            title: "Board",
-            options: {
-                documentId: BOARD_ID,
-            },
-        },
-    ],
     config: {
+        // the opened board can not be changed from the url
+        "routing.mode": "memory",
+        "ui.welcome.enabled": true,
+        "ui.welcome.features": [
+            {
+                icon: "shield-check",
+                title: "Private.",
+                description: "Your boards are saved in your browser: no sign-up, no servers.",
+            },
+            {
+                icon: "drawing",
+                title: "Infinite canvas.",
+                description: "Sketch ideas, wireframe interfaces and map out flows without limits.",
+            },
+        ],
         "site.title": "Folio",
         "site.description": "Sketch ideas, wireframe interfaces and map out flows on an infinite canvas. Free, open source and private: no sign-up, no install.",
         "site.url": "https://folio.josemi.xyz",
