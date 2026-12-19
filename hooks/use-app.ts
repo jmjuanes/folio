@@ -2,7 +2,6 @@ import { useCallback, useMemo } from "react";
 import { loadFromJson, saveAsJson } from "../lib/json.ts";
 import { useStorage } from "../contexts/storage.tsx";
 import { useNavigate } from "../contexts/router.tsx";
-import { getModuleUrl } from "../lib/modules.ts";
 
 export type App = {
     createDocument: () => void;
@@ -19,9 +18,9 @@ export const useApp = (): App => {
     const storage = useStorage();
     const navigate = useNavigate();
 
-    // open the given document in the board module
+    // open the given document in the board
     const openDocument = useCallback((id: string) => {
-        navigate(getModuleUrl("board", id) || "#" + id);
+        navigate(id);
     }, [navigate]);
 
     // create a new document with the provided data
