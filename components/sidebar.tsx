@@ -243,7 +243,7 @@ export const Sidebar = (): JSX.Element => {
     const displayDisconnect = Object.keys(session.fields || {}).length > 0;
 
     return (
-        <div className={classNames("h-full shrink-0 flex flex-col gap-4 p-3 border-r-1 border-gray-200 bg-gray-50", collapsed ? "w-16" : "w-64")}>
+        <div className={classNames("h-full shrink-0 flex flex-col gap-4 p-3", collapsed ? "w-16" : "w-64")}>
             <div className="flex flex-col gap-1">
                 <SidebarButton
                     icon={collapsed ? "sidebar-left-open" : "sidebar-left-close"}
