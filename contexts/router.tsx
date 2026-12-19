@@ -46,10 +46,13 @@ const createMemoryHistory = (initialLocation: string = ""): History => {
     };
 };
 
+// navigate method for the router
+type RouterNavigate = (to: string) => void;
+
 // router context value
 type RouterContextValue = {
     location: string;
-    navigate: (to: string) => void;
+    navigate: RouterNavigate;
 };
 
 // internal router context
@@ -61,7 +64,7 @@ export const useLocation = (): string => {
 };
 
 // @description hook to get the function to navigate to a new location
-export const useNavigate = (): ((to: string) => void) => {
+export const useNavigate = (): RouterNavigate => {
     return useContext(RouterContext).navigate;
 };
 
