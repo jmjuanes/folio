@@ -19,6 +19,11 @@ export type Config = {
     "ui.welcome.title": string;
     "ui.welcome.description": string;
     "ui.welcome.features": WelcomeFeature[];
+    // display the sidebar with the list of documents and the actions to manage them
+    "ui.sidebar.enabled": boolean;
+    // maximum number of documents that the user can have (null: no limit)
+    // note: it is only a limit of the ui, the storage does not check it
+    "quotas.maxDocuments": number | null;
     // metadata of the site, used in the <title> and meta tags of the page
     "site.title": string;
     "site.description"?: string;
