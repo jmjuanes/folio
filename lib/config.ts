@@ -8,6 +8,8 @@ export const DEFAULT_CONFIG: Config = {
     "ui.welcome.title": "Welcome to Folio",
     "ui.welcome.description": "A minimal digital whiteboard to sketch ideas, wireframe interfaces and map out flows.",
     "ui.welcome.features": [],
+    "ui.sidebar.enabled": false,
+    "quotas.maxDocuments": null,
     "site.title": "Folio",
 };
 

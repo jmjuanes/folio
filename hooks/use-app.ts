@@ -1,11 +1,15 @@
 import { useCallback, useMemo } from "react";
 import { loadFromJson, saveAsJson } from "../lib/json.ts";
 import { useStorage } from "../contexts/storage.tsx";
-import { useNavigate } from "../contexts/router.tsx";
+import { useLocation, useNavigate } from "../contexts/router.tsx";
+import { getConfig } from "../lib/config.ts";
 
 export type App = {
-    createDocument: () => void;
-    importDocument: () => void;
+    // false when the user has reached the maximum number of documents ("quotas.maxDocuments")
+    canCreateDocument: boolean;
+    createDocument: () => Promise<void>;
+    // import a .folio file as a new document
+    importDocument: () => Promise<void>;
     openLastEditedDocument: () => void;
     renameDocument: (id: string, name: string) => Promise<void>;
     duplicateDocument: (id: string) => Promise<void>;
@@ -16,7 +20,10 @@ export type App = {
 // hook to manage app
 export const useApp = (): App => {
     const storage = useStorage();
+    const location = useLocation();
     const navigate = useNavigate();
+    const maxDocuments = getConfig("quotas.maxDocuments");
+    const canCreateDocument = maxDocuments === null || storage.documents.length < maxDocuments;
 
     // open the given document in the board
     const openDocument = useCallback((id: string) => {
@@ -36,18 +43,18 @@ export const useApp = (): App => {
     }, [storage]);
 
     return useMemo(() => ({
-        createDocument: () => {
-            return createNewDocument({});
+        canCreateDocument: canCreateDocument,
+        createDocument: async () => {
+            if (canCreateDocument) {
+                await createNewDocument({});
+            }
         },
         importDocument: async () => {
-            try {
+            if (canCreateDocument) {
                 const imported = await loadFromJson();
                 if (imported?.document) {
-                    createNewDocument(imported.document, imported.title);
+                    await createNewDocument(imported.document, imported.title);
                 }
-            }
-            catch (error) {
-                console.error(error);
             }
         },
         openLastEditedDocument: () => {
@@ -62,72 +69,25 @@ export const useApp = (): App => {
             return storage.updateMetadata(id, { name: name || "Untitled" });
         },
         duplicateDocument: async (id: string) => {
-            const value = await storage.getDocument(id);
-            await storage.createDocument(value, {
-                name: `Copy of ${getDocumentName(id)}`,
-            });
+            if (canCreateDocument) {
+                const value = await storage.getDocument(id);
+                await storage.createDocument(value, {
+                    name: `Copy of ${getDocumentName(id)}`,
+                });
+            }
         },
         downloadDocument: async (id: string) => {
             const value = await storage.getDocument(id);
             // note: the name of the document is used as the title of the exported file
             await saveAsJson(value, getDocumentName(id));
         },
-        deleteDocument: (id: string) => {
-            return storage.deleteDocument(id);
+        deleteDocument: async (id: string) => {
+            await storage.deleteDocument(id);
+            // the opened document has been deleted: open the last edited document (or a new one,
+            // if there are no more documents), as the board always needs a document
+            if (id === location) {
+                navigate("");
+            }
         },
-    }), [storage, createNewDocument, openDocument, getDocumentName]);
-    // list of available actions
-    // const actions = useMemo(() => {
-    //     return {
-    //         [AppActions.CONFIRMATION]: (value: any) => {
-    //             return dispatchConfirmation(value as Confirmation);
-    //         },
-    //         [AppActions.CREATE_DOCUMENT]: () => {
-    //             return createNewDocument({});
-    //         },
-    //         [AppActions.IMPORT_DOCUMENT]: async () => {
-    //             try {
-    //                 const documentFromJson = await loadFromJson();
-    //                 return createNewDocument(documentFromJson);
-    //             }
-    //             catch (error) {
-    //                 console.error(error);
-    //             }
-    //         },
-    //         [AppActions.DOWNLOAD_DOCUMENT]: async (id: string) => {
-    //             // storage.getDocument returns the value of the document
-    //             // (it can be a serialized JSON, depending on the client)
-    //             const value = await storage?.getDocument(id);
-    //             if (value) {
-    //                 return saveAsJson(typeof value === "string" ? JSON.parse(value) : value);
-    //             }
-    //         },
-    //         [AppActions.DUPLICATE_DOCUMENT]: async (id: string) => {
-    //             const originalDocument = await storage?.getDocument(id);
-    //             if (originalDocument) {
-    //                 return storage.createDocument({
-    //                     ...originalDocument,
-    //                     title: `Copy of ${originalDocument.title || "Untitled"}`,
-    //                 });
-    //             }
-    //         },
-    //         [AppActions.DELETE_DOCUMENT]: async (id: string) => {
-    //             try {
-    //                 // the name is in the metadata of the list, getDocument only returns the value
-    //                 const documentName = storage.documents.find(entry => entry.id === id)?.metadata?.name || "Untitled";
-    //                 await dispatchConfirmation({
-    //                     title: "Delete document",
-    //                     message: `Do you want to delete the document '${documentName}'?`,
-    //                 });
-    //                 await storage?.deleteDocument(id);
-    //             }
-    //             catch (error) {
-    //                 console.error(error);
-    //             }
-    //         },
-    //         [AppActions.OPEN_LAST_EDITED_DOCUMENT]: async () => {
-    //             return openLastEditedDocument();
-    //         },
-    //     };
-    // }, [storage, dispatchConfirmation, createNewDocument, openLastEditedDocument]);
+    }), [storage, location, navigate, canCreateDocument, createNewDocument, openDocument, getDocumentName]);
 };

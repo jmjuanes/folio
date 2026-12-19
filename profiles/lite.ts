@@ -65,6 +65,9 @@ export default {
     config: {
         // the opened board can not be changed from the url
         "routing.mode": "memory",
+        "ui.sidebar.enabled": true,
+        // folio lite only allows one single board
+        "quotas.maxDocuments": 1,
         "ui.welcome.enabled": true,
         "ui.welcome.features": [
             {

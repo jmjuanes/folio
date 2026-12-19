@@ -1,25 +1,17 @@
-import { useMemo, useEffect } from "react";
+import { useMemo } from "react";
 import { useState, useCallback } from "react";
 import { VERSION } from "../constants.ts";
 import { migrate } from "../lib/migrate.ts";
-import { Loading } from "./loading.jsx";
 import { Editor } from "./editor.tsx";
 import { Preferences, PreferencesContent } from "./preferences.tsx";
 import { Title } from "./title.tsx";
-import { Welcome } from "./welcome.tsx";
 import { NotFound } from "./not-found.tsx";
 // import { Library } from "./library.tsx";
 import { useStorage } from "../contexts/storage.tsx";
-import { useLocation } from "../contexts/router.tsx";
-import { useApp } from "../hooks/use-app.ts";
-import { getConfig } from "../lib/config.ts";
 import type { JSX } from "react";
 
 export type BoardProps = {
     id: string;
-    // display the welcome dialog over the board
-    welcome?: boolean;
-    onWelcomeClose?: () => void;
 };
 
 // @description board: editor of the document with the given id
@@ -42,9 +34,6 @@ export const Board = (props: BoardProps): JSX.Element => {
                     }}
                 />
             ),
-            OverTheCanvas: props.welcome ? () => (
-                <Welcome onClose={() => props.onWelcomeClose?.()} />
-            ) : null,
             // Library: Library,
             Preferences: () => (
                 <Preferences>
@@ -58,7 +47,7 @@ export const Board = (props: BoardProps): JSX.Element => {
                 </Preferences>
             ),
         };
-    }, [storage, storage.ready, id, name, props.welcome, props.onWelcomeClose]);
+    }, [storage, storage.ready, id, name]);
 
     // merge user preferences with pre-defined preferences of the application
     // const mergedPreferences = useMemo(() => {
@@ -138,41 +127,6 @@ export const Board = (props: BoardProps): JSX.Element => {
             components={componentsOverrides}
             preferences={storage.preferences || {}}
             onPreferencesChange={handlePreferencesChange}
-        />
-    );
-};
-
-// @description open the document of the current location, or the last edited document
-// (or a new one) if no document is provided
-export const BoardDocument = (): JSX.Element => {
-    const id = useLocation();
-    const storage = useStorage();
-    const app = useApp();
-    // note: the welcome is displayed every time that the app is opened
-    const [welcome, setWelcome] = useState<boolean>(() => getConfig("ui.welcome.enabled"));
-    const handleWelcomeClose = useCallback(() => setWelcome(false), [setWelcome]);
-
-    useEffect(() => {
-        // note: documents are not available until the storage is ready
-        if (storage.ready && !id) {
-            app.openLastEditedDocument();
-        }
-    }, [storage.ready, id]);
-
-    // wait until the documents of the storage are loaded, and we are redirected
-    // to the last edited document
-    if (!storage.ready || !id) {
-        return (
-            <Loading className="w-full h-full" />
-        );
-    }
-
-    return (
-        <Board
-            key={id}
-            id={id}
-            welcome={welcome}
-            onWelcomeClose={handleWelcomeClose}
         />
     );
 };

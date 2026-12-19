@@ -11,5 +11,6 @@ export default {
     },
     config: {
         "routing.mode": "hash",
+        "ui.sidebar.enabled": true,
     },
 } as Profile;

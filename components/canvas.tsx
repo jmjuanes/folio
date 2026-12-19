@@ -405,10 +405,17 @@ export const Canvas = (props: CanvasProps): JSX.Element => {
         document.addEventListener(EVENTS.KEY_UP, handleKeyUp);
         document.addEventListener(EVENTS.PASTE, handlePaste);
         window.addEventListener(EVENTS.RESIZE, handleResize);
+        // the canvas can also change its size without resizing the window (for example, when
+        // the sidebar of the app is collapsed or expanded)
+        const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => handleResize()) : null;
+        if (canvasRef.current) {
+            resizeObserver?.observe(canvasRef.current);
+        }
 
         // We need to call the resize for the first time
         handleResize();
         return () => {
+            resizeObserver?.disconnect();
             if (target) {
                 target.removeEventListener(EVENTS.GESTURE_START, preventDefault);
                 target.removeEventListener(EVENTS.GESTURE_CHANGE, preventDefault);

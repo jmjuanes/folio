@@ -12,6 +12,7 @@ export default {
     },
     config: {
         "routing.mode": "hash",
+        "ui.sidebar.enabled": true,
         "site.title": "Folio",
         "site.description": "Sketch ideas, wireframe interfaces and map out flows on an infinite canvas. Free, open source and private: no sign-up, no install.",
     },
