@@ -194,7 +194,6 @@ export default {
             "process.env.URL_ISSUES": JSON.stringify(pkg.bugs),
             "process.env.URL_HOMEPAGE": JSON.stringify(pkg.homepage),
         }),
-        createDefinePlugin(),
         new CopyWebpackPlugin({
             patterns: [
                 {
