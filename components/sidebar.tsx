@@ -177,7 +177,7 @@ const DocumentItem = (props: DocumentItemProps): JSX.Element => {
     });
     return (
         <div className={itemClass} title={props.metadata?.name || "Untitled"} onClick={() => navigate(props.id)}>
-            <div className="text-sm font-medium truncate grow-1">
+            <div className="text-sm font-normal truncate grow-1">
                 {props.metadata?.name || "Untitled"}
             </div>
             <div className="shrink-0" onClick={(event: SyntheticEvent) => event.stopPropagation()}>
