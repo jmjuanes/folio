@@ -1,64 +1,28 @@
-import { Fragment, useMemo, useEffect } from "react";
+import { useMemo, useEffect } from "react";
 import { useState, useCallback } from "react";
-import { VERSION } from "../../constants.ts";
-import { migrate } from "../../lib/migrate.ts";
-import { Loading } from "../loading.jsx";
-import { Editor } from "../editor.tsx";
-import { Preferences, PreferencesContent } from "../preferences.tsx";
-import { Title } from "../title.tsx";
-import { Menu, MenuAction, MenuContent, MenuSeparator } from "../menu.tsx";
-import { useDropdownPortal } from "../ui/dropdown.tsx";
-import { NotFound } from "../not-found.tsx";
-import { MobileGuardian } from "../mobile-guardian.tsx";
-import { ConnectionGuardian } from "../connection.tsx";
-// import { Library } from "../library.tsx";
-import { useStorage } from "../../contexts/storage.tsx";
-import { useLocation, useNavigate } from "../../contexts/router.tsx";
-import { useApp } from "../../hooks/use-app.ts";
-import { useModule } from "../../hooks/use-module.ts";
-import { getModule, getModuleUrl } from "../../lib/modules.ts";
-import { getConfig } from "../../lib/config.ts";
+import { VERSION } from "../constants.ts";
+import { migrate } from "../lib/migrate.ts";
+import { Loading } from "./loading.jsx";
+import { Editor } from "./editor.tsx";
+import { Preferences, PreferencesContent } from "./preferences.tsx";
+import { Title } from "./title.tsx";
+import { Welcome } from "./welcome.tsx";
+import { NotFound } from "./not-found.tsx";
+// import { Library } from "./library.tsx";
+import { useStorage } from "../contexts/storage.tsx";
+import { useLocation } from "../contexts/router.tsx";
+import { useApp } from "../hooks/use-app.ts";
+import { getConfig } from "../lib/config.ts";
 import type { JSX } from "react";
-
-// options of the board module, configured in the profile
-export type BoardOptions = {
-    // always open the same document (for example, 'board' for a single-board installation)
-    documentId?: string;
-};
 
 export type BoardProps = {
     id: string;
+    // display the welcome dialog over the board
+    welcome?: boolean;
+    onWelcomeClose?: () => void;
 };
 
-// @description content of the main menu of the board
-// it adds a link to go back to the list of documents, if the files module is enabled
-const BoardMenuContent = (): JSX.Element => {
-    const dropdown = useDropdownPortal();
-    const navigate = useNavigate();
-    const filesUrl = getModuleUrl("files");
-    // name of the files module in the sidebar of the dashboard (for example, "Home")
-    const filesName = getConfig("sidebar.links")?.find(link => link.path === getModule("files")?.path)?.name;
-    return (
-        <Fragment>
-            {filesUrl && (
-                <Fragment>
-                    <MenuAction
-                        icon="arrow-left"
-                        text={`Back to ${filesName || "files"}`}
-                        onClick={() => {
-                            dropdown.close();
-                            navigate(filesUrl);
-                        }}
-                    />
-                    <MenuSeparator />
-                </Fragment>
-            )}
-            <MenuContent />
-        </Fragment>
-    );
-};
-
-// board component
+// @description board: editor of the document with the given id
 export const Board = (props: BoardProps): JSX.Element => {
     const id = props.id;
     const storage = useStorage();
@@ -78,11 +42,9 @@ export const Board = (props: BoardProps): JSX.Element => {
                     }}
                 />
             ),
-            Menu: () => (
-                <Menu>
-                    <BoardMenuContent />
-                </Menu>
-            ),
+            OverTheCanvas: props.welcome ? () => (
+                <Welcome onClose={() => props.onWelcomeClose?.()} />
+            ) : null,
             // Library: Library,
             Preferences: () => (
                 <Preferences>
@@ -96,7 +58,7 @@ export const Board = (props: BoardProps): JSX.Element => {
                 </Preferences>
             ),
         };
-    }, [storage, storage.ready, id, name]);
+    }, [storage, storage.ready, id, name, props.welcome, props.onWelcomeClose]);
 
     // merge user preferences with pre-defined preferences of the application
     // const mergedPreferences = useMemo(() => {
@@ -180,54 +142,37 @@ export const Board = (props: BoardProps): JSX.Element => {
     );
 };
 
-// @description open the document of the board
-// the document to open is provided in the hash of the url (board#<id>)
-const BoardDocument = (): JSX.Element => {
-    const options = (useModule()?.options || {}) as BoardOptions;
-    const location = useLocation();
+// @description open the document of the current location, or the last edited document
+// (or a new one) if no document is provided
+export const BoardDocument = (): JSX.Element => {
+    const id = useLocation();
     const storage = useStorage();
     const app = useApp();
-    const id = options.documentId || location;
-    const exists = storage.documents.some(entry => entry.id === id);
+    // note: the welcome is displayed every time that the app is opened
+    const [welcome, setWelcome] = useState<boolean>(() => getConfig("ui.welcome.enabled"));
+    const handleWelcomeClose = useCallback(() => setWelcome(false), [setWelcome]);
 
     useEffect(() => {
         // note: documents are not available until the storage is ready
-        if (!storage.ready) {
-            return;
-        }
-        // case 1: fixed document that does not exist yet, so we have to create it
-        if (options.documentId && !exists) {
-            storage.createDocument({}, { type: "board" }, options.documentId);
-        }
-        // case 2: no document provided, so we open the last edited document (or a new one)
-        else if (!id) {
+        if (storage.ready && !id) {
             app.openLastEditedDocument();
         }
-    }, [storage.ready, id, exists]);
+    }, [storage.ready, id]);
 
-    // wait until the documents of the storage are loaded, and the document is created
-    // or we are redirected to the last edited document
-    if (!storage.ready || !id || (options.documentId && !exists)) {
+    // wait until the documents of the storage are loaded, and we are redirected
+    // to the last edited document
+    if (!storage.ready || !id) {
         return (
             <Loading className="w-full h-full" />
         );
     }
 
     return (
-        <Board key={id} id={id} />
-    );
-};
-
-// @description board module
-// note: the editor uses the full screen, and it is not optimized for small screens
-export const BoardModule = (): JSX.Element => {
-    return (
-        <div className="fixed top-0 left-0 h-full w-full text-gray-800">
-            <MobileGuardian>
-                <ConnectionGuardian>
-                    <BoardDocument />
-                </ConnectionGuardian>
-            </MobileGuardian>
-        </div>
+        <Board
+            key={id}
+            id={id}
+            welcome={welcome}
+            onWelcomeClose={handleWelcomeClose}
+        />
     );
 };
