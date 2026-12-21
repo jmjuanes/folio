@@ -69,7 +69,8 @@ Profiles are also imported by `webpack.config.js` with the native TypeScript sup
 - `contexts/session.tsx`: creates the client from the profile and manages the connection. `contexts/storage.tsx`: documents and preferences of the connected client.
 - `components/ui/`: generic UI components (button, dropdown, dialog...).
 - `scripts/`: build helpers, and the mock of the server api used by the dev server (`scripts/__stubs/`, served by `scripts/webpack-server.js` in `/_api`).
-- `_redirects`: redirects of Folio Lite in Cloudflare Pages, copied to `www/` only when building the `lite` profile. `.github/workflows/deploy.yml` deploys `www/` (Lite) to Cloudflare and the website (docs + landing) to GitHub Pages.
+- `_redirects`: redirects of Folio Lite in Cloudflare Pages, copied to `www/` only when building the `lite` profile. `.github/workflows/deploy.yml` deploys `www/` (Lite) to Cloudflare. The marketing page of Folio lives in another repository (josemi.xyz/folio), and GitHub Pages is not used.
+- `docs/`: user documentation, plain markdown files (there is no documentation site; `/docs` of Folio Lite redirects to the folder in GitHub).
 
 ### Document format
 
