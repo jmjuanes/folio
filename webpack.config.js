@@ -201,11 +201,11 @@ export default {
                     to: "low.css",
                 },
                 {
-                    from: resolve("./resources/favicon-32x32.png"),
+                    from: resolve("./assets/favicon-32x32.png"),
                     to: "favicon.png",
                 },
                 {
-                    from: resolve("./resources/og.png"),
+                    from: resolve("./assets/og.png"),
                     to: "og.png",
                 },
                 // redirects of folio lite, that is deployed in cloudflare pages (folio.josemi.xyz)

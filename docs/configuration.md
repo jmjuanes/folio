@@ -1,20 +1,14 @@
----
-title: "Configuration"
-description: "Setting up all necessary configuration to run folio studio."
-permalink: "/docs/studio/configuration.html"
-prevPage: "docs/installation.md"
-nextPage: "docs/persistence.md"
----
+# Configuration
 
 Folio Studio can be configured with a JSON configuration file, with environment variables or with command line arguments. Command line arguments take precedence over environment variables, and environment variables take precedence over the configuration file.
 
 ## Configuration file
 
-When running Folio Studio with Docker, the configuration file is read from `/opt/folio/data/config.json`, inside the data volume (see the Persistence guide). You can also provide a different path with the `FOLIO_CONFIG` environment variable.
+When running Folio Studio with Docker, the configuration file is read from `/opt/folio/data/config.json`, inside the data volume (see the [Persistence](./persistence.md) guide). You can also provide a different path with the `FOLIO_CONFIG` environment variable.
 
 This is an example of configuration file, with the default values:
 
-```json icon="code" label="JSON"
+```json
 {
     "$schema": "https://raw.githubusercontent.com/jmjuanes/folio/main/schema/studio.schema.json",
     "token": "",
@@ -26,9 +20,9 @@ The `$schema` field is optional: it allows code editors like VS Code to validate
 
 ### Access token
 
-The `token` field defines a fixed access token to use Folio Studio. If it is empty, a new token is generated and printed in the logs every time the server starts. See the Authentication guide.
+The `token` field defines a fixed access token to use Folio Studio. If it is empty, a new token is generated and printed in the logs every time the server starts. See the [Authentication](./authentication.md) guide.
 
-```json icon="code" label="JSON"
+```json
 {
     "token": "your-access-token"
 }
@@ -38,7 +32,7 @@ The `token` field defines a fixed access token to use Folio Studio. If it is emp
 
 The `database` field defines the path to the SQLite database where the documents are saved. Relative paths are resolved from the working directory (`/opt/folio` in the Docker image). The special value `:memory:` uses an in-memory database, that is cleared when the server stops.
 
-```json icon="code" label="JSON"
+```json
 {
     "database": "data/folio.db"
 }
