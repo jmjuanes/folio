@@ -52,4 +52,36 @@ describe("<StorageProvider />", () => {
             expect(screen.getByTestId("state").textContent).toBe("ready:doc2,doc1");
         });
     });
+
+    it("should only send the changed metadata when a document is updated", async () => {
+        const update = jest.fn(async () => {});
+        session.client = {
+            list: async () => ([
+                { id: "doc1", metadata: { name: "Old name", updated_at: 1 } },
+            ]),
+            get: async () => ({ value: {} }),
+            update: update,
+        };
+        let storage: any = null;
+        const StorageRef = () => {
+            storage = useStorage();
+            return <StorageState />;
+        };
+        render(
+            <StorageProvider>
+                <StorageRef />
+            </StorageProvider>
+        );
+        await waitFor(() => {
+            expect(screen.getByTestId("state").textContent).toBe("ready:doc1");
+        });
+        await act(async () => {
+            await storage.updateDocument("doc1", { elements: [] });
+        });
+        const data: any = (update.mock.calls[0] as any[])[1];
+        expect(data.value).toEqual({ elements: [] });
+        // the name saved in the list of documents must not be sent, so it can not overwrite a rename
+        expect(data.metadata.name).toBeUndefined();
+        expect(data.metadata.updated_at).toBeGreaterThan(1);
+    });
 });
