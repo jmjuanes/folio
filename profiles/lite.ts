@@ -1,10 +1,8 @@
 import * as idb from "idb-keyval";
+import { v4 as uuid } from "uuid";
 import { getMetadataKey } from "../lib/clients/local.ts";
 import type { Profile } from "../lib/types/profile.ts";
 import type { UseStore } from "idb-keyval";
-
-// id of the board migrated from the previous version of folio lite
-const BOARD_ID = "board";
 
 // keys used by the previous version of folio lite
 const LegacyKeys = {
@@ -14,7 +12,15 @@ const LegacyKeys = {
     LIBRARY: "folio:library",
 };
 
+// key where a copy of the board of the previous version is saved, so it can be recovered if something
+// goes wrong when it is migrated to the latest version of the format
+// note: it is not listed as a document, as only the keys with the metadata prefix are listed
+export const BACKUP_KEY = "backup:folio:data";
+
 // migrate the data saved by the previous version of folio lite
+// note: all the changes are saved in one single transaction, so if something fails nothing is changed
+// and the migration is performed again the next time (the legacy data is never removed before the
+// board is saved)
 const migrateLegacyData = async (store: UseStore): Promise<void> => {
     const keys = await idb.keys(store);
     if (!keys.includes(LegacyKeys.VERSION)) {
@@ -25,31 +31,36 @@ const migrateLegacyData = async (store: UseStore): Promise<void> => {
         LegacyKeys.PREFERENCES,
         LegacyKeys.LIBRARY,
     ], store);
-    // 1. the board is saved now as a document, with its own metadata
-    // note: before v11 the version was not saved, so we assume it is version 10
-    // the board module will migrate it to the latest version when it is opened
-    if (data) {
-        await idb.setMany([
-            [BOARD_ID, { ...data, version: data.version || "10" }],
-            [getMetadataKey(BOARD_ID), {
+    // the board is opened with its id like other boards (the last edited board is opened)
+    const boardId = uuid();
+    await store("readwrite", objectStore => {
+        // 1. the board is saved now as a document, with its own metadata
+        // note: before v11 the version was not saved, so we assume it is version 10
+        // the board will be migrated to the latest version when it is opened
+        if (data) {
+            objectStore.put({ ...data, version: data.version || "10" }, boardId);
+            objectStore.put({
                 type: "board",
                 name: data.title || "Untitled",
                 created_at: data.createdAt || Date.now(),
                 updated_at: data.updatedAt || Date.now(),
-            }],
-        ], store);
-    }
-    // 2. preferences and library are saved without prefix
-    if (preferences) {
-        await idb.set("preferences", preferences, store);
-    }
-    if (library) {
-        await idb.set("library", library, store);
-    }
-    // 3. remove legacy keys. Version is removed the last, so the migration is
-    // performed again if something fails
-    await idb.delMany([LegacyKeys.DATA, LegacyKeys.PREFERENCES, LegacyKeys.LIBRARY], store);
-    await idb.del(LegacyKeys.VERSION, store);
+            }, getMetadataKey(boardId));
+            // keep an untouched copy of the original board
+            objectStore.put(data, BACKUP_KEY);
+        }
+        // 2. preferences and library are saved without prefix
+        if (preferences) {
+            objectStore.put(preferences, "preferences");
+        }
+        if (library) {
+            objectStore.put(library, "library");
+        }
+        // 3. remove legacy keys
+        Object.values(LegacyKeys).forEach(key => {
+            objectStore.delete(key);
+        });
+        return idb.promisifyRequest(objectStore.transaction);
+    });
 };
 
 export default {
