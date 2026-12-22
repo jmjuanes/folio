@@ -5,7 +5,6 @@ import { Export } from "../components/export.tsx";
 import { KeyboardShortcuts } from "../components/keyboard-shortcuts.tsx";
 import { Menu } from "../components/menu.tsx";
 import { Pages } from "../components/pages.tsx";
-import { Settings } from "../components/settings.tsx";
 import { Commands } from "../components/commands.tsx";
 import { Style } from "../components/style.tsx";
 import { History } from "../components/history.tsx";
@@ -68,7 +67,6 @@ export const EditorComponentsProvider = (props: EditorComponentsProviderProps): 
             // menus
             Menu: Menu,
             Pages: Pages,
-            Settings: Settings,
             // panels
             Style: Style,
             History: History,

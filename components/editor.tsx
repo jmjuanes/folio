@@ -84,7 +84,6 @@ export const EditorTitlebar = (): JSX.Element => {
     const {
         Menu,
         Pages,
-        Settings,
         Title,
         History,
         Zoom,
@@ -106,7 +105,6 @@ export const EditorTitlebar = (): JSX.Element => {
                         </Fragment>
                     )}
                     {!!Pages && <Pages />}
-                    {!!Settings && <Settings />}
                     {false && (
                         <Island.Button
                             icon="sparkles"
