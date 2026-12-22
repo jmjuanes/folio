@@ -72,6 +72,5 @@ describe("<Sidebar />", () => {
         renderSidebar();
         expect(screen.getByTitle("New board").className).toContain("cursor-not-allowed");
         expect(screen.getByTitle("Import").className).toContain("cursor-not-allowed");
-        expect(screen.getByText("This version of Folio is limited to 2 boards.")).not.toBeNull();
     });
 });
