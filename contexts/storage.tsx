@@ -128,15 +128,18 @@ export const StorageProvider = (props: PropsWithChildren): JSX.Element => {
                 });
             },
             updateDocument: async (id: string, value: any, metadata: any) => {
+                const changedMetadata = Object.assign({}, metadata || {}, {
+                    updated_at: Date.now(),
+                });
                 const userDocument = userDocuments.find(entry => entry.id === id);
                 if (userDocument?.metadata) {
-                    Object.assign(userDocument.metadata, metadata || {}, {
-                        updated_at: Date.now(),
-                    });
+                    Object.assign(userDocument.metadata, changedMetadata);
                 }
+                // note: only the changed fields of the metadata are sent (the clients merge them),
+                // so a stale copy of the metadata can not overwrite other changes (like a rename)
                 await client?.update(id, {
                     value: value || {},
-                    metadata: userDocument?.metadata || {},
+                    metadata: changedMetadata,
                 });
             },
             updateMetadata: async (id: string, metadata: any) => {
