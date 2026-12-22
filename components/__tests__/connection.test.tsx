@@ -1,5 +1,5 @@
 import { jest, expect, describe, it, beforeEach } from "@jest/globals";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 
 // the client is mocked, so we can decide if it requests credentials to connect
 const client: { fields: any; connect: any; close: any } = { fields: {}, connect: null, close: null };
@@ -84,6 +84,43 @@ describe("<ConnectionGuardian />", () => {
         );
         await waitFor(() => {
             expect(screen.getByText("Connect")).not.toBeNull();
+        });
+    });
+
+    it("should connect with the credentials when the form is submitted", async () => {
+        client.fields = { token: { type: "password", label: "Access token" } };
+        render(
+            <SessionProvider>
+                <ConnectionGuardian>
+                    <div>content</div>
+                </ConnectionGuardian>
+            </SessionProvider>
+        );
+        const input = await screen.findByLabelText("Access token");
+        fireEvent.change(input, { target: { value: "12345" } });
+        // note: submitting the form is the same as pressing enter in the input
+        fireEvent.submit(input.closest("form") as HTMLFormElement);
+        await waitFor(() => {
+            expect(screen.getByText("content")).not.toBeNull();
+        });
+        expect(client.connect).toHaveBeenCalledWith({ token: "12345" });
+    });
+
+    it("should display the texts of the configuration and the error of the connection", async () => {
+        client.fields = { token: { type: "password", label: "Access token" } };
+        client.connect = jest.fn(() => Promise.reject(new Error("Invalid access token")));
+        render(
+            <SessionProvider>
+                <ConnectionGuardian>
+                    <div>content</div>
+                </ConnectionGuardian>
+            </SessionProvider>
+        );
+        // texts configured in the development profile ("ui.connection.*")
+        expect(await screen.findByText(/Enter the access token/)).not.toBeNull();
+        fireEvent.submit(screen.getByLabelText("Access token").closest("form") as HTMLFormElement);
+        await waitFor(() => {
+            expect(screen.getByRole("alert").textContent).toBe("Invalid access token");
         });
     });
 });

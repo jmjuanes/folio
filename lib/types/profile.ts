@@ -21,6 +21,10 @@ export type Config = {
     "ui.welcome.features": WelcomeFeature[];
     // display the sidebar with the list of documents and the actions to manage them
     "ui.sidebar.enabled": boolean;
+    // texts of the connection form, displayed when the client requests credentials (for example, the
+    // access token of folio studio);
+    "ui.connection.title": string;
+    "ui.connection.description": string;
     // maximum number of documents that the user can have (null: no limit)
     // note: it is only a limit of the ui, the storage does not check it
     "quotas.maxDocuments": number | null;

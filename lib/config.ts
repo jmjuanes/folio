@@ -9,6 +9,8 @@ export const DEFAULT_CONFIG: Config = {
     "ui.welcome.description": "A minimal digital whiteboard to sketch ideas, wireframe interfaces and map out flows.",
     "ui.welcome.features": [],
     "ui.sidebar.enabled": false,
+    "ui.connection.title": "folio.",
+    "ui.connection.description": "",
     "quotas.maxDocuments": null,
     "site.title": "Folio",
 };
