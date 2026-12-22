@@ -12,5 +12,6 @@ export default {
     config: {
         "routing.mode": "hash",
         "ui.sidebar.enabled": true,
+        "ui.connection.description": "Enter the access token of your Folio Studio server to continue.",
     },
 } as Profile;
