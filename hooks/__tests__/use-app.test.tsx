@@ -47,6 +47,36 @@ describe("useApp", () => {
         expect(navigate).toHaveBeenCalledWith("doc2");
     });
 
+    it("should open the last edited document", async () => {
+        location = "";
+        storage.documents = [
+            { id: "doc2", metadata: { name: "Doc 2" } },
+            { id: "doc1", metadata: { name: "Doc 1" } },
+        ];
+        const { result } = renderHook(() => useApp());
+        await result.current.openLastEditedDocument();
+        expect(navigate).toHaveBeenCalledWith("doc2");
+        expect(storage.createDocument).not.toHaveBeenCalled();
+    });
+
+    it("should create a new document when there are no documents", async () => {
+        location = "";
+        storage.documents = [];
+        const { result } = renderHook(() => useApp());
+        await result.current.openLastEditedDocument();
+        expect(storage.createDocument).toHaveBeenCalledTimes(1);
+        expect(navigate).toHaveBeenCalledWith("doc2");
+    });
+
+    it("should return the error if the new document can not be created", async () => {
+        location = "";
+        storage.documents = [];
+        storage.createDocument = jest.fn(() => Promise.reject(new Error("Storage not available")));
+        const { result } = renderHook(() => useApp());
+        await expect(result.current.openLastEditedDocument()).rejects.toThrow("Storage not available");
+        expect(navigate).not.toHaveBeenCalled();
+    });
+
     it("should rename a document updating only its metadata", async () => {
         const { result } = renderHook(() => useApp());
         await result.current.renameDocument("doc1", "New name");
