@@ -4,17 +4,33 @@ export type ApiClientOptions = {
     prepareOptions?: (requestOptions: RequestInit) => void;
 };
 
-// internal method to reject the promise with a standardized error format
-const rejectResponse = (response: any): Promise<Error> => {
-    if (response && Array.isArray(response.errors) && response.errors[0]?.message) {
-        return Promise.reject(new Error(response.errors[0].message));
+// error returned by the api client, with the http status of the response
+// note: the status is 0 when the server could not be reached
+export type ApiError = Error & {
+    status: number;
+};
+
+// @description create an error of the api client
+export const createApiError = (message: string, status: number): ApiError => {
+    return Object.assign(new Error(message), { status: status });
+};
+
+// internal method to get the error of a response
+// note: the folio server returns the errors in the "errors" field, but other servers (like a proxy)
+// can return a different body, for example an html page
+const getResponseError = (response: Response, responseData: any): ApiError => {
+    if (responseData && Array.isArray(responseData.errors) && responseData.errors[0]?.message) {
+        return createApiError(responseData.errors[0].message, response.status);
     }
-    // generic error if the response is not in the expected format
-    return Promise.reject(new Error("An error occurred while processing the request."));
+    if (!response.ok) {
+        const statusText = `${response.status} ${response.statusText || ""}`.trim();
+        return createApiError(`The server responded with an error (${statusText}).`, response.status);
+    }
+    return createApiError("The server returned an invalid response.", response.status);
 };
 
 export const createApiClient = (host: string = "", options?: ApiClientOptions): ApiClient => {
-    return (method: string, path: string, data?: any): Promise<any> => {
+    return async (method: string, path: string, data?: any): Promise<any> => {
         // construct the URL based on the base URL and path
         const requestOptions: RequestInit = {
             method: method || "GET",
@@ -30,26 +46,22 @@ export const createApiClient = (host: string = "", options?: ApiClientOptions): 
             requestOptions.body = JSON.stringify(data);
         }
         // perform the request
-        return fetch(host + path, requestOptions)
-            .then(response => {
-                // if the response is not ok, we throw an error
-                if (!response.ok) {
-                    // try to parse the response as JSON to get the errors
-                    return response.json().then(responseData => {
-                        return rejectResponse(responseData);
-                    });
-                }
-                // if the response is ok, we return the response as JSON
-                return response.json();
-            })
-            .then(responseData => {
-                // if there is a field named "errors" in the response, we reject the promise
-                // this is a common pattern in GraphQL responses, but can also be used in REST
-                if (responseData.errors) {
-                    return rejectResponse(responseData);
-                }
-                // return the response data object to process
-                return responseData?.data || null;
-            });
+        // note: fetch only fails when the server can not be reached, and each browser uses a different
+        // message ("Failed to fetch", "Load failed"...), so we replace it with a readable message
+        let response: Response;
+        try {
+            response = await fetch(host + path, requestOptions);
+        }
+        catch (error) {
+            throw createApiError("Unable to reach the Folio server. Check your connection and try again.", 0);
+        }
+        // parse the response as JSON (null if it is not a valid JSON, for example an html page of a proxy)
+        const responseData = await response.json().catch(() => null);
+        // if the response is not ok or it contains errors, reject the promise
+        if (!response.ok || !responseData || responseData.errors) {
+            throw getResponseError(response, responseData);
+        }
+        // return the response data object to process
+        return responseData?.data || null;
     };
 };
