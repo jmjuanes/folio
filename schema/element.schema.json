@@ -1,14 +1,48 @@
 {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Folio element",
+    "description": "Element of a Folio document. Most fields are optional: missing values are filled with the default values when the document is opened.",
     "oneOf": [
         {
             "type": "object",
-            "description": "A geometric shape element",
+            "description": "Geometric shape (rectangle, ellipse, diamond or triangle), that can contain a text. Default size: 150x150.",
             "properties": {
                 "type": {
-                    "enum": [
-                        "shape"
-                    ],
-                    "description": "The type of the element"
+                    "const": "shape",
+                    "description": "Type of the element."
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Unique id of the element. Generated when the document is opened if it is not provided. Arrows reference elements by their id."
+                },
+                "page": {
+                    "type": "string",
+                    "description": "Id of the page of the element. The first page of the document if it is not provided."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the element displayed in the layers panel. The name of the element type if it is not provided."
+                },
+                "x1": {
+                    "type": "number",
+                    "description": "X coordinate of the top-left corner of the box of the element (without rotation)."
+                },
+                "y1": {
+                    "type": "number",
+                    "description": "Y coordinate of the top-left corner of the box of the element (without rotation)."
+                },
+                "x2": {
+                    "type": "number",
+                    "description": "X coordinate of the bottom-right corner of the box of the element (without rotation)."
+                },
+                "y2": {
+                    "type": "number",
+                    "description": "Y coordinate of the bottom-right corner of the box of the element (without rotation)."
+                },
+                "rotation": {
+                    "type": "number",
+                    "description": "Rotation of the element in degrees (clockwise, from 0 to 360), applied around the center of its box.",
+                    "default": 0
                 },
                 "shape": {
                     "type": "string",
@@ -18,28 +52,13 @@
                         "diamond",
                         "triangle"
                     ],
-                    "description": "The geometric shape type"
-                },
-                "x1": {
-                    "type": "number",
-                    "description": "The x coordinate of the top-left corner of the shape bounds"
-                },
-                "y1": {
-                    "type": "number",
-                    "description": "The y coordinate of the top-left corner of the shape bounds"
-                },
-                "x2": {
-                    "type": "number",
-                    "description": "The x coordinate of the bottom-right corner of the shape bounds"
-                },
-                "y2": {
-                    "type": "number",
-                    "description": "The y coordinate of the bottom-right corner of the shape bounds"
+                    "description": "Geometric shape.",
+                    "default": "rectangle"
                 },
                 "fillColor": {
                     "type": "string",
-                    "description": "The fill color of the shape (e.g. #ff0000, transparent, etc.). Default is transparent",
-                    "default": "transparent"
+                    "description": "Color of the fill. Hex color (for example #ff0000) or 'transparent'.",
+                    "default": "#ffffff"
                 },
                 "fillStyle": {
                     "type": "string",
@@ -49,18 +68,18 @@
                         "transparent",
                         "solid"
                     ],
-                    "description": "The fill style pattern. Default is solid",
+                    "description": "Style of the fill.",
                     "default": "solid"
                 },
                 "strokeColor": {
                     "type": "string",
-                    "description": "The color of the shape's border (only hex colors and 'transparent' are supported). Default is #000000",
+                    "description": "Color of the stroke. Hex color (for example #ff0000) or 'transparent'.",
                     "default": "#000000"
                 },
                 "strokeWidth": {
                     "type": "number",
-                    "description": "The width of the shape's border in pixels. Default is 1",
-                    "default": 1
+                    "description": "Width of the stroke in pixels (the editor uses 2, 4, 6 or 8).",
+                    "default": 4
                 },
                 "strokeStyle": {
                     "type": "string",
@@ -70,74 +89,36 @@
                         "dashed",
                         "dotted"
                     ],
-                    "description": "The style of the shape's border. Default is solid",
+                    "description": "Style of the stroke.",
                     "default": "solid"
-                },
-                "opacity": {
-                    "type": "number",
-                    "description": "The opacity of the element (0.0 to 1.0). Default is 1.0",
-                    "default": 1.0
-                },
-                "rotation": {
-                    "type": "number",
-                    "description": "The rotation in degrees of the element. Default is 0",
-                    "default": 0
-                }
-            },
-            "required": [
-                "type",
-                "shape",
-                "x1",
-                "y1",
-                "x2",
-                "y2",
-                "fillColor",
-                "fillStyle",
-                "strokeColor",
-                "strokeWidth",
-                "strokeStyle",
-                "opacity",
-                "rotation"
-            ],
-            "additionalProperties": false
-        },
-        {
-            "type": "object",
-            "description": "A text element",
-            "properties": {
-                "type": {
-                    "enum": [
-                        "text"
-                    ],
-                    "description": "The type of the element"
                 },
                 "text": {
                     "type": "string",
-                    "description": "The text content"
-                },
-                "x1": {
-                    "type": "number",
-                    "description": "The x coordinate of the top-left corner of the text bounds"
-                },
-                "y1": {
-                    "type": "number",
-                    "description": "The y coordinate of the top-left corner of the text bounds"
-                },
-                "x2": {
-                    "type": "number",
-                    "description": "The x coordinate of the bottom-right corner of the text bounds"
-                },
-                "y2": {
-                    "type": "number",
-                    "description": "The y coordinate of the bottom-right corner of the text bounds"
+                    "description": "Text of the element. Use \\n for line breaks.",
+                    "default": ""
                 },
                 "textColor": {
                     "type": "string",
-                    "description": "The color of the text"
+                    "description": "Color of the text. Hex color (for example #ff0000) or 'transparent'.",
+                    "default": "#000000"
+                },
+                "textFont": {
+                    "type": "string",
+                    "enum": [
+                        "draw",
+                        "sans",
+                        "serif",
+                        "mono"
+                    ],
+                    "description": "Font of the text: draw (handwritten), sans, serif or mono.",
+                    "default": "draw"
                 },
                 "textSize": {
                     "type": "number",
-                    "description": "The size of the text font"
+                    "description": "Size of the text in pixels (the editor uses 8, 16, 24, 40 or 64).",
+                    "minimum": 8,
+                    "maximum": 256,
+                    "default": 24
                 },
                 "textAlign": {
                     "type": "string",
@@ -147,76 +128,186 @@
                         "right",
                         "justify"
                     ],
-                    "description": "The horizontal alignment of the text. Default is left",
-                    "default": "left"
+                    "description": "Horizontal alignment of the text.",
+                    "default": "center"
+                },
+                "textVerticalAlign": {
+                    "type": "string",
+                    "enum": [
+                        "top",
+                        "middle",
+                        "bottom"
+                    ],
+                    "description": "Vertical alignment of the text inside the shape.",
+                    "default": "middle"
                 },
                 "opacity": {
                     "type": "number",
-                    "description": "The opacity of the element (0.0 to 1.0). Default is 1.0",
-                    "default": 1.0
+                    "description": "Opacity of the element, from 0 (transparent) to 1 (opaque).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
                 },
-                "rotation": {
-                    "type": "number",
-                    "description": "The rotation in degrees of the element. Default is 0.0",
-                    "default": 0.0
+                "locked": {
+                    "type": "boolean",
+                    "description": "Locked elements can not be selected or edited.",
+                    "default": false
+                },
+                "group": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the group of the element. The elements of a group must be consecutive in the list of elements, and a group must have at least two elements. Groups can not be nested.",
+                    "default": null
                 }
             },
             "required": [
                 "type",
-                "text",
                 "x1",
-                "y1",
-                "x2",
-                "y2",
-                "textColor",
-                "textSize",
-                "textAlign",
-                "opacity",
-                "rotation"
+                "y1"
             ],
             "additionalProperties": false
         },
         {
             "type": "object",
-            "description": "An arrow element connecting two points",
+            "description": "Text. The height of the text is always calculated from its content, so y2 is not used. Without x2 the width grows with the content (the text is not wrapped); with x2 the width is fixed and the text is wrapped.",
             "properties": {
                 "type": {
-                    "enum": [
-                        "arrow"
-                    ],
-                    "description": "The type of the element"
+                    "const": "text",
+                    "description": "Type of the element."
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Unique id of the element. Generated when the document is opened if it is not provided. Arrows reference elements by their id."
+                },
+                "page": {
+                    "type": "string",
+                    "description": "Id of the page of the element. The first page of the document if it is not provided."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the element displayed in the layers panel. The name of the element type if it is not provided."
                 },
                 "x1": {
                     "type": "number",
-                    "description": "The x coordinate of the start point of the arrow"
+                    "description": "X coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "y1": {
                     "type": "number",
-                    "description": "The y coordinate of the start point of the arrow"
+                    "description": "Y coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "x2": {
                     "type": "number",
-                    "description": "The x coordinate of the end point of the arrow"
+                    "description": "X coordinate of the right edge of the text. Only for texts with a fixed width (the text is wrapped)."
+                },
+                "rotation": {
+                    "type": "number",
+                    "description": "Rotation of the element in degrees (clockwise, from 0 to 360), applied around the center of its box.",
+                    "default": 0
+                },
+                "text": {
+                    "type": "string",
+                    "description": "Text of the element. Use \\n for line breaks.",
+                    "default": ""
+                },
+                "textColor": {
+                    "type": "string",
+                    "description": "Color of the text. Hex color (for example #ff0000) or 'transparent'.",
+                    "default": "#000000"
+                },
+                "textFont": {
+                    "type": "string",
+                    "enum": [
+                        "draw",
+                        "sans",
+                        "serif",
+                        "mono"
+                    ],
+                    "description": "Font of the text: draw (handwritten), sans, serif or mono.",
+                    "default": "draw"
+                },
+                "textSize": {
+                    "type": "number",
+                    "description": "Size of the text in pixels (the editor uses 8, 16, 24, 40 or 64).",
+                    "minimum": 8,
+                    "maximum": 256,
+                    "default": 24
+                },
+                "textAlign": {
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "center",
+                        "right",
+                        "justify"
+                    ],
+                    "description": "Horizontal alignment of the text.",
+                    "default": "center"
+                },
+                "opacity": {
+                    "type": "number",
+                    "description": "Opacity of the element, from 0 (transparent) to 1 (opaque).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                },
+                "locked": {
+                    "type": "boolean",
+                    "description": "Locked elements can not be selected or edited.",
+                    "default": false
+                },
+                "group": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the group of the element. The elements of a group must be consecutive in the list of elements, and a group must have at least two elements. Groups can not be nested.",
+                    "default": null
+                }
+            },
+            "required": [
+                "type",
+                "x1",
+                "y1"
+            ],
+            "additionalProperties": false
+        },
+        {
+            "type": "object",
+            "description": "Arrow or line between two points. Its ends can be bound to other elements of the same page (not arrows or drawings): a bound end follows the element and its position is calculated when the document is opened.",
+            "properties": {
+                "type": {
+                    "const": "arrow",
+                    "description": "Type of the element."
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Unique id of the element. Generated when the document is opened if it is not provided. Arrows reference elements by their id."
+                },
+                "page": {
+                    "type": "string",
+                    "description": "Id of the page of the element. The first page of the document if it is not provided."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the element displayed in the layers panel. The name of the element type if it is not provided."
+                },
+                "x1": {
+                    "type": "number",
+                    "description": "X coordinate of the start point of the arrow."
+                },
+                "y1": {
+                    "type": "number",
+                    "description": "Y coordinate of the start point of the arrow."
+                },
+                "x2": {
+                    "type": "number",
+                    "description": "X coordinate of the end point of the arrow."
                 },
                 "y2": {
                     "type": "number",
-                    "description": "The y coordinate of the end point of the arrow"
-                },
-                "xCenter": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "The x coordinate of the control point for curved arrows. Only used when arrowShape is 'line'. If not needed (for example in horizontal or vertical arrows), set to null.",
-                    "default": null
-                },
-                "yCenter": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "The y coordinate of the control point for curved arrows. Only used when arrowShape is 'line'. If not needed (for example in horizontal or vertical arrows), set to null.",
-                    "default": null
+                    "description": "Y coordinate of the end point of the arrow."
                 },
                 "arrowShape": {
                     "type": "string",
@@ -224,7 +315,7 @@
                         "line",
                         "connector"
                     ],
-                    "description": "The style of the arrow connection (straight or right-angled). Default is line",
+                    "description": "Shape of the arrow: line (straight or curved) or connector (elbow lines).",
                     "default": "line"
                 },
                 "startArrowhead": {
@@ -237,7 +328,7 @@
                         "circle",
                         "segment"
                     ],
-                    "description": "The shape of the arrow head at the start point. Default is none",
+                    "description": "Arrowhead at the start point.",
                     "default": "none"
                 },
                 "endArrowhead": {
@@ -250,18 +341,39 @@
                         "circle",
                         "segment"
                     ],
-                    "description": "The shape of the arrow head at the end point. Default is none",
-                    "default": "none"
+                    "description": "Arrowhead at the end point.",
+                    "default": "arrow"
+                },
+                "bend": {
+                    "type": "number",
+                    "description": "Curvature of the arrow: distance in pixels from the middle of the line between the ends to the middle of the curve. Positive values curve the arrow to the right of the direction from the start to the end. Only for line arrows.",
+                    "default": 0
+                },
+                "startElement": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the element where the start of the arrow is bound. The start points to the center of the element and ends at its outline.",
+                    "default": null
+                },
+                "endElement": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the element where the end of the arrow is bound. The end points to the center of the element and ends at its outline.",
+                    "default": null
                 },
                 "strokeColor": {
                     "type": "string",
-                    "description": "The color of the arrow stroke. Default is #000000",
+                    "description": "Color of the stroke. Hex color (for example #ff0000) or 'transparent'.",
                     "default": "#000000"
                 },
                 "strokeWidth": {
                     "type": "number",
-                    "description": "The width of the arrow stroke. Default is 1",
-                    "default": 1
+                    "description": "Width of the stroke in pixels (the editor uses 2, 4, 6 or 8).",
+                    "default": 4
                 },
                 "strokeStyle": {
                     "type": "string",
@@ -271,13 +383,28 @@
                         "dashed",
                         "dotted"
                     ],
-                    "description": "The style of the arrow stroke. Default is solid",
+                    "description": "Style of the stroke.",
                     "default": "solid"
                 },
                 "opacity": {
                     "type": "number",
-                    "description": "The opacity of the element (0.0 to 1.0). Default is 1.0",
-                    "default": 1.0
+                    "description": "Opacity of the element, from 0 (transparent) to 1 (opaque).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                },
+                "locked": {
+                    "type": "boolean",
+                    "description": "Locked elements can not be selected or edited.",
+                    "default": false
+                },
+                "group": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the group of the element. The elements of a group must be consecutive in the list of elements, and a group must have at least two elements. Groups can not be nested.",
+                    "default": null
                 }
             },
             "required": [
@@ -285,58 +412,62 @@
                 "x1",
                 "y1",
                 "x2",
-                "y2",
-                "xCenter",
-                "yCenter",
-                "arrowShape",
-                "strokeColor",
-                "strokeWidth",
-                "strokeStyle",
-                "opacity",
-                "startArrowhead",
-                "endArrowhead"
+                "y2"
             ],
             "additionalProperties": false
         },
         {
             "type": "object",
-            "description": "A freehand drawing element composed of a list of points connected by curved lines forming a single path. Use this element ONLY for complex freehand shapes like stars, hearts, icons, or artistic drawings. Do NOT use this element for straight lines, arrows, or simple geometric shapes.",
+            "description": "Freehand drawing.",
             "properties": {
                 "type": {
-                    "enum": [
-                        "draw"
-                    ],
-                    "description": "The type of the element"
+                    "const": "draw",
+                    "description": "Type of the element."
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Unique id of the element. Generated when the document is opened if it is not provided. Arrows reference elements by their id."
+                },
+                "page": {
+                    "type": "string",
+                    "description": "Id of the page of the element. The first page of the document if it is not provided."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the element displayed in the layers panel. The name of the element type if it is not provided."
                 },
                 "x1": {
                     "type": "number",
-                    "description": "Set to 0. This value will be automatically recalculated from the points."
+                    "description": "X coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "y1": {
                     "type": "number",
-                    "description": "Set to 0. This value will be automatically recalculated from the points."
+                    "description": "Y coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "x2": {
                     "type": "number",
-                    "description": "Set to 0. This value will be automatically recalculated from the points."
+                    "description": "X coordinate of the bottom-right corner of the box of the element (without rotation)."
                 },
                 "y2": {
                     "type": "number",
-                    "description": "Set to 0. This value will be automatically recalculated from the points."
+                    "description": "Y coordinate of the bottom-right corner of the box of the element (without rotation)."
+                },
+                "rotation": {
+                    "type": "number",
+                    "description": "Rotation of the element in degrees (clockwise, from 0 to 360), applied around the center of its box.",
+                    "default": 0
                 },
                 "points": {
                     "type": "array",
-                    "description": "The list of points making up the drawing path, using absolute canvas coordinates. Points are connected by smooth curves to form the drawing. Must contain at least 2 points. Example for a triangle at position (100,100): [{\"x\":100,\"y\":100},{\"x\":150,\"y\":200},{\"x\":200,\"y\":100},{\"x\":100,\"y\":100}]",
+                    "description": "Points of the drawing, relative to the top-left corner of the element (x1, y1).",
                     "items": {
                         "type": "object",
                         "properties": {
                             "x": {
-                                "type": "number",
-                                "description": "The x coordinate of the point on the canvas"
+                                "type": "number"
                             },
                             "y": {
-                                "type": "number",
-                                "description": "The y coordinate of the point on the canvas"
+                                "type": "number"
                             }
                         },
                         "required": [
@@ -346,15 +477,23 @@
                         "additionalProperties": false
                     }
                 },
+                "drawWidth": {
+                    "type": "number",
+                    "description": "Original width of the drawing, used to scale the points when the element is resized. The width of the element if it is not provided."
+                },
+                "drawHeight": {
+                    "type": "number",
+                    "description": "Original height of the drawing, used to scale the points when the element is resized. The height of the element if it is not provided."
+                },
                 "strokeColor": {
                     "type": "string",
-                    "description": "The color of the drawing stroke. Default is #000000",
+                    "description": "Color of the stroke. Hex color (for example #ff0000) or 'transparent'.",
                     "default": "#000000"
                 },
                 "strokeWidth": {
                     "type": "number",
-                    "description": "The width of the drawing stroke. Default is 1",
-                    "default": 1
+                    "description": "Width of the stroke in pixels (the editor uses 2, 4, 6 or 8).",
+                    "default": 4
                 },
                 "strokeStyle": {
                     "type": "string",
@@ -364,225 +503,348 @@
                         "dashed",
                         "dotted"
                     ],
-                    "description": "The style of the drawing stroke. Default is solid",
+                    "description": "Style of the stroke.",
                     "default": "solid"
                 },
                 "opacity": {
                     "type": "number",
-                    "description": "The opacity of the element (0.0 to 1.0). Default is 1.0",
-                    "default": 1.0
+                    "description": "Opacity of the element, from 0 (transparent) to 1 (opaque).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
                 },
-                "rotation": {
-                    "type": "number",
-                    "description": "The rotation in degrees of the element. Default is 0.0",
-                    "default": 0.0
+                "locked": {
+                    "type": "boolean",
+                    "description": "Locked elements can not be selected or edited.",
+                    "default": false
+                },
+                "group": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the group of the element. The elements of a group must be consecutive in the list of elements, and a group must have at least two elements. Groups can not be nested.",
+                    "default": null
                 }
             },
             "required": [
                 "type",
-                "points",
                 "x1",
                 "y1",
-                "x2",
-                "y2",
-                "strokeColor",
-                "strokeWidth",
-                "strokeStyle",
-                "opacity",
-                "rotation"
+                "points"
             ],
             "additionalProperties": false
         },
         {
             "type": "object",
-            "description": "A sticky note element",
+            "description": "Image. The data of the image is saved in the assets of the document.",
             "properties": {
                 "type": {
-                    "enum": [
-                        "note"
-                    ],
-                    "description": "The type of the element"
+                    "const": "image",
+                    "description": "Type of the element."
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Unique id of the element. Generated when the document is opened if it is not provided. Arrows reference elements by their id."
+                },
+                "page": {
+                    "type": "string",
+                    "description": "Id of the page of the element. The first page of the document if it is not provided."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the element displayed in the layers panel. The name of the element type if it is not provided."
                 },
                 "x1": {
                     "type": "number",
-                    "description": "The x coordinate of the top-left corner of the note"
+                    "description": "X coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "y1": {
                     "type": "number",
-                    "description": "The y coordinate of the top-left corner of the note"
+                    "description": "Y coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "x2": {
                     "type": "number",
-                    "description": "The x coordinate of the bottom-right corner of the note"
+                    "description": "X coordinate of the bottom-right corner of the box of the element (without rotation)."
                 },
                 "y2": {
                     "type": "number",
-                    "description": "The y coordinate of the bottom-right corner of the note"
+                    "description": "Y coordinate of the bottom-right corner of the box of the element (without rotation)."
+                },
+                "rotation": {
+                    "type": "number",
+                    "description": "Rotation of the element in degrees (clockwise, from 0 to 360), applied around the center of its box.",
+                    "default": 0
+                },
+                "assetId": {
+                    "type": "string",
+                    "description": "Id of the image in the assets of the document."
+                },
+                "opacity": {
+                    "type": "number",
+                    "description": "Opacity of the element, from 0 (transparent) to 1 (opaque).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                },
+                "locked": {
+                    "type": "boolean",
+                    "description": "Locked elements can not be selected or edited.",
+                    "default": false
+                },
+                "group": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the group of the element. The elements of a group must be consecutive in the list of elements, and a group must have at least two elements. Groups can not be nested.",
+                    "default": null
+                }
+            },
+            "required": [
+                "type",
+                "x1",
+                "y1",
+                "x2",
+                "y2",
+                "assetId"
+            ],
+            "additionalProperties": false
+        },
+        {
+            "type": "object",
+            "description": "Sticky note with a text. Default size: 280x280.",
+            "properties": {
+                "type": {
+                    "const": "note",
+                    "description": "Type of the element."
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Unique id of the element. Generated when the document is opened if it is not provided. Arrows reference elements by their id."
+                },
+                "page": {
+                    "type": "string",
+                    "description": "Id of the page of the element. The first page of the document if it is not provided."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the element displayed in the layers panel. The name of the element type if it is not provided."
+                },
+                "x1": {
+                    "type": "number",
+                    "description": "X coordinate of the top-left corner of the box of the element (without rotation)."
+                },
+                "y1": {
+                    "type": "number",
+                    "description": "Y coordinate of the top-left corner of the box of the element (without rotation)."
+                },
+                "x2": {
+                    "type": "number",
+                    "description": "X coordinate of the bottom-right corner of the box of the element (without rotation)."
+                },
+                "y2": {
+                    "type": "number",
+                    "description": "Y coordinate of the bottom-right corner of the box of the element (without rotation)."
+                },
+                "rotation": {
+                    "type": "number",
+                    "description": "Rotation of the element in degrees (clockwise, from 0 to 360), applied around the center of its box.",
+                    "default": 0
+                },
+                "text": {
+                    "type": "string",
+                    "description": "Text of the note. Use \\n for line breaks.",
+                    "default": ""
                 },
                 "noteColor": {
                     "type": "string",
-                    "description": "The background color of the sticky note"
+                    "description": "Color of the note (the editor uses #f5d22b, #ff9e4a, #cbdf58, #a7cdf5, #ea95bc or #c7a3d3). Hex color (for example #ff0000) or 'transparent'.",
+                    "default": "#f5d22b"
                 },
-                "noteText": {
-                    "type": "string",
-                    "description": "The content text of the sticky note"
+                "opacity": {
+                    "type": "number",
+                    "description": "Opacity of the element, from 0 (transparent) to 1 (opaque).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                },
+                "locked": {
+                    "type": "boolean",
+                    "description": "Locked elements can not be selected or edited.",
+                    "default": false
+                },
+                "group": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the group of the element. The elements of a group must be consecutive in the list of elements, and a group must have at least two elements. Groups can not be nested.",
+                    "default": null
                 }
             },
             "required": [
                 "type",
                 "x1",
-                "y1",
-                "x2",
-                "y2",
-                "noteColor",
-                "noteText"
+                "y1"
             ],
             "additionalProperties": false
         },
         {
             "type": "object",
-            "description": "A sticker element (icon)",
+            "description": "Link to a web page. Default size: 240x200.",
             "properties": {
                 "type": {
-                    "enum": [
-                        "sticker"
-                    ],
-                    "description": "The type of the element"
+                    "const": "bookmark",
+                    "description": "Type of the element."
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Unique id of the element. Generated when the document is opened if it is not provided. Arrows reference elements by their id."
+                },
+                "page": {
+                    "type": "string",
+                    "description": "Id of the page of the element. The first page of the document if it is not provided."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the element displayed in the layers panel. The name of the element type if it is not provided."
                 },
                 "x1": {
                     "type": "number",
-                    "description": "The x coordinate of the top-left corner of the sticker"
+                    "description": "X coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "y1": {
                     "type": "number",
-                    "description": "The y coordinate of the top-left corner of the sticker"
+                    "description": "Y coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "x2": {
                     "type": "number",
-                    "description": "The x coordinate of the bottom-right corner of the sticker"
+                    "description": "X coordinate of the bottom-right corner of the box of the element (without rotation)."
                 },
                 "y2": {
                     "type": "number",
-                    "description": "The y coordinate of the bottom-right corner of the sticker"
-                },
-                "sticker": {
-                    "type": "string",
-                    "description": "The emoji character representing the sticker"
-                },
-                "opacity": {
-                    "type": "number",
-                    "description": "The opacity of the element (0.0 to 1.0). Default is 1.0",
-                    "default": 1.0
-                }
-            },
-            "required": [
-                "type",
-                "sticker",
-                "x1",
-                "y1",
-                "x2",
-                "y2",
-                "opacity"
-            ],
-            "additionalProperties": false
-        },
-        {
-            "type": "object",
-            "description": "An image element using an asset ID",
-            "properties": {
-                "type": {
-                    "enum": [
-                        "image"
-                    ],
-                    "description": "The type of the element"
-                },
-                "x1": {
-                    "type": "number",
-                    "description": "The x coordinate of the top-left corner of the image"
-                },
-                "y1": {
-                    "type": "number",
-                    "description": "The y coordinate of the top-left corner of the image"
-                },
-                "x2": {
-                    "type": "number",
-                    "description": "The x coordinate of the bottom-right corner of the image"
-                },
-                "y2": {
-                    "type": "number",
-                    "description": "The y coordinate of the bottom-right corner of the image"
-                },
-                "assetId": {
-                    "type": "string",
-                    "description": "The unique identifier of the asset resource"
-                },
-                "opacity": {
-                    "type": "number",
-                    "description": "The opacity of the element (0.0 to 1.0). Default is 1.0",
-                    "default": 1.0
+                    "description": "Y coordinate of the bottom-right corner of the box of the element (without rotation)."
                 },
                 "rotation": {
                     "type": "number",
-                    "description": "The rotation in degrees of the element. Default is 0.0",
-                    "default": 0.0
+                    "description": "Rotation of the element in degrees (clockwise, from 0 to 360), applied around the center of its box.",
+                    "default": 0
+                },
+                "url": {
+                    "type": "string",
+                    "description": "Url of the web page."
+                },
+                "opacity": {
+                    "type": "number",
+                    "description": "Opacity of the element, from 0 (transparent) to 1 (opaque).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                },
+                "locked": {
+                    "type": "boolean",
+                    "description": "Locked elements can not be selected or edited.",
+                    "default": false
+                },
+                "group": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the group of the element. The elements of a group must be consecutive in the list of elements, and a group must have at least two elements. Groups can not be nested.",
+                    "default": null
                 }
             },
             "required": [
                 "type",
-                "assetId",
                 "x1",
                 "y1",
-                "x2",
-                "y2",
-                "opacity",
-                "rotation"
+                "url"
             ],
             "additionalProperties": false
         },
         {
             "type": "object",
-            "description": "A bookmark element using an asset ID",
+            "description": "Sticker (emoji). Default size: 72x72.",
             "properties": {
                 "type": {
-                    "enum": [
-                        "bookmark"
-                    ],
-                    "description": "The type of the element"
+                    "const": "sticker",
+                    "description": "Type of the element."
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Unique id of the element. Generated when the document is opened if it is not provided. Arrows reference elements by their id."
+                },
+                "page": {
+                    "type": "string",
+                    "description": "Id of the page of the element. The first page of the document if it is not provided."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the element displayed in the layers panel. The name of the element type if it is not provided."
                 },
                 "x1": {
                     "type": "number",
-                    "description": "The x coordinate of the top-left corner of the bookmark"
+                    "description": "X coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "y1": {
                     "type": "number",
-                    "description": "The y coordinate of the top-left corner of the bookmark"
+                    "description": "Y coordinate of the top-left corner of the box of the element (without rotation)."
                 },
                 "x2": {
                     "type": "number",
-                    "description": "The x coordinate of the bottom-right corner of the bookmark"
+                    "description": "X coordinate of the bottom-right corner of the box of the element (without rotation)."
                 },
                 "y2": {
                     "type": "number",
-                    "description": "The y coordinate of the bottom-right corner of the bookmark"
+                    "description": "Y coordinate of the bottom-right corner of the box of the element (without rotation)."
                 },
-                "assetId": {
+                "rotation": {
+                    "type": "number",
+                    "description": "Rotation of the element in degrees (clockwise, from 0 to 360), applied around the center of its box.",
+                    "default": 0
+                },
+                "sticker": {
                     "type": "string",
-                    "description": "The unique identifier of the asset resource"
+                    "enum": [
+                        "smiling-face-with-heart-eyes",
+                        "face-with-tears-of-joy",
+                        "confused-face",
+                        "smiling-face-with-sunglases",
+                        "anguished-face",
+                        "heart",
+                        "thumbs-up",
+                        "thumbs-down"
+                    ],
+                    "description": "Name of the sticker.",
+                    "default": "smiling-face-with-heart-eyes"
                 },
                 "opacity": {
                     "type": "number",
-                    "description": "The opacity of the bookmark (0.0 to 1.0). Default is 1.0",
-                    "default": 1.0
+                    "description": "Opacity of the element, from 0 (transparent) to 1 (opaque).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                },
+                "locked": {
+                    "type": "boolean",
+                    "description": "Locked elements can not be selected or edited.",
+                    "default": false
+                },
+                "group": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Id of the group of the element. The elements of a group must be consecutive in the list of elements, and a group must have at least two elements. Groups can not be nested.",
+                    "default": null
                 }
             },
             "required": [
                 "type",
-                "assetId",
                 "x1",
-                "y1",
-                "x2",
-                "y2",
-                "opacity"
+                "y1"
             ],
             "additionalProperties": false
         }

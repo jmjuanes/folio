@@ -1,0 +1,63 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Folio document",
+    "description": "Document saved by Folio. All fields are optional: a document with only a list of elements is valid.",
+    "type": "object",
+    "properties": {
+        "$schema": {
+            "type": "string",
+            "description": "JSON schema of the document, used by the editors to validate it."
+        },
+        "version": {
+            "type": "integer",
+            "description": "Version of the format of the document. Documents saved with older versions are migrated when they are opened.",
+            "const": 16
+        },
+        "pages": {
+            "type": "array",
+            "description": "Pages of the document. A page is created if the document has no pages.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Unique id of the page."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Title of the page."
+                    },
+                    "readonly": {
+                        "type": "boolean",
+                        "description": "The elements of read only pages can not be edited.",
+                        "default": false
+                    }
+                },
+                "required": [
+                    "id"
+                ],
+                "additionalProperties": false
+            }
+        },
+        "elements": {
+            "type": "array",
+            "description": "Elements of the document. The order of the elements is their position in the list: the last element is displayed over the others.",
+            "items": {
+                "$ref": "element.schema.json"
+            }
+        },
+        "assets": {
+            "type": "object",
+            "description": "Assets of the document (data of the images), by id.",
+            "additionalProperties": {
+                "$ref": "asset.schema.json"
+            }
+        },
+        "background": {
+            "type": "string",
+            "description": "Background color of the document (the editor uses #ffffff, #fafafa, #e9f4fb, #eafaf1, #fef9e7 or #fceae8). Hex color (for example #ff0000) or 'transparent'.",
+            "default": "#fafafa"
+        }
+    },
+    "additionalProperties": false
+}
