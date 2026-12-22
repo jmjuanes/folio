@@ -8,7 +8,9 @@ import { usePreferences } from "../contexts/preferences.tsx";
 import { useEditorComponents } from "../contexts/editor-components.tsx";
 import { useActions } from "../contexts/actions.tsx";
 import { printShortcut } from "../lib/actions.ts";
+import { BACKGROUND_COLOR_PALETTE } from "../lib/utils/colors.ts";
 import type { JSX, SyntheticEvent } from "react";
+import { ColorPicker } from "./form/color-picker.tsx";
 
 export type MenuLinkProps = {
     url: string,
@@ -186,6 +188,24 @@ export const MenuPreferencesAction = (): JSX.Element => {
     );
 };
 
+export const MenuBackground = (): JSX.Element => {
+    const editor = useEditor();
+    return (
+        <div className="px-2 pb-2">
+            <label className="block font-medium text-xs mb-1">Background</label>
+            <ColorPicker
+                value={editor.background}
+                values={BACKGROUND_COLOR_PALETTE}
+                onChange={(color: string) => {
+                    editor.background = color;
+                    editor.dispatchChange();
+                    editor.update();
+                }}
+            />
+        </div>
+    );
+};
+
 // @description default content of the main menu
 export const MenuContent = (): JSX.Element => {
     const preferences = usePreferences();
@@ -209,6 +229,8 @@ export const MenuContent = (): JSX.Element => {
             )}
             <MenuSeparator />
             <MenuLinks />
+            <MenuSeparator />
+            <MenuBackground />
         </Fragment>
     );
 };
