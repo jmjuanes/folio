@@ -1,71 +1,105 @@
-import { Fragment, useState, useCallback, useEffect, useMemo } from "react";
+import { Fragment, useState, useCallback, useEffect } from "react";
 import { ExclamationCircleIcon } from "mochicons/react";
 import { Centered } from "./ui/centered.tsx";
 import { Button, ButtonVariant } from "./ui/button.tsx";
-import { Form } from "./form/index.jsx";
 import { FullscreenLoading } from "./loading.jsx";
-import { FORM_OPTIONS } from "../constants.ts";
 import { useSession } from "../contexts/session.tsx";
-import type { JSX, PropsWithChildren } from "react";
+import { getConfig } from "../lib/config.ts";
+import type { JSX, PropsWithChildren, FormEvent } from "react";
 
+export type ConnectionFieldProps = {
+    name: string;
+    field: {
+        type?: string;
+        label?: string;
+        description?: string;
+    };
+    value?: string;
+    autoFocus?: boolean;
+    disabled?: boolean;
+    onChange: (value: string) => void;
+};
+
+// @description field of the connection form, declared by the client (for example, the access token)
+export const ConnectionField = (props: ConnectionFieldProps): JSX.Element => {
+    return (
+        <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-gray-900">{props.field.label}</span>
+            <input
+                type={props.field.type || "text"}
+                name={props.name}
+                autoFocus={props.autoFocus}
+                autoComplete={props.field.type === "password" ? "current-password" : "off"}
+                disabled={props.disabled}
+                className="w-full px-3 h-10 rounded-lg outline-0 text-sm bg-white border-1 border-gray-200 text-gray-900 focus:border-gray-400"
+                value={props.value || ""}
+                onChange={event => props.onChange(event.target.value)}
+            />
+            {!!props.field.description && (
+                <span className="text-xs text-gray-500">{props.field.description}</span>
+            )}
+        </label>
+    );
+};
+
+// @description content of the connection form, with the texts configured in the profile ("ui.connection.*")
 export const ConnectionContent = (): JSX.Element => {
     const session = useSession();
-    const [credentials, setCredentials] = useState({});
-
-    // build the form from the fields declared by the client of this installation
-    const formFields = useMemo(() => {
-        const entries = session.fields || {};
-        return Object.fromEntries(Object.keys(entries).map(field => {
-            return [field, {
-                type: FORM_OPTIONS.TEXT,
-                inputType: entries[field].type,
-                title: entries[field].label,
-                helper: entries[field].description,
-                className: "mb-1",
-            }];
-        }));
-    }, [session.fields]);
+    const [credentials, setCredentials] = useState<Record<string, string>>({});
+    const fields = session.fields || {};
+    const description = getConfig("ui.connection.description");
 
     // submit form -> send the credentials object to the session.connect
-    const handleSubmit = useCallback(() => {
+    // note: using a form allows to connect with the enter key, and helps password managers
+    const handleSubmit = useCallback((event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
         session.connect(credentials);
     }, [session.connect, credentials]);
 
     // disable buttons and input elements when the session status is connecting
-    const isDisabled = session.status === "connecting";
+    const isConnecting = session.status === "connecting";
 
     return (
-        <div className="w-full max-w-sm p-8 rounded-3xl border-1 border-gray-200 bg-white shadow-lg">
-            <div className="font-bold text-5xl mb-4 leading-none select-none">
-                <span>folio.</span>
+        <form className="w-full max-w-sm p-4" onSubmit={handleSubmit}>
+            <div className="font-bold text-5xl leading-none select-none">
+                <span>{getConfig("ui.connection.title")}</span>
             </div>
-            {Object.keys(formFields).length > 0 && (
-                <div className="flex flex-col gap-2 mb-4">
-                    <Form
-                        items={formFields}
-                        data={credentials}
-                        onChange={(key: string, value: string) => {
-                            setCredentials(prevData => {
-                                return { ...prevData, [key]: value };
-                            });
-                        }}
-                    />
+            {!!description && (
+                <div className="mt-4 text-gray-600">
+                    <span>{description}</span>
                 </div>
             )}
-            <div className="flex flex-col items-center">
-                <Button disabled={isDisabled} variant={ButtonVariant.PRIMARY} className="w-full" onClick={handleSubmit}>
-                    <span>Connect</span>
-                </Button>
-                {session.error && (
-                    <div className="mt-3 flex items-center gap-1 text-xs text-red-500">
-                        <div className="flex items-center text-xs leading-none">
-                            <ExclamationCircleIcon />
-                        </div>
-                        <div className="leading-none">{session.error.message}</div>
+            {Object.keys(fields).length > 0 && (
+                <div className="flex flex-col gap-4 mt-6">
+                    {Object.keys(fields).map((name, index) => (
+                        <ConnectionField
+                            key={name}
+                            name={name}
+                            field={fields[name]}
+                            value={credentials[name]}
+                            autoFocus={index === 0}
+                            disabled={isConnecting}
+                            onChange={(value: string) => {
+                                setCredentials(prevData => {
+                                    return { ...prevData, [name]: value };
+                                });
+                            }}
+                        />
+                    ))}
+                </div>
+            )}
+            <Button disabled={isConnecting} variant={ButtonVariant.PRIMARY} className="w-full mt-6">
+                <span>{isConnecting ? "Connecting..." : "Connect"}</span>
+            </Button>
+            {session.error && (
+                <div className="mt-3 flex items-center justify-center gap-1 text-xs text-red-500" role="alert">
+                    <div className="flex items-center leading-none">
+                        <ExclamationCircleIcon />
                     </div>
-                )}
-            </div>
-        </div>
+                    <div className="leading-none">{session.error.message}</div>
+                </div>
+            )}
+        </form>
     );
 };
 
