@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import classNames from "classnames";
 import { Board } from "./components/board.tsx";
+import { Button, ButtonVariant } from "./components/ui/button.tsx";
+import { Centered } from "./components/ui/centered.tsx";
 import { ConnectionGuardian } from "./components/connection.tsx";
 import { Loading } from "./components/loading.jsx";
 import { Sidebar } from "./components/sidebar.tsx";
@@ -21,13 +23,37 @@ const Content = (): JSX.Element => {
     const id = useLocation();
     const storage = useStorage();
     const app = useApp();
+    const [error, setError] = useState<Error | null>(null);
+
+    // open the last edited document, displaying the error if it can not be opened (for example,
+    // if the new document can not be created), so the app is not loading forever
+    const openLastEditedDocument = () => {
+        setError(null);
+        app.openLastEditedDocument().catch((error: any) => {
+            console.error(error);
+            setError(error);
+        });
+    };
 
     useEffect(() => {
         // note: documents are not available until the storage is ready
         if (storage.ready && !id) {
-            app.openLastEditedDocument();
+            openLastEditedDocument();
         }
     }, [storage.ready, id]);
+
+    if (error && !id) {
+        return (
+            <Centered className="h-full flex-col gap-4">
+                <div className="text-sm text-gray-600">
+                    <span>Unable to open the board: {error.message || "unknown error"}</span>
+                </div>
+                <Button variant={ButtonVariant.SECONDARY} onClick={() => openLastEditedDocument()}>
+                    <span>Try again</span>
+                </Button>
+            </Centered>
+        );
+    }
 
     // wait until the documents of the storage are loaded, and we are redirected
     // to the last edited document

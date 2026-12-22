@@ -10,7 +10,8 @@ export type App = {
     createDocument: () => Promise<void>;
     // import a .folio file as a new document
     importDocument: () => Promise<void>;
-    openLastEditedDocument: () => void;
+    // open the last edited document, or create a new one if there are no documents
+    openLastEditedDocument: () => Promise<void>;
     renameDocument: (id: string, name: string) => Promise<void>;
     duplicateDocument: (id: string) => Promise<void>;
     downloadDocument: (id: string) => Promise<void>;
@@ -57,13 +58,13 @@ export const useApp = (): App => {
                 }
             }
         },
-        openLastEditedDocument: () => {
+        openLastEditedDocument: async () => {
             // 1. check if storage documents are not empty
             if (storage.documents.length > 0 && storage.documents[0]?.id) {
                 return openDocument(storage.documents[0].id);
             }
             // 2. if not, create a new document and open it
-            createNewDocument({});
+            await createNewDocument({});
         },
         renameDocument: (id: string, name: string) => {
             return storage.updateMetadata(id, { name: name || "Untitled" });

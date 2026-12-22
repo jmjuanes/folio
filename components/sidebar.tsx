@@ -10,7 +10,6 @@ import { useToaster } from "../contexts/toaster.tsx";
 import { useApp } from "../hooks/use-app.ts";
 import { useConfirm } from "../hooks/use-confirm.tsx";
 import { usePrompt } from "../hooks/use-prompt.tsx";
-import { getConfig } from "../lib/config.ts";
 import { groupByDate, formatDate } from "../lib/utils/dates.ts";
 import type { JSX, SyntheticEvent } from "react";
 import type { Entry, Metadata } from "../lib/types/client.ts";
@@ -237,7 +236,6 @@ export const Sidebar = (): JSX.Element => {
     const session = useSession();
     const handleError = useErrorHandler();
     const [collapsed, setCollapsed] = useState<boolean>(false);
-    const maxDocuments = getConfig("quotas.maxDocuments");
 
     // the disconnect button is only displayed when the client needs credentials to connect
     const displayDisconnect = Object.keys(session.fields || {}).length > 0;
@@ -272,11 +270,6 @@ export const Sidebar = (): JSX.Element => {
                     disabled={!app.canCreateDocument}
                     onClick={() => app.importDocument().catch(handleError)}
                 />
-                {!collapsed && !app.canCreateDocument && (
-                    <div className="px-2 pt-1 text-2xs text-gray-500">
-                        <span>This version of Folio is limited to {maxDocuments} {maxDocuments === 1 ? "board" : "boards"}.</span>
-                    </div>
-                )}
             </div>
             <div className="grow-1 min-h-0 overflow-y-auto">
                 {!collapsed && (
