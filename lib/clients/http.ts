@@ -43,11 +43,16 @@ export const createHttpClient: ClientFactory = (options: HttpOptions) => {
                 await api("GET", "/auth");
                 return true;
             }
-            catch (error) {
+            catch (error: any) {
                 // the saved token is not valid anymore (for example, the server token was changed)
-                window.localStorage.removeItem(TOKEN_KEY);
-                token = "";
-                return false;
+                if (error?.status === 401) {
+                    window.localStorage.removeItem(TOKEN_KEY);
+                    token = "";
+                    return false;
+                }
+                // other errors (for example, the server is not reachable): keep the saved token,
+                // so the session can be resumed when the page is reloaded
+                throw error;
             }
         },
         // check that the access token is valid and save it for the next sessions
