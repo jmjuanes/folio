@@ -87,6 +87,15 @@ All document types (boards now, presentations later) share the same format, defi
 - Documents saved with older versions are migrated with `migrate()` (`lib/migrate.ts`) when they are opened or imported. Add a new case there when the format changes.
 - JSON schemas of the saved format live in `schema/`: `document.schema.json` (the full document) references `element.schema.json` and `asset.schema.json`, that are kept as separate files because the AI service only needs the schema of the elements. Update them when the format changes: `__tests__/schema.test.ts` checks that they use the same element types, enum values and version than the code, and that the documents saved by the editor only use their fields.
 
+### Mermaid
+
+`lib/mermaid/` converts the code of a mermaid diagram to elements of a document (`convertMermaid()`), without the official library of mermaid. `getElementsFromMermaid()` also prepares them to be imported in the editor (used by the dialog of `components/mermaid.tsx`).
+
+- Only `flowchart` (or `graph`) and `sequenceDiagram` are supported. Other diagrams and invalid code throw a `MermaidError`, with a message that is displayed to the user (it includes the line of the error).
+- Flowcharts: `flowchart-parser.ts` parses the code and `flowchart.ts` places the nodes with `@dagrejs/dagre`. The arrows are bound to the nodes, and they are straight except when they cross a node or there are more arrows between the same nodes. Shapes that do not exist in Folio are converted to the most similar one, and only hex colors of `style` and `classDef` are used. `linkStyle`, `click` and the direction of the subgraphs are ignored.
+- Sequence diagrams (`sequence.ts`) are placed in columns and rows, without dagre. Activations are ignored.
+- The size of the texts is measured in the DOM, so it only works in the browser.
+
 ### Server
 
 `studio.ts` is the Folio Studio server, in one single file with **zero dependencies** (only `node:*` modules), executed directly with `node studio.ts` (native TypeScript, strip-only mode: no enums or other non-erasable syntax). Tests in `__tests__/studio.test.ts`.
