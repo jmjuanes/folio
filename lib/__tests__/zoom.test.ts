@@ -1,4 +1,4 @@
-import { getTranslateCoordinatesForNewZoom } from "../zoom.ts";
+import { getTranslateCoordinatesForNewZoom, getZoomToFitElements } from "../zoom.ts";
 
 describe("getTranslateCoordinatesForNewZoom", () => {
     it("should correctly zoom in from 1 to 2 when translation is zero", () => {
@@ -44,5 +44,15 @@ describe("getTranslateCoordinatesForNewZoom", () => {
         expect(resultZoomOut.zoom).toBe(1);
         expect(resultZoomOut.translateX).toBe(-600);
         expect(resultZoomOut.translateY).toBe(-300);
+    });
+});
+
+describe("getZoomToFitElements", () => {
+    it("should display the elements in the center of the viewport", () => {
+        const elements = [{ type: "shape", x1: 100, y1: 200, x2: 500, y2: 300 }];
+        const { zoom, translateX, translateY } = getZoomToFitElements(elements, 800, 600);
+        expect(zoom).toBe(2);
+        expect(300 * zoom + translateX).toBe(400);
+        expect(250 * zoom + translateY).toBe(300);
     });
 });
