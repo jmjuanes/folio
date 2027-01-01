@@ -20,6 +20,7 @@ import type { LibraryCollection } from "../lib/library.ts";
 
 export enum ActionCategory {
     EDITION = "Edition",
+    INSERT = "Insert",
     BOARD_ACTIONS = "Board Actions",
     SETTINGS = "Settings",
     EDITOR_UI = "Editor UI",
@@ -104,6 +105,7 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
         Export,
         Commands,
         Library,
+        Mermaid,
         Preferences,
         AiGenerateElements,
     } = useEditorComponents();
@@ -866,6 +868,24 @@ export const ActionsProvider = (props: ActionsProviderProps): React.JSX.Element 
                             withDismiss(),
                         ],
                     });
+                },
+            },
+            [ACTIONS.SHOW_MERMAID_DIALOG]: {
+                id: ACTIONS.SHOW_MERMAID_DIALOG,
+                name: "Mermaid diagram",
+                icon: "code",
+                category: ActionCategory.INSERT,
+                visible: !!Mermaid,
+                onSelect: () => {
+                    // note: elements can not be inserted if the page is in readonly mode
+                    if (!!Mermaid && !editor.page.readonly) {
+                        surface.open("dialog:mermaid", {
+                            component: Mermaid,
+                            middlewares: [
+                                withDismiss(),
+                            ],
+                        });
+                    }
                 },
             },
             [ACTIONS.SHOW_PREFERENCES_DIALOG]: {

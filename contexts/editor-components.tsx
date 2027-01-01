@@ -3,6 +3,7 @@ import { Loading } from "../components/loading.jsx";
 import { ContextMenu } from "../components/context-menu.tsx";
 import { Export } from "../components/export.tsx";
 import { KeyboardShortcuts } from "../components/keyboard-shortcuts.tsx";
+import { Mermaid } from "../components/mermaid.tsx";
 import { Menu } from "../components/menu.tsx";
 import { Pages } from "../components/pages.tsx";
 import { Commands } from "../components/commands.tsx";
@@ -62,6 +63,7 @@ export const EditorComponentsProvider = (props: EditorComponentsProviderProps): 
             // dialogs components
             Export: Export,
             KeyboardShortcuts: KeyboardShortcuts,
+            Mermaid: Mermaid,
             Commands: Commands,
             Preferences: null,
             // menus
