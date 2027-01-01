@@ -56,6 +56,6 @@ export const getZoomToFitElements = (elements: any[] = [], width: number, height
     return {
         zoom: zoom,
         translateX: -(bounds[0][0] + boundsWidth / 2) * zoom + width / 2,
-        translateY: -(bounds[0][1] + height / 2) * zoom + height / 2,
+        translateY: -(bounds[0][1] + boundsHeight / 2) * zoom + height / 2,
     };
 };
