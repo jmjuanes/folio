@@ -776,7 +776,8 @@ export const createEditor = (options: EditorOptions = {}): Editor => {
                     y2: element.y2 + y,
                     [FIELDS.SELECTED]: true,
                     [FIELDS.GROUP]: activeGroup || newGroup || groups.get(element.group as string) || null,
-                    [FIELDS.NAME]: "Copy of " + (element[FIELDS.NAME] || ""),
+                    // note: elements without name are not a copy of other elements (for example, generated diagrams)
+                    [FIELDS.NAME]: element[FIELDS.NAME] ? "Copy of " + element[FIELDS.NAME] : getElementDisplayName(element),
                 };
                 // arrows are only bound to the imported elements
                 if (element.type === ELEMENTS.ARROW) {
